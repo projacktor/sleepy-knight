@@ -149,34 +149,42 @@
       [163, 150]
     ],
     "joints": {
-      "hip_front": [119, 176],
-      "hip_back": [137, 176],
-      "knee": [103, 207],
-      "ankle": [94, 221],
+      "hip_front": [116, 188],
+      "hip_back": [140, 188],
+      "knee": [105, 216],
+      "ankle": [96, 229],
       "sole": [84, 243],
-      "pelvis": [130, 176],
+      "pelvis": [130, 188],
       "plume": [111, 43],
       "sword_shoulder": [153, 119]
     },
     "leg": {
-      "upper_radius": 17,
-      "lower_radius": 12,
+      "upper_radius": 20,
+      "lower_radius": 15,
+      "tasset_spans": [
+        [-6, 4],
+        [-7, 5],
+        [-7, 5],
+        [-7, 5],
+        [-6, 4]
+      ],
       "boot": {
-        "top": 4,
+        "top": -1,
         "spans": [
-          [-4, 3],
           [-5, 4],
-          [-5, 4],
-          [-6, 4],
-          [-7, 4],
-          [-8, 4],
-          [-8, 4],
-          [-7, 3]
+          [-5, 5],
+          [-6, 5],
+          [-8, 5],
+          [-12, 5],
+          [-14, 5],
+          [-15, 5],
+          [-15, 5],
+          [-13, 4]
         ],
         "pitch_deg": {
-          "behind": -30.0,
-          "mid": -10.0,
-          "forward": 20.0
+          "behind": -14.0,
+          "mid": -4.0,
+          "forward": 16.0
         }
       },
       "steel": [
@@ -209,6 +217,7 @@
       "foot_center_x": 124,
       "stance_travel_px": 32,
       "lift_px": 21,
+      "body_drop_px": 12,
       "body_y": [0, -1, -1, 0, 0, -1, -1, 0],
       "sword_dx": [-1, -1, 0, 1, 1, 1, 0, -1],
       "sword_dy": [1, 1, 0, 0, 1, 1, 0, 0],
@@ -222,7 +231,7 @@
       "idle_shield_dx": [0, 1, 0, -1],
       "idle_shield_dy": [0, 0, 0, 0],
       "idle_plume_wave_dy": [0, 1, 0, -1],
-      "idle_feet_x": [112, 138]
+      "idle_feet_x": [110, 142]
     }
   }
 }

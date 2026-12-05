@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Generate strict pixel-grid idle and walk strips from a per-hero cutout rig.
 
-Revision 7 renders every frame on a strict logical pixel grid (128x128 or
+The rig renders every frame on a strict logical pixel grid (128x128 or
 64x64 inside the 256x256 frame) and upscales with NEAREST, so every
 block_size x block_size block in the output is 100% uniform. Rigid parts
 (body, shield, sword) only ever translate by whole logical pixels -- zero
 rotation, zero sub-block crawl. Legs are procedural shaded chibi armor
-(tapered thigh/shin, plump eight-row boot with a rounded toe, two-row gold
+(tapered thigh/shin, horizontal sabaton with a rounded toe, two-row gold
 ankle cuff and dark trim border, hip tasset) posed by two-bone IK and
 re-outlined with a 1-logical-pixel dark outline, so no source cutout
 corner can ever poke out between the legs at any hip/knee angle and no
@@ -52,7 +52,6 @@ STRIP_GROUND = 880 / 1024
 HERO_SOLE = 244 / 256
 BLOCK_CANDIDATES = (2, 4)
 MAX_PALETTE = 32
-MAX_FRAME_COLORS = 36
 
 # Armor ramp stops (steel) and trim ramp stops (gold), bright to dark.  The
 # far leg paints every stop one index darker for depth.
@@ -320,20 +319,15 @@ def axis_frame(
     return along, front
 
 
-# Plump chibi boot template, six logical rows tall (top -> bottom).  Rows 0-1
-# are the two-pixel gold ankle cuff, row 2 the dark trim border, rows 3-4 the
-# curved instep and rounded toe, row 5 the grounded sole.  Spans are local u
-# offsets from the ankle column: the instep slopes -5 -> -6 -> -8 so the toe
-# reaches 4-5 logical pixels past the tapered shin, the heel is rounded at
-# +2/+3, and the flat sole stays at -8..+3.  The whole boot rotates around
-# the ankle when the foot is lifted.
+# Sabaton rows in ankle-local coordinates: cuff, trim, instep, toe, and sole.
+# The heel stays under the ankle while the toe projects in the facing direction.
 BOOT_SPANS = (
-    (-4, 3), (-5, 4), (-5, 4), (-6, 4), (-7, 4), (-8, 4), (-8, 4), (-7, 3),
+    (-5, 4), (-5, 5), (-6, 5), (-8, 5), (-12, 5), (-14, 5), (-15, 5), (-15, 5), (-13, 4),
 )
-BOOT_TOP_V = 4       # logical rows from the ankle joint to the boot top row
+BOOT_TOP_V = -1      # signed logical offset from the ankle to the cuff
 BOOT_CUFF_ROWS = 2   # gold cuff rows at the top of the boot
 BOOT_BORDER_ROW = 2  # dark trim row below the cuff
-DEFAULT_BOOT_PITCH = {'behind': -30.0, 'mid': -10.0, 'forward': 20.0}
+DEFAULT_BOOT_PITCH = {'behind': -14.0, 'mid': -4.0, 'forward': 16.0}
 
 # Hip tasset / mail skirt piece: rows relative to the hip, x spans relative
 # to the hip column.  The bottom two rows are the curved gold trim edge.
@@ -531,8 +525,8 @@ class HeroRig:
         dark: int,
         center_x: float,
     ) -> np.ndarray:
-        """Shaded chibi leg: tapered thigh/shin capsules, a plump eight-row
-        boot (two-row gold cuff, dark trim border, curved instep, rounded
+        """Shaded chibi leg: tapered thigh/shin capsules, a sabaton
+        (two-row gold cuff, dark trim border, curved instep, rounded
         toe towards -x, heel towards +x, dark sole row) that pitches with
         the stride when lifted, and a hip tasset with gold trim -- all
         painted on the logical grid and re-outlined with one logical pixel
@@ -566,9 +560,18 @@ class HeroRig:
             pitch_deg = self._pitch_deg['mid']
         pitch = math.radians(pitch_deg)
         cos_p, sin_p = math.cos(pitch), math.sin(pitch)
-        # Keep the shin glued to the rotated centre of the gold cuff.
-        cuff_v = self._boot_top + BOOT_CUFF_ROWS / 2.0
-        shin_end = (ankle[0] - cuff_v * sin_p, ankle[1] + cuff_v * cos_p)
+        rows_grid, cols_grid = np.mgrid[0:logical, 0:logical].astype(float)
+        dx = cols_grid - ankle[0]
+        dy = rows_grid - ankle[1]
+        u = dx * cos_p + dy * sin_p
+        v = -dx * sin_p + dy * cos_p
+        rel = v - self._boot_top
+        # End the greave at the cuff in the same rotated space as the boot.
+        # Widen the greave above the cuff to retain the full shin silhouette.
+        cuff_left, cuff_right = self._boot_spans[0]
+        flare = np.maximum(0, -rel)
+        above_cuff = (rel < 0) & (u >= cuff_left - flare * 2) & (u <= cuff_right + flare * 2)
+        greave = above_cuff & (u >= cuff_left - flare) & (u <= cuff_right + flare)
 
         fills = np.zeros((logical, logical, 4), np.uint8)
 
@@ -578,9 +581,10 @@ class HeroRig:
         def shade_segment(
             p0: tuple[float, float], p1: tuple[float, float], radius_px: float,
             bands: tuple[tuple[float, int], ...],
+            limit: np.ndarray,
         ) -> np.ndarray:
             radius = radius_px / self.block
-            mask = capsule_mask(logical, p0, p1, radius)
+            mask = capsule_mask(logical, p0, p1, radius) & limit
             _, front = axis_frame(logical, p0, p1)
             painted = np.zeros((logical, logical), bool)
             for width, index in bands:
@@ -595,23 +599,15 @@ class HeroRig:
 
         upper = shade_segment(
             hip, knee, config['upper_radius'],
-            ((2.0, STEEL_LIT), (3.5, STEEL_MID)),
+            ((2.0, STEEL_LIT), (3.5, STEEL_MID)), above_cuff,
         )
         lower = shade_segment(
-            knee, shin_end, config['lower_radius'],
-            ((0.7, STEEL_HI), (1.6, STEEL_LIT), (2.5, STEEL_MID)),
+            knee, ankle, config['lower_radius'],
+            ((0.7, STEEL_HI), (1.6, STEEL_LIT), (2.5, STEEL_MID)), greave,
         )
 
-        # Solid boot mask in ankle-local (u, v) space, rotated by the stride
-        # pitch.  v >= boot_top selects the eight boot rows: two gold cuff
-        # rows, a dark trim border, two instep/toe rows and the sole.
+        # The boot uses the same ankle-local coordinates as the greave.
         boot = np.zeros((logical, logical), bool)
-        rows_grid, cols_grid = np.mgrid[0:logical, 0:logical].astype(float)
-        dx = cols_grid - ankle[0]
-        dy = rows_grid - ankle[1]
-        u = dx * cos_p + dy * sin_p
-        v = -dx * sin_p + dy * cos_p
-        rel = v - self._boot_top
         last = len(self._boot_spans) - 1
         for index, (x0, x1) in enumerate(self._boot_spans):
             row = (rel >= index) & (rel < index + 1) & (u >= x0) & (u <= x1)
@@ -637,7 +633,10 @@ class HeroRig:
             middle = row & ~front & ~lit & ~back
             paint(front, self._steel, STEEL_HI)
             paint(lit, self._steel, STEEL_LIT)
-            paint(middle, self._steel, STEEL_MID if index <= BOOT_BORDER_ROW + 1 else STEEL_BODY)
+            paint(middle, self._steel, STEEL_BODY)
+            instep_width = max(2, (x1 - x0) // 2)
+            if index <= BOOT_BORDER_ROW + 3:
+                paint(middle & (u <= x0 + instep_width), self._steel, STEEL_MID)
             paint(back, self._steel, STEEL_SHADE)
 
         # hip tasset: curved guard under the belt with a gold trim edge
@@ -709,7 +708,8 @@ class HeroRig:
         else:
             feet = tuple(FootPose(x, 0.0) for x in motion['idle_feet_x'])
             pick = lambda key: motion[f'idle_{key}'][index]  # noqa: E731
-        body_dx, body_dy = 0, int(pick('body_y'))
+        body_dx, bob_y = 0, int(pick('body_y'))
+        body_dy = bob_y + motion.get('body_drop_px', 0) // block
         sword_dx, sword_dy = int(pick('sword_dx')), int(pick('sword_dy'))
         shield_dx, shield_dy = int(pick('shield_dx')), int(pick('shield_dy'))
         plume_wave = int(pick('plume_wave_dy'))
@@ -733,7 +733,7 @@ class HeroRig:
             foot_x = round(foot.x / block)
             lift = round(foot.lift / block)
             leg = self._leg_layer(
-                (hip[0] + body_dx, hip[1] + body_dy), foot_x, lift,
+                (hip[0] + body_dx, hip[1] + bob_y), foot_x, lift,
                 1 if side == 'back' else 0,
                 round(motion['foot_center_x'] / block),
             )
@@ -768,7 +768,7 @@ class HeroRig:
         for layer_name in ('support', 'body'):
             body_alpha |= self.parts[layer_name][:, :, 3] > 0
         body_rows = np.nonzero(body_alpha.any(axis=1))[0]
-        pelvis = (self.joints['pelvis'][0] + body_dx, self.joints['pelvis'][1] + body_dy)
+        pelvis_x = self.joints['pelvis'][0] + body_dx
         return FrameInfo(
             animation=animation,
             index=index,
@@ -783,7 +783,7 @@ class HeroRig:
             bbox=(int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())),
             removed_components=removed,
             tip_swept=tip_swept,
-            pelvis_x=pelvis[0] * block,
+            pelvis_x=pelvis_x * block,
             part_offsets={
                 'body': (body_dx, body_dy),
                 'shield': (body_dx + shield_dx, body_dy + shield_dy),
@@ -1028,8 +1028,8 @@ def validate(frames: list[FrameInfo], rig: HeroRig) -> dict:
         if exactness != 1.0:
             raise ValueError(f'{where}: block exactness {exactness} < 1.0')
         colors = unique_colors(frame.image)
-        if colors > MAX_FRAME_COLORS:
-            raise ValueError(f'{where}: {colors} unique colors > {MAX_FRAME_COLORS}')
+        if colors > MAX_PALETTE:
+            raise ValueError(f'{where}: {colors} unique colors > {MAX_PALETTE}')
         for name, offset in frame.part_offsets.items():
             if any(float(value) != int(value) for value in offset):
                 raise ValueError(f'{where}: {name} offset {offset} is not whole logical pixels')
@@ -1120,15 +1120,15 @@ def write_report(
 ) -> None:
     block = rig.block
     lines = [
-        f'# {hero.title()} v6 objective metrics',
+        f'# {hero.title()} sprite metrics',
         '',
         'Every frame renders on a strict logical pixel grid (128x128 for block_size 2) and upscales 2x NEAREST: each block_size x block_size block of the 256x256 output is 100% uniform (`block_exactness == 1.0`), alpha is binary, and the whole strip quantizes to the compact palette below.',
         '',
         f'- block_size: {block} (logical grid {rig.logical}x{rig.logical}, NEAREST upscale to 256x256)',
-        f'- palette: {len(rig.palette)} unique RGB colors (<= {MAX_PALETTE}), <= {MAX_FRAME_COLORS} used per frame',
+        f'- palette: {len(rig.palette)} unique RGB colors (<= {MAX_PALETTE})',
         f'- palette colors: {" ".join("#%02x%02x%02x" % tuple(c) for c in rig.palette)}',
         '- rigid parts: body, shield and sword translate by whole logical pixels only (zero rotation), so helmet visor, shield cross and blade pixels are pixel-identical across all idle and walk frames (validated per frame).',
-        '- legs: procedural shaded chibi armor posed by two-bone IK on the logical grid: tapered thigh/shin capsules (shin radius 12 source px) with the 4-stop steel ramp (front -x edge highlight #557181/#2c6797, body #153a69/#1d4a7c, back +x edge shadow #0a2448), a plump eight-logical-row boot with a rounded toe projecting 8 logical pixels towards -x, a flat dark sole row (#0a2448/#081e3c), a framed two-row gold ankle cuff (#deaf31/#c1962f/#ae7405) with a one-logical-row dark trim (#04132e) directly below it, and a hip tasset with a curved gold trim edge below the belt. A lifted boot pitches around the ankle with the stride (-30 deg kick-off, -10 deg mid-swing, +20 deg forward reach); the planted boot stays flat so lowest_row == 243. The far leg paints every ramp one stop darker for depth. Each leg is re-outlined with a 1-logical-pixel (7,18,34) outline; zero source cutout corners, zero blade texels (silver/white texels are rejected from leg art and the widened x=102..142, y=178..212 sword exclusion).',
+        '- legs: two-bone IK poses short thighs and tapered greaves. Each sabaton has a two-row gold cuff, dark trim, a highlighted steel instep, a projecting rounded toe and a flat dark sole. The lifted boot pitches with the stride and the planted boot rests on row 243. The far leg uses darker ramp stops for depth. Leg colors exclude silver and white blade texels.',
         '- shield cleanup: specular/steel texels clipped in from the belt/blade mask boundary are repainted to shield field colors (zero light texels in the shield cutout), every texel below the gold tip is stripped from the cutout, and the final frame cleanup sweeps the window below the placed shield tip (the "Tip swept" column reports how many stray island pixels it removed per frame).',
         '',
         'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0-765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
