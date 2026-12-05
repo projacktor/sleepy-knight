@@ -47,6 +47,10 @@ def install_template(build):
 
 
 def prepare():
+    local = PLUGIN / "local.properties"
+    sdk = Path.home() / "Android/Sdk"
+    if not local.exists() and not os.getenv("ANDROID_HOME") and not os.getenv("ANDROID_SDK_ROOT") and sdk.is_dir():
+        local.write_text(f"sdk.dir={sdk.as_posix()}\n")
     build = ANDROID / "build"
     if not build.exists():
         install_template(build)
