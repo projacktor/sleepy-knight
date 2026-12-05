@@ -1,0 +1,38 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/eink/EinkCard.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites_1bit/heroes/hero_icon_40.png" id="2"]
+
+[node name="EinkCard" type="Node"]
+script = ExtResource("1")
+
+[node name="Card" type="SubViewport" parent="."]
+disable_3d = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(296, 152)
+render_target_update_mode = 4
+
+[node name="Paper" type="ColorRect" parent="Card"]
+offset_right = 296.0
+offset_bottom = 152.0
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
+[node name="Icon" type="SubViewport" parent="."]
+disable_3d = true
+canvas_item_default_texture_filter = 0
+size = Vector2i(40, 40)
+render_target_update_mode = 4
+
+[node name="Paper" type="ColorRect" parent="Icon"]
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+color = Color(1, 1, 1, 1)
+
+[node name="Portrait" type="TextureRect" parent="Icon/Paper"]
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
