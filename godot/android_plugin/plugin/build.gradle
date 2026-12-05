@@ -1,0 +1,38 @@
+import com.android.build.api.artifact.SingleArtifact
+
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.eightbitsleep.plugin'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        minSdk 24
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+
+dependencies {
+    compileOnly files(rootProject.file('../android/build/libs/release/godot-lib.template_release.aar'))
+    implementation 'androidx.core:core:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType('release')) { variant ->
+    def stage = tasks.register('stageGodotPlugin', Copy) {
+        from(variant.artifacts.get(SingleArtifact.AAR.INSTANCE)) { rename { 'eightbitsleep-plugin.aar' } }
+        from(rootProject.file('EightBitSleep.gdap'))
+        into(rootProject.file('../android/plugins'))
+    }
+    tasks.matching { it.name == 'assembleRelease' }.configureEach { dependsOn stage }
+}

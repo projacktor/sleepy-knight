@@ -1,0 +1,14 @@
+<resources>
+    <string name="ebs_app_name">Сонный рыцарь</string>
+    <string name="ebs_widget_stats_name">Сонный рыцарь · Герой</string>
+    <string name="ebs_widget_stats_description">Уровень героя, серия ночей и запас сердец.</string>
+    <string name="ebs_widget_toggle_name">Сонный рыцарь · Сон и подъём</string>
+    <string name="ebs_widget_toggle_description">Нажмите, чтобы отметить отход ко сну или пробуждение.</string>
+    <string name="ebs_sleep">Спать</string>
+    <string name="ebs_wake">Проснуться</string>
+    <string name="ebs_channel_bedtime">Напоминания об отходе ко сну</string>
+    <string name="ebs_channel_morning">Утренние сводки</string>
+    <string name="ebs_channel_alarm">Будильники</string>
+    <string name="ebs_alarm_label">Будильник</string>
+    <string name="ebs_dismiss">Выключить</string>
+</resources>

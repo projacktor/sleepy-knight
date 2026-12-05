@@ -1,0 +1,14 @@
+<resources>
+    <string name="ebs_app_name">瞌睡骑士</string>
+    <string name="ebs_widget_stats_name">瞌睡骑士 · 英雄</string>
+    <string name="ebs_widget_stats_description">一眼查看英雄等级、连续睡眠天数和剩余爱心。</string>
+    <string name="ebs_widget_toggle_name">瞌睡骑士 · 入睡与起床</string>
+    <string name="ebs_widget_toggle_description">轻点记录入睡或起床时间。</string>
+    <string name="ebs_sleep">入睡</string>
+    <string name="ebs_wake">起床</string>
+    <string name="ebs_channel_bedtime">就寝提醒</string>
+    <string name="ebs_channel_morning">晨间总结</string>
+    <string name="ebs_channel_alarm">起床闹钟</string>
+    <string name="ebs_alarm_label">起床闹钟</string>
+    <string name="ebs_dismiss">关闭闹钟</string>
+</resources>
