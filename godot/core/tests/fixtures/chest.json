@@ -1,0 +1,8 @@
+[
+  {"name":"rollChestLoot rarity bands (Common 70 / Rare 25 / Epic 5) rolls Common below 0.70 with a cosmetic","op":"rollChestLoot","args":[],"want":{"rarity":"common","artifactId":null,"cosmeticId":"cosmetic_aura"},"rolls":[0.5,0.5]},
+  {"name":"rollChestLoot rarity bands (Common 70 / Rare 25 / Epic 5) rolls Rare between 0.70 and 0.95 with an artifact from the pool","op":"rollChestLoot","args":[],"want":{"rarity":"rare","artifactId":"hourglass","cosmeticId":null},"rolls":[0.8,0.8]},
+  {"name":"rollChestLoot rarity bands (Common 70 / Rare 25 / Epic 5) rolls Epic at 0.95+ with the golden cosmetic","op":"rollChestLoot","args":[],"want":{"rarity":"epic","artifactId":null,"cosmeticId":"cosmetic_gold"},"rolls":[0.99,0.99]},
+  {"name":"rollChestLoot with Lucky Coin guarantees Rare or better, never Common","op":"rollChestLoot","args":[true],"want":{"rarity":"rare","artifactId":"warm_blanket","cosmeticId":null},"rolls":[0.1,0.1]},
+  {"name":"rollChestLoot with Lucky Coin guarantees Rare or better, never Common","op":"rollChestLoot","args":[true],"want":{"rarity":"epic","artifactId":null,"cosmeticId":"cosmetic_gold"},"rolls":[0.99,0.99]},
+  {"name":"rollChestLoot with Lucky Coin guarantees Rare or better, never Common","op":"rollChestLoot","args":[true],"want":{"rarity":"rare","artifactId":"alarm_bell","cosmeticId":null},"rolls":[0.5,0.5]}
+]

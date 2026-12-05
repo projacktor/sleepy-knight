@@ -1,0 +1,20 @@
+[
+  {"name":"isValidWindow (spec: duration 7-12 h) window {\"bedMin\":690,\"wakeMin\":1140} valid=true","op":"isValidWindow","args":[{"bedMin":690,"wakeMin":1140}],"want":true},
+  {"name":"isValidWindow (spec: duration 7-12 h) window {\"bedMin\":720,\"wakeMin\":1140} valid=true","op":"isValidWindow","args":[{"bedMin":720,"wakeMin":1140}],"want":true},
+  {"name":"isValidWindow (spec: duration 7-12 h) window {\"bedMin\":690,\"wakeMin\":1410} valid=true","op":"isValidWindow","args":[{"bedMin":690,"wakeMin":1410}],"want":true},
+  {"name":"isValidWindow (spec: duration 7-12 h) window {\"bedMin\":720,\"wakeMin\":1139} valid=false","op":"isValidWindow","args":[{"bedMin":720,"wakeMin":1139}],"want":false},
+  {"name":"isValidWindow (spec: duration 7-12 h) window {\"bedMin\":690,\"wakeMin\":1411} valid=false","op":"isValidWindow","args":[{"bedMin":690,"wakeMin":1411}],"want":false},
+  {"name":"formatClock (night line minutes -> HH:MM) 0 -> 12:00","op":"formatClock","args":[0],"want":"12:00"},
+  {"name":"formatClock (night line minutes -> HH:MM) 600 -> 22:00","op":"formatClock","args":[600],"want":"22:00"},
+  {"name":"formatClock (night line minutes -> HH:MM) 690 -> 23:30","op":"formatClock","args":[690],"want":"23:30"},
+  {"name":"formatClock (night line minutes -> HH:MM) 720 -> 00:00","op":"formatClock","args":[720],"want":"00:00"},
+  {"name":"formatClock (night line minutes -> HH:MM) 1140 -> 07:00","op":"formatClock","args":[1140],"want":"07:00"},
+  {"name":"formatClock (night line minutes -> HH:MM) 1439 -> 11:59","op":"formatClock","args":[1439],"want":"11:59"},
+  {"name":"formatDuration 420 min -> 7h 00m","op":"formatDuration","args":[420],"want":"7h 00m"},
+  {"name":"formatDuration 450 min -> 7h 30m","op":"formatDuration","args":[450],"want":"7h 30m"},
+  {"name":"formatDuration 720 min -> 12h 00m","op":"formatDuration","args":[720],"want":"12h 00m"},
+  {"name":"nowNightLine 2026-07-22T23:40:00.000Z -> 700","op":"nowNightLine","args":[{"hour":23,"minute":40}],"want":700},
+  {"name":"nowNightLine 2026-07-22T12:00:00.000Z -> 0","op":"nowNightLine","args":[{"hour":12,"minute":0}],"want":0},
+  {"name":"nowNightLine 2026-07-23T07:00:00.000Z -> 1140","op":"nowNightLine","args":[{"hour":7,"minute":0}],"want":1140},
+  {"name":"nowNightLine 2026-07-23T00:30:00.000Z -> 750","op":"nowNightLine","args":[{"hour":0,"minute":30}],"want":750}
+]

@@ -1,0 +1,16 @@
+[
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":540,\"wakeMin\":960} → monk","op":"assignHero","args":[{"bedMin":540,"wakeMin":960}],"want":"monk"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":540,\"wakeMin\":1050} → ranger","op":"assignHero","args":[{"bedMin":540,"wakeMin":1050}],"want":"ranger"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":540,\"wakeMin\":1080} → druid","op":"assignHero","args":[{"bedMin":540,"wakeMin":1080}],"want":"druid"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":690,\"wakeMin\":1140} → rogue","op":"assignHero","args":[{"bedMin":690,"wakeMin":1140}],"want":"rogue"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":660,\"wakeMin\":1170} → knight","op":"assignHero","args":[{"bedMin":660,"wakeMin":1170}],"want":"knight"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":630,\"wakeMin\":1170} → paladin","op":"assignHero","args":[{"bedMin":630,"wakeMin":1170}],"want":"paladin"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":750,\"wakeMin\":1170} → ninja","op":"assignHero","args":[{"bedMin":750,"wakeMin":1170}],"want":"ninja"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":720,\"wakeMin\":1230} → mage","op":"assignHero","args":[{"bedMin":720,"wakeMin":1230}],"want":"mage"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) window {\"bedMin\":750,\"wakeMin\":1290} → warlock","op":"assignHero","args":[{"bedMin":750,"wakeMin":1290}],"want":"warlock"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) bedtime boundary {\"bedMin\":599,\"wakeMin\":1019} → monk","op":"assignHero","args":[{"bedMin":599,"wakeMin":1019}],"want":"monk"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) bedtime boundary {\"bedMin\":600,\"wakeMin\":1020} → rogue","op":"assignHero","args":[{"bedMin":600,"wakeMin":1020}],"want":"rogue"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) bedtime boundary {\"bedMin\":719,\"wakeMin\":1139} → rogue","op":"assignHero","args":[{"bedMin":719,"wakeMin":1139}],"want":"rogue"},
+  {"name":"assignHero (3×3 grid: bedtime × duration) bedtime boundary {\"bedMin\":720,\"wakeMin\":1140} → ninja","op":"assignHero","args":[{"bedMin":720,"wakeMin":1140}],"want":"ninja"},
+  {"name":"heroName capitalizes the hero name","op":"heroName","args":["warlock"],"want":"Warlock"}
+]

@@ -1,0 +1,10 @@
+[
+  {"name":"roundZoneWidth shrinks 25% / 18% / 12% across the 3 rounds","op":"roundZoneWidth","args":[0],"want":25},
+  {"name":"roundZoneWidth shrinks 25% / 18% / 12% across the 3 rounds","op":"roundZoneWidth","args":[1],"want":18},
+  {"name":"roundZoneWidth shrinks 25% / 18% / 12% across the 3 rounds","op":"roundZoneWidth","args":[2],"want":12},
+  {"name":"isHit (cursor inside golden zone, inclusive edges) cursor 40 in true -> %s","op":"isHit","args":[40,{"startPct":40,"widthPct":18}],"want":true},
+  {"name":"isHit (cursor inside golden zone, inclusive edges) cursor 58 in true -> %s","op":"isHit","args":[58,{"startPct":40,"widthPct":18}],"want":true},
+  {"name":"isHit (cursor inside golden zone, inclusive edges) cursor 49 in true -> %s","op":"isHit","args":[49,{"startPct":40,"widthPct":18}],"want":true},
+  {"name":"isHit (cursor inside golden zone, inclusive edges) cursor 39.9 in false -> %s","op":"isHit","args":[39.9,{"startPct":40,"widthPct":18}],"want":false},
+  {"name":"isHit (cursor inside golden zone, inclusive edges) cursor 58.1 in false -> %s","op":"isHit","args":[58.1,{"startPct":40,"widthPct":18}],"want":false}
+]
