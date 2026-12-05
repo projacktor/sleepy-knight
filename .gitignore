@@ -54,3 +54,6 @@ luma_tavern_icons/
 tools/.go/
 /server/8bit-sleep-server
 .codegraphy/*
+
+.godot_assets.staging.*/
+godot_assets.previous/
