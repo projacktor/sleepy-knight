@@ -33,9 +33,9 @@ python3 tools/hero_anim/generate.py \
 
 ## Motion and cadence
 
-The walk has eight frames at 8 fps: contact, down, passing, up, opposite contact, down, passing, up. The body offsets are `[0, +2, -2, -1, 0, +2, -2, -1]` px. Frames 1/5 are opposite-foot contacts, frames 2/6 are the lowest/down poses, frames 3/7 are passing poses, and frames 4/8 are the raised/up poses.
+The walk samples the eight original contact/down/passing/up poses and their half-steps. Foot targets follow the continuous stance and swing curves; body, plume and sword values interpolate cyclically. Contacts are frames 1 and 9, down 3 and 11, passing 5 and 13, up 7 and 15.
 
-Each foot slides 40 px in four stance intervals, then clears the ground by 21 px on its return. At the 8 fps preview cadence, this corresponds to 80 frame-px/s. To lock stance to the unchanged 49.2 frame-px/s game scroll, play at **4.92 fps** instead. No game settings are changed here.
+At **9.84 fps**, each 5 px stance interval matches 49.2 frame-px/s of scroll: 40 px per stance and 80 px per 16-frame cycle (1.62601626 s). `sprites.hero_knight_walk.fps` in `assets/manifest.data.json` records the rate. RN still uses its own 8 fps constant. GIF delays are rounded on a cumulative centisecond clock. The generator removes four-disconnected fragments and independently validates and reports eight-connectivity per frame.
 
 The idle strip has four frames at 8 fps. Its body offsets are `[0, -1, -3, -1]` px, with delayed plume motion and both feet fixed on the baseline. This is a side-view breathing idle consistent with the walk. A front-facing idle is not derivable from the available canonical side-view art and would require new artwork.
 

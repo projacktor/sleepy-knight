@@ -195,7 +195,8 @@
       "sword_shoulder": [153, 119]
     },
     "motion": {
-      "walk_fps": 8,
+      "walk_frames": 16,
+      "walk_fps": 9.84,
       "idle_fps": 8,
       "ground_px_per_second": 49.2,
       "foot_center_x": 124,

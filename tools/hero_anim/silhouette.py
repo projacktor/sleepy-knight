@@ -15,6 +15,29 @@ def components(image):
     return sorted(labels, key=lambda item: -item[0])
 
 
+def count_components8(image):
+    runs = []
+    parents = []
+
+    def root(node):
+        while node != parents[node]:
+            parents[node] = parents[parents[node]]
+            node = parents[node]
+        return node
+
+    for row in np.asarray(image.getchannel('A')) > 0:
+        edges = np.flatnonzero(np.diff(row, prepend=False, append=False))
+        previous, runs = runs, []
+        for start, end in edges.reshape(-1, 2):
+            label = len(parents)
+            parents.append(label)
+            for left, right, neighbor in previous:
+                if left <= end and right >= start:
+                    parents[root(neighbor)] = label
+            runs.append((start, end, label))
+    return sum(i == parent for i, parent in enumerate(parents))
+
+
 def attached_body(image):
     body, *detached = components(image)
     if any(area > 80 for area, _ in detached):

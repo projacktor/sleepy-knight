@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from silhouette import attached_body, components
+from silhouette import attached_body, count_components8
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v3_preview')
@@ -201,7 +201,7 @@ def solve_knee(
     return min(options, key=lambda point: point[0])
 
 
-def walk_feet(index: int, center: float, stride: float, lift: float) -> tuple[FootPose, FootPose]:
+def walk_feet(index: float, center: float, stride: float, lift: float) -> tuple[FootPose, FootPose]:
     half = stride * 2.0
     step = stride
 
@@ -317,11 +317,18 @@ class HeroRig:
     def render(self, animation: str, index: int) -> FrameInfo:
         if animation == 'walk':
             stride = self.motion['stance_travel_px'] / 4
-            feet = walk_feet(index, self.motion['foot_center_x'], stride, self.motion['lift_px'])
-            body_y = self.motion['body_y'][index]
+            phase = 8 * index / self.motion['walk_frames']
+
+            def sampled(key):
+                poses = self.motion[key]
+                i = int(phase)
+                return poses[i] + (phase - i) * (poses[(i + 1) % len(poses)] - poses[i])
+
+            feet = walk_feet(phase, self.motion['foot_center_x'], stride, self.motion['lift_px'])
+            body_y = sampled('body_y')
             lean = self.motion['body_lean_deg']
-            plume_angle = self.motion['plume_lag_deg'][index]
-            sword_angle = self.motion['sword_swing_deg'][index]
+            plume_angle = sampled('plume_lag_deg')
+            sword_angle = sampled('sword_swing_deg')
         else:
             feet = tuple(FootPose(x, 0.0, 0.0) for x in self.motion['idle_feet_x'])
             body_y = self.motion['idle_body_y'][index]
@@ -408,11 +415,12 @@ def flatten(frame: Image.Image, scale: int = 1) -> Image.Image:
     return background.convert('RGB')
 
 
-def animated_gif(frames: list[FrameInfo], path: Path, fps: int) -> None:
+def animated_gif(frames: list[FrameInfo], path: Path, fps: float) -> None:
     rendered = [flatten(frame.image, 2) for frame in frames]
     palette = rendered[0].quantize(colors=256, method=Image.Quantize.MEDIANCUT)
     indexed = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in rendered]
-    durations = [120 if index % 2 == 0 else 130 for index in range(len(indexed))] if fps == 8 else round(1000 / fps)
+    ticks = [round(i * 100 / fps) for i in range(len(indexed) + 1)]
+    durations = [10 * (b - a) for a, b in zip(ticks, ticks[1:])]
     handle, temporary = tempfile.mkstemp(prefix=f'.{path.name}.', dir=path.parent)
     os.close(handle)
     try:
@@ -434,7 +442,7 @@ def animated_gif(frames: list[FrameInfo], path: Path, fps: int) -> None:
 
 def contact_sheet(idle: list[FrameInfo], walk: list[FrameInfo], path: Path) -> None:
     cell_w, cell_h = 512, 512
-    sheet = Image.new('RGB', (cell_w * 4, cell_h * 3), BACKGROUND)
+    sheet = Image.new('RGB', (cell_w * 4, cell_h * math.ceil((len(idle) + len(walk)) / 4)), BACKGROUND)
     for position, frame in enumerate(idle + walk):
         tile = flatten(frame.image, 2)
         sheet.paste(tile, ((position % 4) * cell_w, (position // 4) * cell_h))
@@ -444,7 +452,7 @@ def contact_sheet(idle: list[FrameInfo], walk: list[FrameInfo], path: Path) -> N
 def validate(frames: list[FrameInfo]) -> None:
     for frame in frames:
         alpha = np.asarray(frame.image)[:, :, 3]
-        if len(components(frame.image)) != 1:
+        if count_components8(frame.image) != 1:
             raise ValueError(f'{frame.animation} {frame.index + 1}: detached opaque component')
         values = set(np.unique(alpha).tolist())
         if not values <= {0, 255}:
@@ -469,7 +477,7 @@ def metric_rows(frames: list[FrameInfo]) -> list[dict]:
             'body_top_y': frame.body_top,
             'bbox': list(frame.bbox),
             'bbox_size': [frame.bbox[2] - frame.bbox[0] + 1, frame.bbox[3] - frame.bbox[1] + 1],
-            'components': len(components(frame.image)),
+            'components': count_components8(frame.image),
             'detached_removed': frame.removed_components,
             'pelvis_x': round(frame.pelvis_x, 2),
             'diff_from_previous': round(difference(previous.image, frame.image), 3),
@@ -483,11 +491,11 @@ def write_report(hero: str, preview_dir: Path, idle_rows: list[dict], walk_rows:
         '',
         'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0–765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
         '',
-        'Cadence: 8 walk frames at 8 fps = 1.000 s per two-step cycle. Ground travel is 49.2 frame-px/cycle at current scroll speed. This exaggerated gait travels 40 px per stance (80 px/cycle); 4.92 fps locks the boots to current scroll, or use 8 fps with 80 frame-px/s scroll. Previews play at 8 fps.',
+        'Cadence: 16 walk frames at 9.84 fps; 80 / 49.2 = 1.62601626 s per cycle. Stance advances 5 px per frame, matching 49.2 px/s. RN still uses its independent 8 fps constant.',
         '',
         '## Idle',
         '',
-        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components | Diff prev |',
+        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Diff prev |',
         '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ]
     for row in idle_rows:
@@ -500,7 +508,7 @@ def write_report(hero: str, preview_dir: Path, idle_rows: list[dict], walk_rows:
         '',
         '## Walk',
         '',
-        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components | Diff prev |',
+        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Diff prev |',
         '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ])
     for row in walk_rows:
@@ -509,38 +517,23 @@ def write_report(hero: str, preview_dir: Path, idle_rows: list[dict], walk_rows:
         )
     lines.extend([
         '',
-        f'Walk seam energy (frame 8 → 1): {seam_walk:.3f}.',
+        f'Walk seam energy (frame 16 → 1): {seam_walk:.3f}.',
         '',
         'The shield follows the torso only. The sword arm uses the small counter-phase rotation listed in `heroes.json`. Feet stay on the 243 baseline whenever their lift is zero.',
     ])
     (preview_dir / 'METRICS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
-def update_manifest(repo_root: Path) -> None:
+def update_manifest(repo_root: Path, walk_frames: int, walk_fps: float) -> None:
     import sys
     sys.path.insert(0, str(repo_root / 'tools'))
     from manifest_lib import load_data, write_manifest_ts
 
     data = load_data()
     source_path = repo_root / 'assets' / 'manifest.data.json'
-    raw = json.loads(source_path.read_text(encoding='utf-8'))
-    for name, frames in (('hero_knight', 4), ('hero_knight_walk', 8)):
-        entry = data['sprites'][name]
-        entry.update({
-            'width': 256 * frames,
-            'height': 256,
-            'frames': frames,
-            'frameWidth': 256,
-            'frameHeight': 256,
-        })
-        raw['sprites'][name].update({
-            'width': 256 * frames,
-            'height': 256,
-            'frames': frames,
-            'frameWidth': 256,
-            'frameHeight': 256,
-        })
-    source_path.write_text(json.dumps(raw, indent=2) + '\n', encoding='utf-8')
+    entry = data['sprites']['hero_knight_walk']
+    entry.update(width=walk_frames * entry['frameWidth'], frames=walk_frames, fps=walk_fps)
+    source_path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
     write_manifest_ts(data)
     import subprocess
     subprocess.run(['pnpm', 'exec', 'prettier', '--write', 'assets/manifest.ts'], cwd=repo_root, check=True)
@@ -560,7 +553,7 @@ def main() -> None:
     source = args.source or Path(config['canonical_source'])
     rig = HeroRig(config, source)
     idle = [rig.render('idle', index) for index in range(4)]
-    walk = [rig.render('walk', index) for index in range(8)]
+    walk = [rig.render('walk', index) for index in range(config['motion']['walk_frames'])]
     validate(idle)
     validate(walk)
 
@@ -585,10 +578,10 @@ def main() -> None:
         'difference_definition': 'mean absolute RGB difference over union of opaque pixels',
         'cadence': {
             'preview_fps': config['motion']['walk_fps'],
-            'cycle_seconds': 1.0,
-            'ground_px_per_cycle': config['motion']['ground_px_per_second'],
+            'cycle_seconds': len(walk) / config['motion']['walk_fps'],
+            'ground_px_per_cycle': 2 * config['motion']['stance_travel_px'],
             'foot_px_per_stance': config['motion']['stance_travel_px'],
-            'matched_scroll_fps': 4 * config['motion']['ground_px_per_second'] / config['motion']['stance_travel_px'],
+            'matched_scroll_fps': len(walk) / 2 * config['motion']['ground_px_per_second'] / config['motion']['stance_travel_px'],
         },
         'idle': idle_rows,
         'walk': walk_rows,
@@ -597,7 +590,7 @@ def main() -> None:
     (args.preview_dir / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n', encoding='utf-8')
     write_report(args.hero, args.preview_dir, idle_rows, walk_rows, seam_idle, seam_walk)
     if args.update_manifest:
-        update_manifest(REPO_ROOT)
+        update_manifest(REPO_ROOT, len(walk), config['motion']['walk_fps'])
     print(f'wrote {idle_path}')
     print(f'wrote {walk_path}')
     print(f'previews and metrics: {args.preview_dir}')

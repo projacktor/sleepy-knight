@@ -1575,10 +1575,11 @@
     "hero_knight_walk": {
       "frameHeight": 256,
       "frameWidth": 256,
-      "frames": 8,
+      "frames": 16,
       "height": 256,
       "path": "pixellab/sprites/hero_knight_walk.png",
-      "width": 2048
+      "width": 4096,
+      "fps": 9.84
     },
     "hero_mage": {
       "frameHeight": 256,
