@@ -1,0 +1,3 @@
+# Python bytecode from running extract_strings.py / check_catalogs.py.
+__pycache__/
+*.pyc
