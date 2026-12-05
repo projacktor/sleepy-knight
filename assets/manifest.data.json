@@ -1551,10 +1551,10 @@
     "hero_knight": {
       "frameHeight": 256,
       "frameWidth": 256,
-      "frames": 2,
+      "frames": 4,
       "height": 256,
       "path": "pixellab/sprites/hero_knight.png",
-      "width": 512
+      "width": 1024
     },
     "hero_knight_gold": {
       "frameHeight": 256,
@@ -1575,10 +1575,10 @@
     "hero_knight_walk": {
       "frameHeight": 256,
       "frameWidth": 256,
-      "frames": 6,
+      "frames": 8,
       "height": 256,
       "path": "pixellab/sprites/hero_knight_walk.png",
-      "width": 1536
+      "width": 2048
     },
     "hero_mage": {
       "frameHeight": 256,

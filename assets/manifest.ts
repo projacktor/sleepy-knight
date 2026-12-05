@@ -82,9 +82,9 @@ export const SPRITES = {
   },
   hero_knight: {
     source: require('./pixellab/sprites/hero_knight.png'),
-    width: 512,
+    width: 1024,
     height: 256,
-    frames: 2,
+    frames: 4,
     frameWidth: 256,
     frameHeight: 256,
   },
@@ -106,9 +106,9 @@ export const SPRITES = {
   },
   hero_knight_walk: {
     source: require('./pixellab/sprites/hero_knight_walk.png'),
-    width: 1536,
+    width: 2048,
     height: 256,
-    frames: 6,
+    frames: 8,
     frameWidth: 256,
     frameHeight: 256,
   },
