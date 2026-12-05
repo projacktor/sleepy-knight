@@ -52,6 +52,10 @@ func _init() -> void:
 func _isolate(node: Node) -> void:
 	if node.name in [&"SaveService", &"SecureStore"]:
 		node.set("base_path", _sandbox)
+	if node.name == &"AudioService":
+		# The sound toggle writes [audio] into user://settings.cfg; without this the
+		# suite would leave a real preference behind for the next launch.
+		node.set("_settings_path", _sandbox.path_join("settings.cfg"))
 
 
 func _run() -> void:
@@ -223,6 +227,12 @@ func _test_settings() -> void:
 		await _choose_language(screen, PICKER_INDEX[tag])
 		_check(String(locale_node.get_locale()) == tag, "%s applied live" % tag)
 		_check(String(mock.last_argument("set_locale")) == tag, "%s forwarded to Android widgets" % tag)
+		# The knob position and its caption size are both locale-dependent, and both
+		# were wrong on the batch C2 screenshots (knob stuck left, "ВЫКЛ" overflowing).
+		var sound_state := get_root().get_node_or_null("AudioService") as AudioService
+		await _check_toggle(screen, "SoundToggle", sound_state != null and sound_state.is_sound_enabled(), tag)
+		await _check_toggle(screen, "NotificationsToggle", bool(sync.notifications_enabled()), tag)
+		await _check_toggle(screen, "AlarmToggle", bool(sync.alarm_enabled()), tag)
 	_check(_child(screen, "EinkRow").value_label().text == "未关联", "e-ink badge localized in zh-Hans")
 	await _choose_language(screen, PICKER_INDEX["ru"])
 	_check(_child(screen, "EinkRow").value_label().text == "Не привязано", "e-ink badge localized in ru")
@@ -245,19 +255,23 @@ func _test_settings() -> void:
 		"sound knob caption follows the toggle")
 	_check(not _child(screen, "SoundRow").value_label().visible,
 		"the toggle caption replaces a duplicated row value")
+	await _check_toggle(screen, "SoundToggle", not enabled_before, "en")
 	sound.flip()
 	await process_frame
+	await _check_toggle(screen, "SoundToggle", enabled_before, "en")
 
 	var notifications := _child(screen, "NotificationsToggle", SettingsToggle)
 	notifications.set_on(true)
 	notifications.flip()
 	await process_frame
 	_check(not bool(sync.notifications_enabled()), "notifications toggle reaches NativeSync")
+	await _check_toggle(screen, "NotificationsToggle", false, "en")
 	_check(mock.count("sync_notifications") >= 1 and mock.count("cancel_notifications") >= 1,
 		"the toggle both schedules and cancels reminders")
 	notifications.flip()
 	await process_frame
 	_check(bool(sync.notifications_enabled()), "notifications re-enabled")
+	await _check_toggle(screen, "NotificationsToggle", true, "en")
 
 	# --- alarm row, wheel and exact-alarm gate ---
 	var alarm := _child(screen, "AlarmToggle", SettingsToggle)
@@ -402,12 +416,20 @@ func _test_settings() -> void:
 	_child(screen, "ResetRow").emit_signal(&"pressed")
 	_child(screen, "ConfirmButton", PixelButton).emit_signal(&"pressed")
 	await process_frame
-	_check(not bool(screen.modal_open()) and game.window == null and game.hero == null,
-		"confirm resets progress and closes the modal")
+	_check(game.window == null and game.hero == null, "confirm resets all progress")
 	_check(int(game.state.game.hp) == 7, "reset returns to full hearts")
 	_check(not bool(game.get("asleep")), "reset clears the pending night")
+	# Batch A landed Oracle, so the reset now really replaces the screen instead of
+	# only warning; the router frees the Settings instance during that swap.
+	var router := get_root().get_node("SceneRouter")
+	await _until(func() -> bool: return not bool(router.call("is_transitioning")), 300)
+	_check(String(router.call("current_path")) == Routes.scene_path(Routes.TAVERN_ORACLE),
+		"reset replaces the screen with the tavern")
+	_check(not is_instance_valid(screen) or not bool(screen.modal_open()),
+		"the modal never survives the swap")
 
-	screen.queue_free()
+	if is_instance_valid(screen):
+		screen.queue_free()
 	api.queue_free()
 	server.queue_free()
 	sync.queue_free()
@@ -618,6 +640,44 @@ func _image_has_content(image: Image) -> bool:
 # Helpers
 
 
+## Asserts a sprite toggle renders its state: the gold knob at the sprite end for ON
+## (right) or OFF (left), the matching ink colour, and a localized caption that fits
+## inside the knob with whole-pixel padding. The stuck knob and the overflowing
+## Cyrillic "ВЫКЛ" were both visible defects on the batch C2 screenshots.
+func _check_toggle(screen: Node, name: String, on: bool, tag: String) -> void:
+	var toggle := _child(screen, name, SettingsToggle) as SettingsToggle
+	if toggle == null:
+		return
+	var knob := toggle.get_node("Knob") as TextureRect
+	var caption := toggle.get_node("Knob/Caption") as Label
+	if knob == null or caption == null:
+		_check(false, "%s exposes its knob and caption" % name)
+		return
+	# A tap tweens the knob for ANIM_SECONDS; wait for it to land before judging.
+	var edge: float = SettingsToggle.TRACK_SIZE.x - SettingsToggle.KNOB_SIZE.x \
+		- SettingsToggle.KNOB_INSET if on else SettingsToggle.KNOB_INSET
+	for frame: int in range(20):
+		if is_equal_approx(knob.position.x, edge):
+			break
+		await process_frame
+	var placed := false
+	if on:
+		placed = knob.position.x > SettingsToggle.TRACK_SIZE.x * 0.4
+	else:
+		placed = knob.position.x < SettingsToggle.TRACK_SIZE.x * 0.2
+	_check(placed, "%s knob is %s in %s (x=%.1f)" % [
+		name, "right when ON" if on else "left when OFF", tag, knob.position.x])
+	var ink: Color = SettingsToggle.CAPTION_INK_ON if on else SettingsToggle.CAPTION_INK_OFF
+	_check(caption.get_theme_color(&"font_color") == ink,
+		"%s caption ink follows the state in %s" % [name, tag])
+	var font: Font = caption.get_theme_default_font()
+	var size: int = caption.get_theme_font_size(&"font_size")
+	var width: float = font.get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	_check(width + SettingsToggle.CAPTION_PADDING * 2.0 <= SettingsToggle.KNOB_SIZE.x,
+		"'%s' fits the %d px knob at %d px in %s (width %.1f)" % [
+			caption.text, int(SettingsToggle.KNOB_SIZE.x), size, tag, width])
+
+
 ## Types into a LineEdit the way the player does: assigning `.text` alone never
 ## emits `text_changed`, so the screen's validation would not re-run.
 func _type(screen: Node, name: String, value: String) -> void:
@@ -626,6 +686,8 @@ func _type(screen: Node, name: String, value: String) -> void:
 	field.emit_signal(&"text_changed", value)
 
 
+## Finds a node by name and asserts its type. `type` is a native class (`Label`,
+## `LineEdit`) or a script class (`PixelButton`); pass null to skip the check.
 func _child(node: Node, name: String, type: Variant = null) -> Node:
 	var found := node.find_child(name, true, false)
 	if found == null:
