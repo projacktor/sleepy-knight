@@ -19,7 +19,7 @@ Processing:
     dock can draw its own "WAKE UP" label with the game font.
 
 Everything lands in `assets/journey/gen/` and is registered in the `journey`
-section of `assets/manifest.data.json`; `assets/manifest.ts` is regenerated.
+section of `assets/manifest.data.json`.
 
 Run: python3 tools/import_journey.py
 """
@@ -167,7 +167,6 @@ def main():
     import_dock_buttons(data)
     import_xp_bars(data)
     manifest_lib.save_data(data)
-    manifest_lib.write_manifest_ts(data)
     print(f'imported {len(data["journey"])} journey assets')
 
 

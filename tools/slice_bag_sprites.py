@@ -135,7 +135,6 @@ def prune_stale():
         print(f"pruned design.{k}")
     if stale:
         manifest_lib.save_data(data)
-        manifest_lib.write_manifest_ts(data)
 
 
 def main():

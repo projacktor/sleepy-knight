@@ -104,7 +104,6 @@ def main():
             })
             count += 1
     manifest_lib.save_data(data)
-    manifest_lib.write_manifest_ts(data)
     print(f"imported {count} used design sprites -> assets/design/ (of {len(used)} referenced keys)")
 
 

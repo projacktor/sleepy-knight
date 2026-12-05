@@ -10,9 +10,8 @@ out of scope (AGENTS.md), and bare `zh` is treated as Simplified (see
 | `en.po` | English catalog. `msgid` is the English source string; `msgstr` repeats it. |
 | `ru.po` | Russian, three plural forms (1 ночь / 2 ночи / 5 ночей). |
 | `zh_Hans.po` | Draft Simplified Chinese, one plural form. Needs native-speaker proofreading before release. |
-| `extract_strings.py` | Derives msgids from the React Native sources, appends missing entries, never edits existing ones. |
 | `check_catalogs.py` | CI gate: completeness, empty msgstr, placeholders, plural counts/formulas, parse errors. |
-| `po_utils.py` | Minimal stdlib PO reader/writer shared by both scripts. |
+| `po_utils.py` | Minimal stdlib PO reader used by the checker. |
 | `dev/I18nCheck.tscn` / `.gd` | Headless Godot smoke test for loading, contexts, plurals, punctuation, fonts and the Locale service. |
 
 Godot loads the `.po` files directly (project setting
@@ -91,21 +90,9 @@ does not fire). The signal carries the new canonical id.
 
 ## Catalogs: sources and coverage
 
-`extract_strings.py` reads:
-
-* `src/ui/strings.ts` — the main key/value table (190 keys);
-* `src/ui/stringsExtra.ts` — the extra table (97 keys);
-* `src/ui/artifactsMeta.ts` — artifact/cosmetic display names (ids stay
-  untranslated);
-* `EXTRA_CODE_STRINGS` — copy found in screens that strings.ts does not own
-  (onboarding, chest caption);
-* `DYNAMIC_STRINGS` — template literals rewritten as whole parameterised
-  sentences, plus the plural template `{count} night`.
-
-The extractor reports `Source keys parsed` (keys, so duplicate English
-strings count more than once) and `Unique catalog entries` (unique
-`(msgctxt, msgid)`). At the time of writing: **331 source keys → 321 catalog
-entries**, complete in all three languages.
+The catalogs are maintained directly for the Godot UI. They contain **322
+msgids**, complete in all three languages; `check_catalogs.py` verifies that
+coverage and the translation constraints below.
 
 Translator comments above every entry name the source key, screen, context
 and source file:line, so a translator can find the UI without reading code.
@@ -117,10 +104,6 @@ translation cannot silently fall back to an empty string.
 From the repository root:
 
 ```sh
-# Add msgids that are missing from the catalogs (never overwrites anything).
-python3 godot/i18n/extract_strings.py --dry-run   # report only
-python3 godot/i18n/extract_strings.py             # append empty entries
-
 # Validate all three catalogs. Exit code 1 on any problem.
 python3 godot/i18n/check_catalogs.py
 ```
@@ -148,12 +131,10 @@ the placeholder or plural checks. Delete the line once the translation lands.
 
 ### Adding a string
 
-1. Add the English value to `src/ui/strings.ts` (or the appropriate source).
-2. Run `python3 godot/i18n/extract_strings.py`; it appends an entry with an
-   empty msgstr to each catalog and prints the new msgids.
-3. Fill `msgstr` in all three catalogs. Use `msgctxt` if the English word is
-   ambiguous.
-4. Run `python3 godot/i18n/check_catalogs.py`; it must exit 0.
+1. Add the English msgid and its English msgstr to all three catalogs.
+2. Fill the Russian and Simplified Chinese msgstr values. Use `msgctxt` if
+   the English word is ambiguous.
+3. Run `python3 godot/i18n/check_catalogs.py`; it must exit 0.
 
 ## Godot smoke test
 

@@ -257,7 +257,7 @@ def render_entry(
     nplurals: int = 1,
     comments: list[str] | None = None,
 ) -> str:
-    """Render an entry with empty msgstr values (used by extract_strings.py)."""
+    """Render an entry with empty msgstr values."""
     out: list[str] = list(comments or [])
     if msgctxt is not None:
         out.append(f'msgctxt "{escape_po(msgctxt)}"')

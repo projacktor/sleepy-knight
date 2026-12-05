@@ -3,9 +3,9 @@
 
 Produces a full alternative asset tree under assets/pixellab/ that mirrors the
 geometry of the original pipeline output (same strip layouts, same on-disk
-sizes = pixel grid x 4 upscale), then points assets/manifest.data.json +
-assets/manifest.ts and app.json at the new files. Originals stay untouched;
-reverting is `git checkout assets/manifest.* app.json`.
+sizes = pixel grid x 4 upscale), then points assets/manifest.data.json and
+app.json at the new files. Originals stay untouched; reverting is
+`git checkout assets/manifest.data.json app.json`.
 
 Phases:
   api    — call PixelLab for every missing raw generation (resumable: raws are
@@ -442,7 +442,6 @@ def phase_switch():
                 continue
             entry["path"] = new_rel
     manifest_lib.save_data(data)
-    manifest_lib.write_manifest_ts(data)
     if missing:
         print("NOT switched (missing entry or file):")
         for m in missing:

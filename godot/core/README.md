@@ -6,7 +6,7 @@ These are static functions. None read the clock, use a global RNG, access storag
 
 ## Module map
 
-| TypeScript source                                                        | GDScript file / class                   | Responsibility                                                                     |
+| Original reference source (removed)                                      | GDScript file / class                   | Responsibility                                                                     |
 | ------------------------------------------------------------------------ | --------------------------------------- | ---------------------------------------------------------------------------------- |
 | `src/contracts/types.ts`, `flags.ts`                                     | `types.gd` / `SleepTypes`               | String-valued enums, feature flags, JSON-shape constructors, empty game/meta/store |
 | `src/engine/time.ts`                                                     | `time.gd` / `SleepTime`                 | Local night-line minutes, UTC dates, millisecond timestamps and weekly intervals   |
@@ -53,15 +53,13 @@ From the repository root:
 ```sh
 # Replays the checked-in JSON; only Godot is required.
 godot --headless --path godot --script res://core/tests/run_parity.gd
-
-# Regenerate from the TypeScript reference, then check for drift.
-pnpm install --frozen-lockfile
-node godot/core/tests/export_fixtures.cjs
-git diff --exit-code -- godot/core/tests/fixtures
-pnpm exec jest --runInBand
 ```
 
-The exporter runs the original engine, store/modifier, window and Soul Tether Jest suites with call-through instrumentation; their assertions still run. One row represents one invocation (a multi-night test contributes multiple rows). Registry-only tests export the real catalogs. Store cases capture the **complete serializable snapshot before and after**, plus the public return value. Dates and injected RNG draws are recorded. The exporter fixes the implicit store-event clock, runs in UTC and uses Jest's existing in-memory AsyncStorage. The GDScript runner itself needs none of that tooling. `tests/.gdignore` keeps test-only data out of editor imports and game exports.
+The checked-in JSON fixtures preserve the original engine, store, window and
+Soul Tether parity cases. One row represents one invocation (a multi-night
+test contributes multiple rows). Store cases capture the complete serializable
+snapshot before and after, plus the public return value. Dates and injected RNG
+draws are recorded. The GDScript runner requires only Godot.
 
 `edges.json` adds the saved-bedtime/repeated-wake sequence, threshold and millisecond boundaries, inventory duplicates, event ordering/retention and malformed-input guards. `differential.json` contains **320** generated combinations; seed `203307` selects per-case seeds. For each one the runner replays the supplied window, check-ins, game state and RNG seed, comparing the full evaluation, turn, loot, death penalty and final RNG position to TypeScript. The runner checks for modified inputs, missing/extra keys, array order, RNG consumption and exact numeric equality (JSON has no separate integer kind). A failing row prints the first differing field and exits the suite nonzero.
 

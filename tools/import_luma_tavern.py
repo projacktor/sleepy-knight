@@ -103,7 +103,6 @@ def main():
     for key, filename in sorted(START.items()):
         register_existing(data, key, filename)
     manifest_lib.save_data(data)
-    manifest_lib.write_manifest_ts(data)
     total = sum(os.path.getsize(os.path.join(DST, f)) for f in os.listdir(DST))
     print(f"luma manifest now has {len(data['luma'])} entries -> assets/luma/ ({total // 1024}K)")
 

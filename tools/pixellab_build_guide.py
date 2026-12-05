@@ -68,7 +68,6 @@ def update_manifest():
             sprite_entry(f"pixellab/icons/{name}.png", 1, 64),
         )
     manifest_lib.save_data(data)
-    manifest_lib.write_manifest_ts(data)
 
 
 def main():

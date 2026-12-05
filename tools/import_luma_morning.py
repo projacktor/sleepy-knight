@@ -70,7 +70,6 @@ def main():
     for key, rel in sorted(SCENES.items()):
         import_one(data, src, key, rel)
     manifest_lib.save_data(data)
-    manifest_lib.write_manifest_ts(data)
     written = sum(os.path.getsize(os.path.join(DST, f"{k}.png")) for k in SCENES)
     print(f"imported {len(SCENES)} morning frames -> assets/luma/ ({written // 1024}K)")
     return 0

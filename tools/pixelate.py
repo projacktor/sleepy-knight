@@ -7,7 +7,7 @@ Every shipped asset passes through here, no exceptions:
   2. quantize to the 32-color project palette (tools/palette.json)
   3. optional 2px dark outline pass for characters (--outline)
   4. nearest-neighbor upscale x4 for crisp rendering
-  5. write assets/<category>/<name>.png and register it in assets/manifest.ts
+  5. write assets/<category>/<name>.png and register it in assets/manifest.data.json
 
 Multi-frame assets are horizontal strips: input width = grid_w * frames.
 

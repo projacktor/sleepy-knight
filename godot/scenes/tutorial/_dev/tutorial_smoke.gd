@@ -181,6 +181,26 @@ func _run() -> void:
 	_check(localized_next.text == "Понятно", "Russian locale translates Got it")
 	locale.call("set_language", original_language)
 
+	var router := root.get_node(^"SceneRouter") as SceneRouterNode
+	router.go_to(Routes.scene_path(Routes.JOURNEY))
+	_check(await _wait_for_router(router), "SceneRouter opens Journey")
+	router.go_to(Routes.scene_path(Routes.LUMA_TUTORIAL))
+	_check(await _wait_for_router(router), "SceneRouter opens LumaTutorial")
+	var routed_tutorial := current_scene as LumaTutorial
+	if routed_tutorial == null:
+		_check(false, "routed scene is a LumaTutorial instance")
+	else:
+		var routed_finished: Array = []
+		routed_tutorial.finished.connect(func(skipped: bool):
+			routed_finished.append(skipped)
+			_check(not router.is_transitioning(), "finished emits before router navigation")
+		)
+		routed_tutorial.skip_pressed()
+		_check(routed_finished == [true], "routed tutorial emits finished before navigation")
+		_check(await _wait_for_router(router), "SceneRouter returns after tutorial completion")
+		_check(router.current_path() == Routes.scene_path(Routes.JOURNEY),
+			"routed tutorial completion returns to the previous screen")
+
 	print("tutorial_smoke: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -188,6 +208,14 @@ func _run() -> void:
 func _wait_for_reveal(tutorial: LumaTutorial) -> void:
 	while tutorial.is_revealing():
 		await process_frame
+
+
+func _wait_for_router(router: SceneRouterNode) -> bool:
+	var frames := 0
+	while router.is_transitioning() and frames < 600:
+		await process_frame
+		frames += 1
+	return not router.is_transitioning()
 
 
 ## (a) between two samples around a step change the playback must step a small

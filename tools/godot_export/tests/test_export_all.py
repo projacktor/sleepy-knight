@@ -15,6 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / 'tools'))
 
 from godot_export import export_generic
+import manifest_lib
 
 
 SCRATCH_ROOT = Path.home() / '.cache' / 'opencode-scratch' / 'exporter-grooming'
@@ -212,6 +213,20 @@ class ExportAllTests(unittest.TestCase):
             'hero_knight_walk': 3.25,
             'hero_druid_walk': export_generic.WALK_FPS,
         })
+
+
+class ManifestLibraryTests(unittest.TestCase):
+    def test_update_writes_only_the_json_manifest(self):
+        with tempfile.TemporaryDirectory() as tempdir:
+            data_path = Path(tempdir) / 'manifest.data.json'
+            with mock.patch.object(manifest_lib, 'DATA_PATH', str(data_path)):
+                manifest_lib.update('sprites', 'example', {'frames': 1})
+
+            self.assertEqual(
+                json.loads(data_path.read_text(encoding='utf-8')),
+                {'sprites': {'example': {'frames': 1}}},
+            )
+            self.assertFalse((Path(tempdir) / 'manifest.ts').exists())
 
 
 if __name__ == '__main__':

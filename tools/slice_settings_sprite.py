@@ -238,7 +238,6 @@ def main():
             "frameWidth": w, "frameHeight": h,
         })
     manifest_lib.save_data(data)
-    manifest_lib.write_manifest_ts(data)
     print(f"sliced {len(slices)} settings assets -> {DST}")
 
 

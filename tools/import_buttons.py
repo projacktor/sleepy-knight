@@ -4,7 +4,7 @@
 Reads the full-size PNGs the artist dropped into `assets/buttons/`, writes a
 x0.5 LANCZOS copy (RGBA kept for the transparent corners) into
 `assets/buttons/gen/` and registers every file in the `buttons` section of
-`assets/manifest.data.json`, then regenerates `assets/manifest.ts`.
+`assets/manifest.data.json`.
 
 Run: python3 tools/import_buttons.py
 """
@@ -47,7 +47,6 @@ def main():
     for filename in filenames:
         import_button(data, filename)
     manifest_lib.save_data(data)
-    manifest_lib.write_manifest_ts(data)
     print(f'imported {len(filenames)} button sprites')
 
 
