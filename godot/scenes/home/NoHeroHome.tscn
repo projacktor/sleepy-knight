@@ -30,3 +30,5 @@ autowrap_mode = 3
 [node name="SetWindow" parent="Center/Panel/Content/Box" instance=ExtResource("3")]
 tone = "gold"
 translation_key = "Set window"
+
+[editable path="Center/Panel"]
