@@ -25,6 +25,7 @@ func _run() -> void:
 	var suite := Checks.new(self, directory)
 	suite.check(root.get_node_or_null("ApiClient") is ApiClient, "ApiClient mounted at its root path")
 	suite.check(root.get_node_or_null("AudioService") is AudioService, "AudioService mounted at its root path")
+	_baked_origin(suite)
 	suite.stop_root_music()
 	await AudioCases.new().run(suite)
 	var mock := Loopback.new()
@@ -39,6 +40,28 @@ func _run() -> void:
 	DirAccess.remove_absolute(directory)
 	print("Services: %d checks, %d failed" % [suite.count, suite.failures])
 	quit(int(suite.failures > 0))
+
+func _baked_origin(suite: Checks) -> void:
+	var keys := ["EIGHTBITSLEEP_API_ORIGIN", "EXPO_PUBLIC_API_ORIGIN", "EXPO_PUBLIC_API_URL"]
+	var saved := {}
+	for key: String in keys:
+		if OS.has_environment(key): saved[key] = OS.get_environment(key)
+		OS.unset_environment(key)
+	var setting := "eightbitsleep/api_origin"
+	var had := ProjectSettings.has_setting(setting)
+	var previous: Variant = ProjectSettings.get_setting(setting, null)
+	var api: Node = preload("res://services/api_client.gd").new(directory.path_join("baked-origin.cfg"))
+	ProjectSettings.set_setting(setting, "https://example.sslip.io/")
+	suite.check(api.get_origin() == "https://example.sslip.io", "baked project setting supplies API origin")
+	ProjectSettings.set_setting(setting, "   ")
+	suite.check(api.get_origin() == "http://85.159.228.60:8080", "blank baked setting falls back to default origin")
+	if had: ProjectSettings.set_setting(setting, previous)
+	else: ProjectSettings.set_setting(setting, null)
+	suite.check(ProjectSettings.get_setting(setting, null) == (previous if had else null), "baked setting restored after test")
+	api.free()
+	for key: String in keys:
+		if saved.has(key): OS.set_environment(key, saved[key])
+		else: OS.unset_environment(key)
 
 func _run_capture_suite(suite: Checks) -> void:
 	var args := PackedStringArray(["--path", ProjectSettings.globalize_path("res://"), "--audio-driver", "Dummy"])
