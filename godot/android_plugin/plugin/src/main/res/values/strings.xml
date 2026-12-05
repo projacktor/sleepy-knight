@@ -1,0 +1,14 @@
+<resources>
+    <string name="ebs_app_name">The Sleepy Knight</string>
+    <string name="ebs_widget_stats_name">The Sleepy Knight · Hero</string>
+    <string name="ebs_widget_stats_description">Hero level, sleep streak and hearts at a glance.</string>
+    <string name="ebs_widget_toggle_name">The Sleepy Knight · Sleep / Wake</string>
+    <string name="ebs_widget_toggle_description">Tap to start sleep or wake up.</string>
+    <string name="ebs_sleep">Sleep</string>
+    <string name="ebs_wake">Wake up</string>
+    <string name="ebs_channel_bedtime">Bedtime reminders</string>
+    <string name="ebs_channel_morning">Morning summaries</string>
+    <string name="ebs_channel_alarm">Wake-up alarms</string>
+    <string name="ebs_alarm_label">Wake-up alarm</string>
+    <string name="ebs_dismiss">Dismiss</string>
+</resources>
