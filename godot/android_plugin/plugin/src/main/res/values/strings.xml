@@ -10,5 +10,15 @@
     <string name="ebs_channel_morning">Morning summaries</string>
     <string name="ebs_channel_alarm">Wake-up alarms</string>
     <string name="ebs_alarm_label">Wake-up alarm</string>
+    <string name="ebs_alarm_body">Tap Dismiss to stop the alarm.</string>
     <string name="ebs_dismiss">Dismiss</string>
+    <string name="ebs_widget_level">Lv %1$d</string>
+    <string name="ebs_widget_streak">%1$d-night streak</string>
+    <string name="ebs_widget_status_sleeping">Sleeping</string>
+    <string name="ebs_widget_status_awake">Awake</string>
+    <string name="ebs_widget_no_hero">Start your journey</string>
+    <string name="ebs_notification_bedtime_title">Bedtime soon</string>
+    <string name="ebs_notification_bedtime_body">Your hero is waiting for a good night.</string>
+    <string name="ebs_notification_morning_title">Good morning</string>
+    <string name="ebs_notification_morning_body">Time to wake up and check on your hero.</string>
 </resources>

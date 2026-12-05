@@ -65,9 +65,15 @@ const STEP_POSES: Array[LumaActor.Pose] = [
 
 var _step := 0
 var _done := false
+var _from_onboarding := false
 
 
 func _ready() -> void:
+	# The router adds the new screen before removing the old one. A first-run
+	# tutorial must not take Back into the Oracle that offered Adjust times.
+	var previous := get_tree().current_scene
+	_from_onboarding = previous != null and previous.scene_file_path in [
+		Routes.scene_path(Routes.TAVERN_ORACLE), Routes.scene_path(Routes.ONBOARDING)]
 	var latin_font := load(FONT_LATIN_PATH) as FontFile
 	var cjk_font := load(FONT_CJK_PATH) as FontFile
 	if latin_font == null or cjk_font == null:
@@ -154,7 +160,9 @@ func _finish(skipped: bool) -> void:
 	var router := get_node_or_null("/root/SceneRouter") as SceneRouterNode
 	if router == null or router.current_path() != Routes.scene_path(Routes.LUMA_TUTORIAL):
 		return
-	if router.can_go_back():
+	if _from_onboarding:
+		router.dismiss_to(Routes.scene_path(Routes.START_HOME))
+	elif router.can_go_back():
 		router.back()
 	else:
 		router.go_to(Routes.scene_path(Routes.START_HOME))

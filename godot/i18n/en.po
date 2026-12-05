@@ -361,6 +361,23 @@ msgstr "MISSED"
 msgid "PERFECT NIGHT"
 msgstr "PERFECT NIGHT"
 
+#. Morning result banners
+msgid "GOOD NIGHT"
+msgstr "GOOD NIGHT"
+
+msgid "BAD NIGHT"
+msgstr "BAD NIGHT"
+
+msgid "TERRIBLE NIGHT"
+msgstr "TERRIBLE NIGHT"
+
+msgid "MISSED NIGHT"
+msgstr "MISSED NIGHT"
+
+#. Morning result reward: xp includes a leading + when positive.
+msgid "{xp} XP"
+msgstr "{xp} XP"
+
 #. key=banner_hero_fallen screen=Banners (result headlines) source=src/ui/strings.ts:113
 msgid "YOUR HERO HAS FALLEN"
 msgstr "YOUR HERO HAS FALLEN"
@@ -512,6 +529,22 @@ msgstr "Gold = perfect · Gray = good/bad · Black = terrible"
 #. key=mosaic_empty screen=Mosaic source=src/ui/strings.ts:162
 msgid "No nights recorded yet. Sleep well tonight!"
 msgstr "No nights recorded yet. Sleep well tonight!"
+
+#. key=mosaic_share screen=Mosaic share plate source=godot/scenes/mosaic/Mosaic.gd
+msgid "Share"
+msgstr "Share"
+
+#. key=mosaic_share_title screen=Mosaic share dialog source=godot/scenes/mosaic/Mosaic.gd
+msgid "My The Sleepy Knight year mosaic"
+msgstr "My The Sleepy Knight year mosaic"
+
+#. key=mosaic_share_saved screen=Mosaic share status source=godot/scenes/mosaic/Mosaic.gd
+msgid "Mosaic saved for sharing"
+msgstr "Mosaic saved for sharing"
+
+#. key=nav_hero screen=Heroes bottom nav source=godot/scenes/heroes/Heroes.gd
+msgid "HERO"
+msgstr "HERO"
 
 #. key=chest_title screen=Chest source=src/ui/strings.ts:165
 msgid "Loot chest"

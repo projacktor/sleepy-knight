@@ -65,6 +65,8 @@ func _ready() -> void:
 	_xp_fill.stretch_mode = TextureRect.STRETCH_SCALE
 	add_child(_xp_fill)
 	resized.connect(_layout)
+	var locale := get_node_or_null("/root/Locale")
+	if locale != null: locale.connect(&"locale_changed", func(_tag: String) -> void: _layout())
 	_layout()
 
 

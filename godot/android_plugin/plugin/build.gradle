@@ -31,8 +31,11 @@ dependencies {
 androidComponents.onVariants(androidComponents.selector().withBuildType('release')) { variant ->
     def stage = tasks.register('stageGodotPlugin', Copy) {
         from(variant.artifacts.get(SingleArtifact.AAR.INSTANCE)) { rename { 'eightbitsleep-plugin.aar' } }
-        from(rootProject.file('EightBitSleep.gdap'))
         into(rootProject.file('../android/plugins'))
+        // Remove only our old descriptor so upgrading checkouts do not package the AAR twice.
+        def legacyDescriptor = rootProject.file('../android/plugins/EightBitSleep.gdap')
+        outputs.upToDateWhen { !legacyDescriptor.exists() }
+        doLast { java.nio.file.Files.deleteIfExists(legacyDescriptor.toPath()) }
     }
     tasks.matching { it.name == 'assembleRelease' }.configureEach { dependsOn stage }
 }

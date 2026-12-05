@@ -1,7 +1,0 @@
-[config]
-name="EightBitSleep"
-binary_type="local"
-binary="eightbitsleep-plugin.aar"
-
-[dependencies]
-remote=["androidx.core:core:1.13.1"]

@@ -90,7 +90,7 @@ does not fire). The signal carries the new canonical id.
 
 ## Catalogs: sources and coverage
 
-The catalogs are maintained directly for the Godot UI. They contain **322
+The catalogs are maintained directly for the Godot UI. They contain **331
 msgids**, complete in all three languages; `check_catalogs.py` verifies that
 coverage and the translation constraints below.
 
