@@ -18,6 +18,10 @@ boot_splash/bg_color=Color(0.133333, 0.0941176, 0.0705882, 1)
 boot_splash/image="res://branding/splash.png"
 config/icon="res://branding/icon.png"
 
+[autoload]
+
+SceneRouter="*res://scenes/SceneRouter.tscn"
+
 [display]
 
 window/handheld/orientation=1
