@@ -21,6 +21,7 @@ config/icon="res://branding/icon.png"
 [autoload]
 
 Locale="*res://state/locale.gd"
+SceneRouter="*res://scenes/SceneRouter.tscn"
 
 [display]
 
