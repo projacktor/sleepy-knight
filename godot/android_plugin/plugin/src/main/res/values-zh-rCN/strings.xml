@@ -10,5 +10,15 @@
     <string name="ebs_channel_morning">晨间总结</string>
     <string name="ebs_channel_alarm">起床闹钟</string>
     <string name="ebs_alarm_label">起床闹钟</string>
+    <string name="ebs_alarm_body">轻点“关闭闹钟”停止闹钟。</string>
     <string name="ebs_dismiss">关闭闹钟</string>
+    <string name="ebs_widget_level">等级 %1$d</string>
+    <string name="ebs_widget_streak">连续 %1$d 晚</string>
+    <string name="ebs_widget_status_sleeping">睡眠中</string>
+    <string name="ebs_widget_status_awake">清醒</string>
+    <string name="ebs_widget_no_hero">开始冒险吧</string>
+    <string name="ebs_notification_bedtime_title">该准备睡觉了</string>
+    <string name="ebs_notification_bedtime_body">你的英雄正期待一个美好的夜晚。</string>
+    <string name="ebs_notification_morning_title">早上好</string>
+    <string name="ebs_notification_morning_body">起床看看你的英雄吧。</string>
 </resources>
