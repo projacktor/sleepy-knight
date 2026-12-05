@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Generate strict pixel-grid idle and walk strips from a per-hero cutout rig.
 
-Revision 6 renders every frame on a strict logical pixel grid (128x128 or
+Revision 7 renders every frame on a strict logical pixel grid (128x128 or
 64x64 inside the 256x256 frame) and upscales with NEAREST, so every
 block_size x block_size block in the output is 100% uniform. Rigid parts
 (body, shield, sword) only ever translate by whole logical pixels -- zero
 rotation, zero sub-block crawl. Legs are procedural shaded chibi armor
-(tapered thigh/shin, plump six-row boot with a rounded toe, two-row gold
+(tapered thigh/shin, plump eight-row boot with a rounded toe, two-row gold
 ankle cuff and dark trim border, hip tasset) posed by two-bone IK and
 re-outlined with a 1-logical-pixel dark outline, so no source cutout
 corner can ever poke out between the legs at any hip/knee angle and no
@@ -15,7 +15,7 @@ stride around the ankle (toe down/back at kick-off, neutral at mid-swing,
 toe up on the forward reach) while the planted boot stays flat on the
 baseline.
 
-Revision 6 also scrubs the shield cutout: the shield polygon is one simple
+Revision 7 also scrubs the shield cutout: the shield polygon is one simple
 clockwise loop (no even-odd XOR holes), specular/steel texels clipped in
 from the belt/blade mask boundary are painted back to shield field colors
 (no white scratch across the shield rim) and every texel below the gold
@@ -328,9 +328,9 @@ def axis_frame(
 # +2/+3, and the flat sole stays at -8..+3.  The whole boot rotates around
 # the ankle when the foot is lifted.
 BOOT_SPANS = (
-    (-3, 2), (-4, 3), (-5, 3), (-6, 3), (-8, 2), (-8, 3),
+    (-4, 3), (-5, 4), (-5, 4), (-6, 4), (-7, 4), (-8, 4), (-8, 4), (-7, 3),
 )
-BOOT_TOP_V = 6       # logical rows from the ankle joint to the boot top row
+BOOT_TOP_V = 4       # logical rows from the ankle joint to the boot top row
 BOOT_CUFF_ROWS = 2   # gold cuff rows at the top of the boot
 BOOT_BORDER_ROW = 2  # dark trim row below the cuff
 DEFAULT_BOOT_PITCH = {'behind': -30.0, 'mid': -10.0, 'forward': 20.0}
@@ -473,7 +473,8 @@ class HeroRig:
             polygon_mask(size, [polygons['shield']]),
             Image.fromarray(sword_exclusion.astype(np.uint8) * 255),
         ])
-        body_exclusions = combined_mask(size, [part_exclusions, leg_clear])
+        arch_clear = polygon_mask(size, [polygons['shield_arch_clear']])
+        body_exclusions = combined_mask(size, [part_exclusions, leg_clear, arch_clear])
         full_frame = [[[0, 0], [size[0] - 1, 0], [size[0] - 1, size[1] - 1], [0, size[1] - 1]]]
         body = cutout(self.source, full_frame, body_exclusions)
         support_mask = polygon_mask(size, [
@@ -481,13 +482,21 @@ class HeroRig:
         ])
         support = Image.new('RGBA', size, (0, 0, 0, 0))
         support.paste(Image.new('RGBA', size, (*OUTLINE, 255)), mask=support_mask)
-        return {
+        parts = {
             name: pixelate(part, self.block)
             for name, part in {
                 'body': body, 'support': support, 'plume': plume,
                 'shield': shield, 'sword': sword,
             }.items()
         }
+        # Replace the exposed topmost texel of each column with a crisp outline.
+        # Restrict this to the upper rim so the shield's point stays untouched.
+        shield_logical = parts['shield']
+        for x in range(shield_logical.shape[1]):
+            ys = np.flatnonzero(shield_logical[:, x, 3])
+            if len(ys) and ys[0] < 145 // self.block:
+                shield_logical[ys[0], x] = (*OUTLINE, 255)
+        return parts
 
     def _build_palette(self) -> np.ndarray:
         block_colors = np.concatenate([
@@ -522,7 +531,7 @@ class HeroRig:
         dark: int,
         center_x: float,
     ) -> np.ndarray:
-        """Shaded chibi leg: tapered thigh/shin capsules, a plump six-row
+        """Shaded chibi leg: tapered thigh/shin capsules, a plump eight-row
         boot (two-row gold cuff, dark trim border, curved instep, rounded
         toe towards -x, heel towards +x, dark sole row) that pitches with
         the stride when lifted, and a hip tasset with gold trim -- all
@@ -594,7 +603,7 @@ class HeroRig:
         )
 
         # Solid boot mask in ankle-local (u, v) space, rotated by the stride
-        # pitch.  v >= boot_top selects the six boot rows: two gold cuff
+        # pitch.  v >= boot_top selects the eight boot rows: two gold cuff
         # rows, a dark trim border, two instep/toe rows and the sole.
         boot = np.zeros((logical, logical), bool)
         rows_grid, cols_grid = np.mgrid[0:logical, 0:logical].astype(float)
@@ -1119,7 +1128,7 @@ def write_report(
         f'- palette: {len(rig.palette)} unique RGB colors (<= {MAX_PALETTE}), <= {MAX_FRAME_COLORS} used per frame',
         f'- palette colors: {" ".join("#%02x%02x%02x" % tuple(c) for c in rig.palette)}',
         '- rigid parts: body, shield and sword translate by whole logical pixels only (zero rotation), so helmet visor, shield cross and blade pixels are pixel-identical across all idle and walk frames (validated per frame).',
-        '- legs: procedural shaded chibi armor posed by two-bone IK on the logical grid: tapered thigh/shin capsules (shin radius 6.5 source px) with the 4-stop steel ramp (front -x edge highlight #557181/#2c6797, body #153a69/#1d4a7c, back +x edge shadow #0a2448), a plump six-logical-row boot with a rounded toe projecting 5 logical pixels towards -x, a flat dark sole row (#0a2448/#081e3c), a framed two-row gold ankle cuff (#deaf31/#c1962f/#ae7405) with a one-logical-row dark trim (#04132e) directly below it, and a hip tasset with a curved gold trim edge below the belt. A lifted boot pitches around the ankle with the stride (-30 deg kick-off, -10 deg mid-swing, +20 deg forward reach); the planted boot stays flat so lowest_row == 243. The far leg paints every ramp one stop darker for depth. Each leg is re-outlined with a 1-logical-pixel (7,18,34) outline; zero source cutout corners, zero blade texels (silver/white texels are rejected from leg art and the widened x=102..142, y=178..212 sword exclusion).',
+        '- legs: procedural shaded chibi armor posed by two-bone IK on the logical grid: tapered thigh/shin capsules (shin radius 12 source px) with the 4-stop steel ramp (front -x edge highlight #557181/#2c6797, body #153a69/#1d4a7c, back +x edge shadow #0a2448), a plump eight-logical-row boot with a rounded toe projecting 8 logical pixels towards -x, a flat dark sole row (#0a2448/#081e3c), a framed two-row gold ankle cuff (#deaf31/#c1962f/#ae7405) with a one-logical-row dark trim (#04132e) directly below it, and a hip tasset with a curved gold trim edge below the belt. A lifted boot pitches around the ankle with the stride (-30 deg kick-off, -10 deg mid-swing, +20 deg forward reach); the planted boot stays flat so lowest_row == 243. The far leg paints every ramp one stop darker for depth. Each leg is re-outlined with a 1-logical-pixel (7,18,34) outline; zero source cutout corners, zero blade texels (silver/white texels are rejected from leg art and the widened x=102..142, y=178..212 sword exclusion).',
         '- shield cleanup: specular/steel texels clipped in from the belt/blade mask boundary are repainted to shield field colors (zero light texels in the shield cutout), every texel below the gold tip is stripped from the cutout, and the final frame cleanup sweeps the window below the placed shield tip (the "Tip swept" column reports how many stray island pixels it removed per frame).',
         '',
         'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0-765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
