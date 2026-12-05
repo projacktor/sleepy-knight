@@ -17,8 +17,8 @@ const SLEEP_PLAN_BUTTON := Rect2(1700, 1500, 260, 260)
 # Exact text-safe pockets on the exported pixel grid. No part of the book,
 # navigation icons, edge bevels or corner rivets is repainted.
 const INK := {
-	"Sleep": Rect2(58, 182, 58, 16), "MOSAIC": Rect2(14, 233, 30, 7),
-	"BAG": Rect2(64, 233, 17, 7), "SETTINGS": Rect2(100, 233, 32, 7),
+	"Sleep": Rect2(58, 182, 58, 16), "MOSAIC": Rect2(14, 233, 29, 9),
+	"BAG": Rect2(64, 233, 17, 9), "SETTINGS": Rect2(100, 233, 32, 8),
 }
 const DESTINATIONS := {"MOSAIC": Routes.MOSAIC, "BAG": Routes.INVENTORY, "SETTINGS": Routes.SETTINGS}
 var painting: Texture2D
@@ -93,7 +93,9 @@ func _build_plaque(key: String) -> void:
 	hit.button_down.connect(func() -> void: overlay.show(); patch.paint(down, down_sample, tile))
 	hit.button_up.connect(func() -> void: overlay.hide(); patch.paint(painting, sample, tile))
 	var ink := Color("321b0b") if key == "Sleep" else Color("ffd480")
-	var caption := make_label(hit, key.capitalize() + "Label", target.grow_individual(0, 3, 0, 3), ink, 16)
+	var caption_rect := target.grow_individual(0, 3, 0, 3)
+	if key != "Sleep": caption_rect.size.y = 7 * BOOK_SCALE + 6 # ink baseline, independent of shadow depth
+	var caption := make_label(hit, key.capitalize() + "Label", caption_rect, ink, 16)
 	captions[key] = caption
 	if key == "Sleep": hit.pressed.connect(func() -> void: sleep_pressed.emit())
 	else: hit.pressed.connect(func() -> void: navigate.emit(DESTINATIONS[key]))

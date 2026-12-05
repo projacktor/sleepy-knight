@@ -24,6 +24,7 @@ var title: Label
 var hp: Label
 var xp: Label
 var flavor: Label
+var flavor_box: Rect2
 var streak: Label
 var next: Button
 var next_caption: Label
@@ -65,21 +66,43 @@ func _build_rewards() -> void:
 	if outcome == "MISSED":
 		var note := Rect2(30, 452, 300, 62)
 		_plaque(note)
-		flavor = make_label(stage, "Flavor", note.grow(-9), PixelTheme.COLOR_TEXT, 16)
-		flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_make_flavor(note.grow(-9), PixelTheme.COLOR_TEXT)
 		return
 	var rows: Array = BANDS[outcome]
+	var art := sheet.get_image()
 	for y: int in rows:
-		_patch(Rect2(101, y - 20, 224, 40), 97, 4)
+		_cover_reward_board(art, y, y == rows.back())
 	var split := rows.size() == 2
 	var hp_rect := Rect2(110, rows[0] - 18, 98 if split else 209, 36)
 	var xp_rect := Rect2(213 if split else 110, (rows[0] if split else rows[1]) - 18, 105 if split else 209, 36)
 	hp = make_label(stage, "HP", hp_rect, gold, 23)
 	xp = make_label(stage, "XP", xp_rect, gold, 23)
-	flavor = make_label(stage, "Flavor", Rect2(103, int(rows.back()) - 25, 218, 50), gold, 17)
-	flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_make_flavor(Rect2(103, int(rows.back()) - 25, 218, 50), gold)
 	var plaque: Rect2 = PLAQUES[outcome]
 	streak = make_label(stage, "Streak", Rect2(plaque.position / 6, plaque.size / 6).grow_individual(-17, 0, -17, 0), Color("f4ce81"), 16)
+
+func _cover_reward_board(art: Image, y: int, is_flavor: bool) -> void:
+	var rect := Rect2(101, y - 20, 224, 40)
+	# Numeric boards have clean wood on the right. Flavor boards have long
+	# baked text; only the gap between the icon and first letter is clean.
+	var ratio := Vector2(art.get_size()) / PAGE
+	var x := 98 if is_flavor else 235
+	var width := 5 if is_flavor else 64
+	var sample := Rect2i(Vector2(x, rect.position.y) * ratio, Vector2(width, rect.size.y) * ratio)
+	var strip := Image.create_empty(1, sample.size.y, false, Image.FORMAT_RGB8)
+	for row in sample.size.y:
+		var sum := Color(0, 0, 0, 0)
+		for col in range(sample.position.x, sample.end.x):
+			sum += art.get_pixel(col, sample.position.y + row)
+		strip.set_pixel(0, row, sum / float(sample.size.x))
+	picture(stage, "RewardWood%d" % y, ImageTexture.create_from_image(strip), rect)
+
+func _make_flavor(rect: Rect2, ink: Color) -> void:
+	flavor_box = rect
+	flavor = make_label(stage, "Flavor", rect, ink, 18)
+	flavor.clip_text = false
+	flavor.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	flavor.add_theme_constant_override(&"line_spacing", 4)
 
 func _build_continue() -> void:
 	var rect := Rect2(CONTINUE_BTN.position / 6, CONTINUE_BTN.size / 6)
@@ -105,11 +128,12 @@ func _refresh(_tag: String = "") -> void:
 		fit_caption(xp, tr("{xp} XP").format({"xp": _signed(earned)}), 23)
 		fit_caption(streak, tr("STREAK {streak}").format({"streak": int(GameState.state.game.get("perfectWeekStreak", 0))}), 17)
 	flavor.text = tr(FLAVOR[outcome])
-	var font := flavor.get_theme_font(&"font")
-	var point := 18
-	while point > 10 and font.get_multiline_string_size(flavor.text, HORIZONTAL_ALIGNMENT_CENTER, flavor.size.x, point).y > flavor.size.y:
-		point -= 1
-	flavor.add_theme_font_size_override(&"font_size", point)
+	for point in range(18, 9, -1):
+		flavor.add_theme_font_size_override(&"font_size", point)
+		# Label's actual wrapped minimum includes fallback glyph heights and
+		# the 4px interline gap. Its current size can grow during reshaping.
+		if flavor.get_minimum_size().y <= flavor_box.size.y: break
+	place(flavor, flavor_box)
 	fit_caption(next_caption, tr("Continue").to_upper(), 30)
 	next.accessibility_name = tr("Continue")
 

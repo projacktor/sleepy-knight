@@ -179,11 +179,23 @@ func _test_night() -> void:
 	await create_timer(0.46).timeout
 	_check(not book.visible and journey.hp == 7 and journey.xp == initial_xp and journey.level == 1 and journey.hero_type == "knight", "settled Journey matches hero")
 	var wake_button := _node("Wake") as SpriteButton
+	var bag_button := journey.get_node("Dock/Bag") as SpriteButton
+	var bag_caption := bag_button.get_node("Overlay") as Label
 	var level_label := journey.get_node("TopHud/Level") as Label
+	_language("en")
+	_check(bag_caption.is_visible_in_tree() and bag_caption.text == "BAG", "sleeping dock names the bag in English")
 	_language("zh-Hans")
 	_check(wake_button.overlay_text == tr("Wake up", "action").to_upper(), "Journey wake action updates in Chinese while sleeping")
+	_check(bag_caption.is_visible_in_tree() and bag_caption.text == "背包", "sleeping dock translates the bag live into Chinese")
 	_language("ru")
 	_check(wake_button.overlay_text == "ПРОСНУТЬСЯ" and level_label.text == tr("LV") + " 1", "both Journey HUD labels use the selected Russian locale")
+	_check(bag_caption.is_visible_in_tree() and bag_caption.text == "СУМКА", "sleeping dock translates the bag live into Russian")
+	var released_y := bag_caption.position.y
+	var bag_hit := bag_button.get_node("HitArea") as Button
+	bag_hit.button_down.emit()
+	_check(is_equal_approx(bag_caption.position.y, released_y + 2) and bag_caption.text == "СУМКА", "bag label sinks with pressed wood")
+	bag_hit.button_up.emit()
+	_check(is_equal_approx(bag_caption.position.y, released_y), "bag label returns to resting position")
 	await _snap("home_asleep_ru")
 	var output: Array = []
 	var code := OS.execute(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"), "--script", SELF, "--", "resume", sandbox], output, true)
@@ -195,6 +207,8 @@ func _test_night() -> void:
 	_check(game.history.size() == initial_records + 1 and game.xp == initial_xp + 100 and not book.visible, "one wake; sleeping layer stays until covered")
 	await _at(Routes.MORNING)
 	_check(_caption("Outcome") == tr("PERFECT NIGHT") and _caption("XP").contains("100") and _caption("HP").contains("+1"), "perfect sheet shows evaluated rewards")
+	var flavor := _node("Flavor") as Label
+	_check(flavor.text == "ЗОЛОТОЙ ПИКСЕЛЬ ПОЛУЧЕН" and flavor.get_visible_line_count() == flavor.get_line_count() and flavor.size.y <= 50, "the whole Russian gold-pixel reward fits its board")
 	await _snap("morning_perfect_ru")
 	_press("Continue")
 	await _at(Routes.MORNING_CHAT)
@@ -219,6 +233,9 @@ func _test_other_outcomes() -> void:
 		_check(game.last_evaluation.outcome == entry[2] and _caption("Outcome") == tr(String(entry[2]) + " NIGHT"), "localized sheet for " + String(entry[2]))
 		if entry[2] != "MISSED":
 			_check(_caption("XP").contains(str(entry[3])), "earned XP for " + String(entry[2]))
+		var flavor := _node("Flavor") as Label
+		var available_height := 44 if entry[2] == "MISSED" else 50
+		_check(flavor.get_visible_line_count() == flavor.get_line_count() and flavor.size.y <= available_height, "all flavor lines fit for " + String(entry[2]))
 	_press("Continue")
 	await _at(Routes.START_HOME)
 	for _night in 7:
@@ -334,7 +351,18 @@ func _snap(id: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	_check(img != null and img.get_size() == Vector2i(360, 640), "screenshot size " + id)
-	if img != null: _check(img.save_png(preview.path_join(id + ".png")) == OK, "write " + id)
+	if img == null: return
+	_check(img.save_png(preview.path_join(id + ".png")) == OK, "write " + id)
+	if id == "morning_perfect_ru":
+		# A bare stretch of board, past the reward ink. Genuine wood may vary,
+		# but a sharp stripe repeating every four screen pixels is not wood.
+		for y: int in [317, 376]:
+			var stripes := 0
+			for x in range(294, 316):
+				var color := img.get_pixel(x, y)
+				if color == img.get_pixel(x + 4, y) and absi(color.r8 - img.get_pixel(x + 1, y).r8) > 12:
+					stripes += 1
+			_check(stripes < 4, "no repeated four-pixel comb across reward row at %d" % y)
 
 func _check(ok: bool, what: String) -> void:
 	checks += 1
