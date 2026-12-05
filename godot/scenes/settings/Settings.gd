@@ -103,6 +103,7 @@ func setup(params: Dictionary) -> void:
 
 
 func _ready() -> void:
+	KitTheme.apply(self)
 	_game = get_node_or_null("/root/GameState")
 	_locale = get_node_or_null("/root/Locale")
 	_audio = get_node_or_null("/root/AudioService")

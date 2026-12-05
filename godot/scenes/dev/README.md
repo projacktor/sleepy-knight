@@ -1,7 +1,50 @@
 # Godot developer tools
 
-Two proof harnesses live here: the SceneRouter smoke/capture tools and the
-Journey stage visual proof.
+## Full game flow
+
+Run the player smoke against the actual game scenes and router. Use a fresh
+data directory per locale to isolate the locale and service preferences.
+
+```sh
+godot --headless --path godot --import
+python3 godot/i18n/check_catalogs.py
+
+full_flow_data=$(mktemp -d)
+for locale in ru en zh-Hans; do
+  XDG_DATA_HOME="$full_flow_data/$locale" godot --headless --path godot --max-fps 90 \
+    --script res://scenes/dev/full_flow_smoke.gd -- "$locale" || break
+done
+rm -rf "$full_flow_data"
+```
+
+Each run prints one `full_flow_smoke: N checks, 0 failures` summary. The
+script uses a separate save directory and a fake clock. A new Godot process
+hydrates that save, consumes a cold Settings link, then wakes the hero from
+the restored bedtime. The seven-GOOD-night and 700-XP checks use the same
+night values as the engine fixtures. The chest uses a seeded roll so the
+awarded artifact can be equipped and unequipped. Oracle and morning chat use
+local responses, and the shared native bridge receives share, widget,
+notification, alarm, and deep-link calls.
+
+With Xvfb running as described below, use the same script with the renderer
+enabled. For a virtual display started on `:97`:
+
+```sh
+full_flow_data=$(mktemp -d)
+for locale in ru en zh-Hans; do
+  DISPLAY=:97 LIBGL_ALWAYS_SOFTWARE=1 XDG_DATA_HOME="$full_flow_data/$locale" \
+    godot --audio-driver Dummy --path godot --resolution 360x640 --max-fps 90 \
+    --script res://scenes/dev/full_flow_smoke.gd -- "$locale" capture || break
+done
+rm -rf "$full_flow_data"
+```
+
+The capture run writes 360×640 PNGs to
+`$HOME/.cache/opencode-scratch/full_flow_preview/<locale>/<step>.png`.
+Each captured screen is also checked in place through
+`ru → en → zh-Hans → ru` for text refresh, visible label lines, button
+bounds, and CJK glyph coverage. Headless checks PNG generation and bridge
+delivery. The Xvfb run also checks that the share PNG includes rendered art.
 
 ## SceneRouter developer tools
 

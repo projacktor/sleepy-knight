@@ -76,7 +76,8 @@ func capture_share() -> String:
 	if error != OK:
 		last_share_status = "failed"
 		return last_share_status
-	var bridge := AndroidBridge.new()
+	var sync := get_node_or_null("/root/NativeSync") as NativeSyncNode
+	var bridge: Object = sync.get_bridge() if sync != null else AndroidBridge.new()
 	last_share_native = bridge.share_image(path, tr("My The Sleepy Knight year mosaic"))
 	last_share_status = "saved"
 	_show_status(tr("Mosaic saved for sharing"))

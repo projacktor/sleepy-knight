@@ -1353,6 +1353,35 @@ msgid "{count} night"
 msgid_plural "{count} nights"
 msgstr[0] "{count} 晚"
 
+# --- Batch B: chest, death and soul tether screens (Godot ports) ---
+#. key=chest_title screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "Weekly chest"
+msgstr "每周宝箱"
+
+#. key=chest_badge_open screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "Tap to open"
+msgstr "点击打开"
+
+#. key=chest_none_empty screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "No chest waiting."
+msgstr "没有待开的宝箱。"
+
+#. key=chest_reveal_title screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "Chest opened"
+msgstr "宝箱已打开"
+
+#. key=chest_take_item screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "Take item"
+msgstr "领取物品"
+
+#. key=death_watch_ends_short screen=Death source=Godot scenes/death/Death.gd
+msgid "The watch ends"
+msgstr "守望结束"
+
+#. key=hp_abbrev screen=Death source=Godot scenes/death/Death.gd
+msgid "HP"
+msgstr "生命"
+
 #. key=settings_language screen=Settings source=PLAN.md stage 2 (three-way picker)
 msgid "Language"
 msgstr "语言"
