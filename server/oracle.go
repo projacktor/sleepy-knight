@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 const (
@@ -56,9 +57,21 @@ type OracleReply struct {
 	Recommendation *SleepRecommendation `json:"recommendation"`
 }
 
-// OracleResponse is the wire response for POST /api/oracle.
+// OracleResponse is the wire response for POST /api/oracle. Locale is echoed
+// only when the request carried a locale field, so responses without one stay
+// byte-identical to the legacy server.
 type OracleResponse struct {
-	Reply OracleReply `json:"reply"`
+	Reply  OracleReply `json:"reply"`
+	Locale string      `json:"locale,omitempty"`
+}
+
+// withLocale echoes the effective locale on a response only when the request
+// carried a locale field, keeping legacy response bytes untouched.
+func withLocale(response *OracleResponse, locale string, present bool) *OracleResponse {
+	if response != nil && present {
+		response.Locale = locale
+	}
+	return response
 }
 
 var clockPattern = regexp.MustCompile(`^(\d{1,2}):(\d{2})$`)
@@ -84,11 +97,11 @@ func truncateRunes(s string, max int) string {
 	return string(runes[:max])
 }
 
-func parseTurns(body any) ([]ChatTurn, error) {
+func parseTurns(body any, locale string) ([]ChatTurn, error) {
 	obj, _ := body.(map[string]any)
 	rawTurns, isArray := obj["turns"].([]any)
 	if !isArray || len(rawTurns) > maxTurns {
-		return nil, &OracleInputError{msg: "turns must be an array of at most 16 entries"}
+		return nil, &OracleInputError{msg: turnsArrayMessage(locale)}
 	}
 	turns := make([]ChatTurn, 0, len(rawTurns))
 	for _, item := range rawTurns {
@@ -96,7 +109,7 @@ func parseTurns(body any) ([]ChatTurn, error) {
 		role, _ := turn["role"].(string)
 		text, isString := turn["text"].(string)
 		if (role != "oracle" && role != "user") || !isString || strings.TrimSpace(text) == "" {
-			return nil, &OracleInputError{msg: "each turn needs a role and non-empty text"}
+			return nil, &OracleInputError{msg: turnShapeMessage(locale)}
 		}
 		turns = append(turns, ChatTurn{Role: role, Text: cleanText(text)})
 	}
@@ -127,28 +140,30 @@ func toMessages(turns []ChatTurn) []ChatMessage {
 	return messages
 }
 
-// ascii normalizes model prose to printable ASCII: curly quotes and dashes to
-// their ASCII twins, everything else non-ASCII stripped, trimmed and capped.
-// It reports false for non-strings and for results that end up empty.
-func ascii(value any, maxLength int) (string, bool) {
+// sanitizeText makes model prose safe for the wire without destroying its
+// script: CRLF/CR become LF, control characters are dropped (tab becomes a
+// space), the result is trimmed and capped by runes. Chinese punctuation,
+// Cyrillic and every other printable rune survive untouched. It reports false
+// for non-strings and for results that end up empty.
+func sanitizeText(value any, maxLength int) (string, bool) {
 	s, ok := value.(string)
 	if !ok {
 		return "", false
 	}
+	s = strings.ReplaceAll(s, "\r\n", "\n")
+	s = strings.ReplaceAll(s, "\r", "\n")
 	var b strings.Builder
 	b.Grow(len(s))
 	for _, r := range s {
-		switch r {
-		case '‘', '’':
-			b.WriteByte('\'')
-		case '“', '”':
-			b.WriteByte('"')
-		case '–', '—':
-			b.WriteByte('-')
+		switch {
+		case r == '\n':
+			b.WriteRune(r)
+		case r == '\t':
+			b.WriteByte(' ')
+		case unicode.IsControl(r):
+			// C0, DEL and C1 controls carry no display value.
 		default:
-			if r >= 0x20 && r <= 0x7e {
-				b.WriteRune(r)
-			}
+			b.WriteRune(r)
 		}
 	}
 	clean := truncateRunes(strings.TrimSpace(b.String()), maxLength)
@@ -165,7 +180,7 @@ func parseSuggestions(value any) []string {
 	}
 	suggestions := make([]string, 0, 3)
 	for _, item := range items {
-		if clean, ok := ascii(item, maxSuggestionChars); ok {
+		if clean, ok := sanitizeText(item, maxSuggestionChars); ok {
 			suggestions = append(suggestions, clean)
 		}
 	}
@@ -196,7 +211,7 @@ func toNightline(value any) (int, bool) {
 	return (nightline + 7) / 15 * 15, true
 }
 
-func parseRecommendation(model map[string]any) *SleepRecommendation {
+func parseRecommendation(model map[string]any, locale string) *SleepRecommendation {
 	bedMin, bedOK := toNightline(model["bedTime"])
 	rawWake, wakeOK := toNightline(model["wakeTime"])
 	if !bedOK || !wakeOK {
@@ -210,20 +225,20 @@ func parseRecommendation(model map[string]any) *SleepRecommendation {
 	if bedMin < 480 || bedMin > 720 || wakeMin < 960 || wakeMin > 1320 || duration < 420 || duration > 720 {
 		return nil
 	}
-	reason, ok := ascii(model["reason"], maxReasonChars)
+	reason, ok := sanitizeText(model["reason"], maxReasonChars)
 	if !ok || hasDigit(reason) {
-		reason = defaultReadingReason
+		reason = defaultReadingReasonFor(locale)
 	}
 	return &SleepRecommendation{BedMin: bedMin, WakeMin: wakeMin, Reason: reason}
 }
 
-func modelResponse(raw any) (*OracleResponse, error) {
+func modelResponse(raw any, locale string) (*OracleResponse, error) {
 	model, _ := raw.(map[string]any)
-	message, ok := ascii(model["message"], maxMessageChars)
+	message, ok := sanitizeText(model["message"], maxMessageChars)
 	if !ok {
 		return nil, &OracleUnavailableError{msg: "model returned no message"}
 	}
-	recommendation := parseRecommendation(model)
+	recommendation := parseRecommendation(model, locale)
 	if recommendation == nil {
 		return &OracleResponse{Reply: OracleReply{
 			Message:        message,
@@ -232,7 +247,7 @@ func modelResponse(raw any) (*OracleResponse, error) {
 		}}, nil
 	}
 	if hasDigit(message) {
-		message = defaultReadingMessage
+		message = defaultReadingMessageFor(locale)
 	}
 	return &OracleResponse{Reply: OracleReply{
 		Message:        message,
@@ -246,9 +261,9 @@ func hasDigit(s string) bool {
 	return strings.ContainsAny(s, "0123456789")
 }
 
-func completeOnce(ctx context.Context, provider AiProvider, messages []ChatMessage) (any, error) {
+func completeOnce(ctx context.Context, provider AiProvider, messages []ChatMessage, system string) (any, error) {
 	return provider.Complete(ctx, StructuredCompletionInput{
-		System:     OracleSystemPrompt,
+		System:     system,
 		Messages:   messages,
 		SchemaName: "sleep_oracle_reply",
 		Schema:     OracleModelSchema,
@@ -260,11 +275,12 @@ func toUnavailable(err error) *OracleUnavailableError {
 }
 
 func buildOracleResponse(ctx context.Context, body any, newProvider func() (AiProvider, error)) (*OracleResponse, error) {
-	turns, err := parseTurns(body)
+	locale, hasLocale := requestLocaleField(body)
+	turns, err := parseTurns(body, locale)
 	if err != nil {
 		return nil, err
 	}
-	log.Printf("oracle turns: id=%s count=%d", requestID(ctx), len(turns))
+	log.Printf("oracle turns: id=%s count=%d locale=%s", requestID(ctx), len(turns), locale)
 	for i, turn := range turns {
 		log.Printf("oracle input: id=%s turn=%d role=%s chars=%d text=%q", requestID(ctx), i, turn.Role, len([]rune(turn.Text)), turn.Text)
 	}
@@ -273,13 +289,14 @@ func buildOracleResponse(ctx context.Context, body any, newProvider func() (AiPr
 		return nil, toUnavailable(err)
 	}
 	messages := toMessages(turns)
-	raw, err := completeOnce(ctx, provider, messages)
+	system := oracleSystemPrompt(locale)
+	raw, err := completeOnce(ctx, provider, messages, system)
 	if err == nil {
-		response, err := modelResponse(raw)
+		response, err := modelResponse(raw, locale)
 		if err != nil {
 			return nil, toUnavailable(err)
 		}
-		return response, nil
+		return withLocale(response, locale, hasLocale), nil
 	}
 	var responseErr *AiResponseError
 	if !errors.As(err, &responseErr) {
@@ -288,13 +305,13 @@ func buildOracleResponse(ctx context.Context, body any, newProvider func() (AiPr
 	// The model answered in prose: nudge it back to the JSON contract once.
 	log.Printf("oracle nudge: id=%s reason=%v", requestID(ctx), err)
 	nudged := append(slices.Clone(messages), ChatMessage{Role: "user", Content: OracleJSONNudge})
-	raw, err = completeOnce(ctx, provider, nudged)
+	raw, err = completeOnce(ctx, provider, nudged, system)
 	if err != nil {
 		return nil, toUnavailable(err)
 	}
-	response, err := modelResponse(raw)
+	response, err := modelResponse(raw, locale)
 	if err != nil {
 		return nil, toUnavailable(err)
 	}
-	return response, nil
+	return withLocale(response, locale, hasLocale), nil
 }

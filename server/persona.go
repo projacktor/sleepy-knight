@@ -1,5 +1,7 @@
 package main
 
+import "strings"
+
 // Persona and output contract for Luma, the conversational sleep oracle.
 // The prompt follows companion-agent practice: fixed identity and voice with
 // example lines, one leading question per turn, implicit info slots instead of
@@ -74,6 +76,33 @@ tap instead of typing, written in the traveler's own voice, e.g. "Office job, ni
   reason are null.
 - Final reading: message holds the closing words; suggestions is empty; bedTime and wakeTime hold
   the window; reason holds one sentence.`
+
+// oracleLanguageRule is the answer-language instruction for the onboarding
+// oracle. The English variant is the legacy sentence and is never used in the
+// per-locale prompt path; it keeps OracleSystemPrompt itself byte-identical.
+func oracleLanguageRule(locale string) string {
+	switch locale {
+	case localeRU:
+		return "Reply in Russian only, no emoji. Write the message, suggestions and reason in natural " +
+			"Russian; keep bedTime and wakeTime as ASCII 24-hour clock strings such as \"23:30\"."
+	case localeZHHans:
+		return "Reply in Simplified Chinese (简体中文) only — never Traditional Chinese — and no emoji. " +
+			"Write the message, suggestions and reason in natural Simplified Chinese with Chinese " +
+			"punctuation; keep bedTime and wakeTime as ASCII 24-hour clock strings such as \"23:30\"."
+	default:
+		return englishOnlyRule
+	}
+}
+
+// oracleSystemPrompt returns the onboarding persona for a normalised locale.
+// English returns the original constant untouched, so a request without
+// locale sends byte-identical prompts to today's server.
+func oracleSystemPrompt(locale string) string {
+	if locale == localeEN {
+		return OracleSystemPrompt
+	}
+	return strings.Replace(OracleSystemPrompt, englishOnlyRule, oracleLanguageRule(locale), 1)
+}
 
 // OracleModelSchema is the strict JSON schema the model reply must match.
 var OracleModelSchema = map[string]any{

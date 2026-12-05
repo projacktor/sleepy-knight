@@ -24,15 +24,19 @@ type sleepPlanClient interface {
 // sleepPlanClientFactory creates a sleep-capable client for a given region.
 type sleepPlanClientFactory func(region string) (sleepPlanClient, error)
 
-// sleepPlanRequest is the wire request for POST /api/sleep-plan.
+// sleepPlanRequest is the wire request for POST /api/sleep-plan. Locale is a
+// pointer so the handler can tell an omitted field from an explicit value.
 type sleepPlanRequest struct {
 	MiFitSession mifit.MiFitnessSession `json:"mifitSession"`
 	Region       string                 `json:"region"`
+	Locale       *string                `json:"locale"`
 }
 
-// sleepPlanResponse is the wire response for POST /api/sleep-plan.
+// sleepPlanResponse is the wire response for POST /api/sleep-plan. Locale is
+// echoed only when the request carried a locale field.
 type sleepPlanResponse struct {
 	Status      string          `json:"status"`
+	Locale      string          `json:"locale,omitempty"`
 	LumaMessage string          `json:"lumaMessage"`
 	Plan        *sleepPlan      `json:"plan,omitempty"`
 	Stats       *sleepPlanStats `json:"stats,omitempty"`
@@ -96,23 +100,29 @@ func (s *Server) handleSleepPlan(w http.ResponseWriter, r *http.Request) {
 	var body sleepPlanRequest
 	if err := json.Unmarshal(payload, &body); err != nil {
 		log.Printf("sleep-plan malformed JSON: id=%d client=%s", id, client)
-		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "Malformed request JSON."})
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: malformedJSONMessage(localeEN)})
 		return
+	}
+
+	locale := localeEN
+	hasLocale := body.Locale != nil
+	if hasLocale {
+		locale = normalizeLocale(*body.Locale)
 	}
 
 	region, ok := normalizeMiFitnessRegion(body.Region)
 	if !ok {
 		log.Printf("sleep-plan bad region: id=%d client=%s raw=%q", id, client, body.Region)
-		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "Unsupported Mi Fitness region."})
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: unsupportedRegionMessage(locale)})
 		return
 	}
 	if body.MiFitSession.Security == "" || body.MiFitSession.Cookies == "" {
 		log.Printf("sleep-plan missing session: id=%d client=%s", id, client)
-		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "Mi Fitness session is required."})
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: sessionRequiredMessage(locale)})
 		return
 	}
 
-	log.Printf("sleep-plan request: id=%d client=%s region=%s", id, client, region)
+	log.Printf("sleep-plan request: id=%d client=%s region=%s locale=%s", id, client, region, locale)
 
 	ctx, cancel := context.WithTimeout(withRequestID(r.Context(), id), sleepPlanTimeout)
 	defer cancel()
@@ -121,12 +131,12 @@ func (s *Server) handleSleepPlan(w http.ResponseWriter, r *http.Request) {
 	mifitClient, err := s.sleepPlanClientFactory(region)
 	if err != nil {
 		log.Printf("sleep-plan client create error: id=%d err=%v", id, err)
-		writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "The oracle is unavailable."})
+		writeJSON(w, http.StatusInternalServerError, errorResponse{Error: oracleUnavailableMessage(locale)})
 		return
 	}
 	if err := mifitClient.RestoreSession(body.MiFitSession); err != nil {
 		log.Printf("sleep-plan session restore error: id=%d err=%v", id, err)
-		writeJSON(w, http.StatusUnauthorized, errorResponse{Error: "Mi Fitness session expired. Please reconnect your Xiaomi account."})
+		writeJSON(w, http.StatusUnauthorized, errorResponse{Error: sessionExpiredMessage(locale)})
 		return
 	}
 
@@ -138,9 +148,9 @@ func (s *Server) handleSleepPlan(w http.ResponseWriter, r *http.Request) {
 		log.Printf("sleep-plan fetch error: id=%d err=%v", id, err)
 		kind := mifit.KindOf(err)
 		if kind == mifit.KindAuth {
-			writeJSON(w, http.StatusUnauthorized, errorResponse{Error: "Mi Fitness session expired. Please reconnect your Xiaomi account."})
+			writeJSON(w, http.StatusUnauthorized, errorResponse{Error: sessionExpiredMessage(locale)})
 		} else {
-			writeJSON(w, http.StatusBadGateway, errorResponse{Error: "Could not retrieve sleep data from Xiaomi."})
+			writeJSON(w, http.StatusBadGateway, errorResponse{Error: fetchSleepMessage(locale)})
 		}
 		return
 	}
@@ -149,10 +159,14 @@ func (s *Server) handleSleepPlan(w http.ResponseWriter, r *http.Request) {
 	mainSessions := filterMainSleep(sessions)
 	if len(mainSessions) == 0 {
 		log.Printf("sleep-plan no data: id=%d sessions_total=%d", id, len(sessions))
-		writeJSON(w, http.StatusOK, sleepPlanResponse{
+		response := sleepPlanResponse{
 			Status:      "no_data",
-			LumaMessage: "The crystal shows no nights recorded yet, traveler. Wear your band to sleep for a few nights, and the stars will have something to read.",
-		})
+			LumaMessage: sleepPlanNoDataMessage(locale),
+		}
+		if hasLocale {
+			response.Locale = locale
+		}
+		writeJSON(w, http.StatusOK, response)
 		return
 	}
 
@@ -164,33 +178,36 @@ func (s *Server) handleSleepPlan(w http.ResponseWriter, r *http.Request) {
 	// Build LLM prompt with aggregate data.
 	statsJSON := buildStatsPrompt(agg)
 	messages := []ChatMessage{
-		{Role: "user", Content: fmt.Sprintf("Here are my sleep statistics from the past 30 days:\n\n%s\n\nPlease analyze and provide my sleep plan.", statsJSON)},
+		{Role: "user", Content: sleepPlanUserPrompt(locale, statsJSON)},
 	}
 
 	provider, err := s.providerFactory()
 	if err != nil {
 		log.Printf("sleep-plan provider error: id=%d err=%v", id, err)
-		writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: "The oracle is unavailable."})
+		writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: oracleUnavailableMessage(locale)})
 		return
 	}
 
 	raw, err := provider.Complete(ctx, StructuredCompletionInput{
-		System:     SleepPlanSystemPrompt,
+		System:     sleepPlanSystemPrompt(locale),
 		Messages:   messages,
 		SchemaName: "sleep_plan",
 		Schema:     SleepPlanSchema,
 	})
 	if err != nil {
 		log.Printf("sleep-plan LLM error: id=%d latency=%s err=%v", id, time.Since(start).Round(time.Millisecond), err)
-		writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: "The oracle is unavailable."})
+		writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: oracleUnavailableMessage(locale)})
 		return
 	}
 
 	response, err := parseSleepPlanResponse(raw, agg)
 	if err != nil {
 		log.Printf("sleep-plan parse error: id=%d err=%v", id, err)
-		writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: "The oracle is unavailable."})
+		writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: oracleUnavailableMessage(locale)})
 		return
+	}
+	if hasLocale {
+		response.Locale = locale
 	}
 
 	log.Printf("sleep-plan ok: id=%d client=%s latency=%s nights=%d",

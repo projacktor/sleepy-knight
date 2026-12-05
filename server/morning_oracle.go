@@ -33,9 +33,10 @@ func morningOpeningDirection(ctx MorningContext) string {
 }
 
 func parseMorningBody(body any) ([]ChatTurn, MorningContext, error) {
+	locale := requestLocale(body)
 	obj, _ := body.(map[string]any)
 	if obj == nil {
-		return nil, MorningContext{}, &OracleInputError{msg: "request body must be a JSON object"}
+		return nil, MorningContext{}, &OracleInputError{msg: bodyObjectMessage(locale)}
 	}
 
 	// Parse context
@@ -55,7 +56,7 @@ func parseMorningBody(body any) ([]ChatTurn, MorningContext, error) {
 	// Parse turns (reuse existing logic)
 	rawTurns, isArray := obj["turns"].([]any)
 	if !isArray || len(rawTurns) > maxTurns {
-		return nil, MorningContext{}, &OracleInputError{msg: "turns must be an array of at most 16 entries"}
+		return nil, MorningContext{}, &OracleInputError{msg: turnsArrayMessage(locale)}
 	}
 	turns := make([]ChatTurn, 0, len(rawTurns))
 	for _, item := range rawTurns {
@@ -63,7 +64,7 @@ func parseMorningBody(body any) ([]ChatTurn, MorningContext, error) {
 		role, _ := turn["role"].(string)
 		text, isString := turn["text"].(string)
 		if (role != "oracle" && role != "user") || !isString || strings.TrimSpace(text) == "" {
-			return nil, MorningContext{}, &OracleInputError{msg: "each turn needs a role and non-empty text"}
+			return nil, MorningContext{}, &OracleInputError{msg: turnShapeMessage(locale)}
 		}
 		turns = append(turns, ChatTurn{Role: role, Text: cleanText(text)})
 	}
@@ -88,7 +89,7 @@ func toMorningMessages(turns []ChatTurn, mctx MorningContext) []ChatMessage {
 
 func morningModelResponse(raw any) (*OracleResponse, error) {
 	model, _ := raw.(map[string]any)
-	message, ok := ascii(model["message"], maxMessageChars)
+	message, ok := sanitizeText(model["message"], maxMessageChars)
 	if !ok {
 		return nil, &OracleUnavailableError{msg: "model returned no message"}
 	}
@@ -100,9 +101,9 @@ func morningModelResponse(raw any) (*OracleResponse, error) {
 	}}, nil
 }
 
-func completeMorningOnce(ctx context.Context, provider AiProvider, messages []ChatMessage) (any, error) {
+func completeMorningOnce(ctx context.Context, provider AiProvider, messages []ChatMessage, system string) (any, error) {
 	return provider.Complete(ctx, StructuredCompletionInput{
-		System:     MorningOracleSystemPrompt,
+		System:     system,
 		Messages:   messages,
 		SchemaName: "morning_oracle_reply",
 		Schema:     MorningModelSchema,
@@ -110,11 +111,12 @@ func completeMorningOnce(ctx context.Context, provider AiProvider, messages []Ch
 }
 
 func buildMorningOracleResponse(ctx context.Context, body any, newProvider func() (AiProvider, error)) (*OracleResponse, error) {
+	locale, hasLocale := requestLocaleField(body)
 	turns, mctx, err := parseMorningBody(body)
 	if err != nil {
 		return nil, err
 	}
-	log.Printf("morning-oracle turns: id=%s count=%d outcome=%s", requestID(ctx), len(turns), mctx.Outcome)
+	log.Printf("morning-oracle turns: id=%s count=%d outcome=%s locale=%s", requestID(ctx), len(turns), mctx.Outcome, locale)
 	for i, turn := range turns {
 		log.Printf("morning-oracle input: id=%s turn=%d role=%s chars=%d text=%q", requestID(ctx), i, turn.Role, len([]rune(turn.Text)), turn.Text)
 	}
@@ -123,13 +125,14 @@ func buildMorningOracleResponse(ctx context.Context, body any, newProvider func(
 		return nil, toUnavailable(err)
 	}
 	messages := toMorningMessages(turns, mctx)
-	raw, err := completeMorningOnce(ctx, provider, messages)
+	system := morningSystemPrompt(locale)
+	raw, err := completeMorningOnce(ctx, provider, messages, system)
 	if err == nil {
 		response, err := morningModelResponse(raw)
 		if err != nil {
 			return nil, toUnavailable(err)
 		}
-		return response, nil
+		return withLocale(response, locale, hasLocale), nil
 	}
 	var responseErr *AiResponseError
 	if !errors.As(err, &responseErr) {
@@ -138,7 +141,7 @@ func buildMorningOracleResponse(ctx context.Context, body any, newProvider func(
 	// The model answered in prose: nudge it back to the JSON contract once.
 	log.Printf("morning-oracle nudge: id=%s reason=%v", requestID(ctx), err)
 	nudged := append(slices.Clone(messages), ChatMessage{Role: "user", Content: OracleJSONNudge})
-	raw, err = completeMorningOnce(ctx, provider, nudged)
+	raw, err = completeMorningOnce(ctx, provider, nudged, system)
 	if err != nil {
 		return nil, toUnavailable(err)
 	}
@@ -146,5 +149,5 @@ func buildMorningOracleResponse(ctx context.Context, body any, newProvider func(
 	if err != nil {
 		return nil, toUnavailable(err)
 	}
-	return response, nil
+	return withLocale(response, locale, hasLocale), nil
 }

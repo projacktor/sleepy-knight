@@ -1,5 +1,7 @@
 package main
 
+import "strings"
+
 // Persona and output contract for Luma's morning reflection chat.
 // After a night's sleep, Luma greets the traveler and asks how their rest was,
 // then offers analysis, advice or encouragement in her warm fantasy style.
@@ -57,6 +59,29 @@ tap instead of typing, written in the traveler's own voice, e.g. "Slept like a l
 - message: your reply text (1-3 sentences, may end with a question)
 - suggestions: 2-3 short tap-to-answer hints in the traveler's voice
 - bedTime, wakeTime, reason: always null (you do not change the sleep window)`
+
+// morningLanguageRule is the answer-language instruction for the morning
+// reflection chat.
+func morningLanguageRule(locale string) string {
+	switch locale {
+	case localeRU:
+		return "Reply in Russian only, no emoji. Write the message and suggestions in natural Russian."
+	case localeZHHans:
+		return "Reply in Simplified Chinese (简体中文) only — never Traditional Chinese — and no emoji. " +
+			"Write the message and suggestions in natural Simplified Chinese with Chinese punctuation."
+	default:
+		return englishOnlyRule
+	}
+}
+
+// morningSystemPrompt returns the morning persona for a normalised locale.
+// English returns the original constant untouched.
+func morningSystemPrompt(locale string) string {
+	if locale == localeEN {
+		return MorningOracleSystemPrompt
+	}
+	return strings.Replace(MorningOracleSystemPrompt, englishOnlyRule, morningLanguageRule(locale), 1)
+}
 
 // MorningModelSchema is the same JSON schema as the onboarding oracle.
 // recommendation fields are always null in this context.
