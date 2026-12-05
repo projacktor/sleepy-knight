@@ -137,6 +137,7 @@ func (s *Server) handleOracle(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "The oracle is unavailable."})
 		return
 	}
+	locale := requestLocale(body)
 	response, err := buildOracleResponse(withRequestID(r.Context(), id), body, s.providerFactory)
 	if err != nil {
 		latency := time.Since(start).Round(time.Millisecond)
@@ -148,10 +149,10 @@ func (s *Server) handleOracle(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadRequest, errorResponse{Error: inputErr.msg})
 		case errors.As(err, &unavailableErr):
 			log.Printf("oracle unavailable: id=%d client=%s latency=%s err=%v", id, client, latency, err)
-			writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: "The oracle is unavailable."})
+			writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: oracleUnavailableMessage(locale)})
 		default:
 			log.Printf("oracle error: id=%d client=%s latency=%s err=%v", id, client, latency, err)
-			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "The oracle is unavailable."})
+			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: oracleUnavailableMessage(locale)})
 		}
 		return
 	}
@@ -181,6 +182,7 @@ func (s *Server) handleMorningOracle(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "The oracle is unavailable."})
 		return
 	}
+	locale := requestLocale(body)
 	response, err := buildMorningOracleResponse(withRequestID(r.Context(), id), body, s.providerFactory)
 	if err != nil {
 		latency := time.Since(start).Round(time.Millisecond)
@@ -192,10 +194,10 @@ func (s *Server) handleMorningOracle(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadRequest, errorResponse{Error: inputErr.msg})
 		case errors.As(err, &unavailableErr):
 			log.Printf("morning-oracle unavailable: id=%d client=%s latency=%s err=%v", id, client, latency, err)
-			writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: "The oracle is unavailable."})
+			writeJSON(w, http.StatusServiceUnavailable, errorResponse{Error: oracleUnavailableMessage(locale)})
 		default:
 			log.Printf("morning-oracle error: id=%d client=%s latency=%s err=%v", id, client, latency, err)
-			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "The oracle is unavailable."})
+			writeJSON(w, http.StatusInternalServerError, errorResponse{Error: oracleUnavailableMessage(locale)})
 		}
 		return
 	}
