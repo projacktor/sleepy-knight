@@ -54,6 +54,7 @@ func TestRequestLocaleField(t *testing.T) {
 	}{
 		{"missing body", nil, localeEN, false},
 		{"no locale field", map[string]any{"turns": []any{}}, localeEN, false},
+		{"null locale", map[string]any{"locale": nil}, localeEN, false},
 		{"ru", map[string]any{"locale": "ru"}, localeRU, true},
 		{"zh variant", map[string]any{"locale": "zh-SG"}, localeZHHans, true},
 		{"empty string", map[string]any{"locale": ""}, localeEN, true},

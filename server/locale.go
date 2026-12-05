@@ -44,7 +44,8 @@ func requestLocaleField(body any) (locale string, present bool) {
 		return localeEN, false
 	}
 	raw, ok := obj["locale"]
-	if !ok {
+	if !ok || raw == nil {
+		// An explicit null is the same as omitting the field.
 		return localeEN, false
 	}
 	s, _ := raw.(string)
