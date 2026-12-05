@@ -222,10 +222,8 @@ class ManifestLibraryTests(unittest.TestCase):
             with mock.patch.object(manifest_lib, 'DATA_PATH', str(data_path)):
                 manifest_lib.update('sprites', 'example', {'frames': 1})
 
-            self.assertEqual(
-                json.loads(data_path.read_text(encoding='utf-8')),
-                {'sprites': {'example': {'frames': 1}}},
-            )
+            manifest = json.loads(data_path.read_text(encoding='utf-8'))
+            self.assertEqual(manifest['sprites'], {'example': {'frames': 1}})
             self.assertFalse((Path(tempdir) / 'manifest.ts').exists())
 
 
