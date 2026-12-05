@@ -109,6 +109,22 @@ deliberately absent.
   colors from its meta.
 * Journey dock buttons are opaque slot-sized tiles cut from `hud_bottom`;
   the blank `plate` gets its label typeset in-engine.
+
+## Rebuilding
+
+Run `python3 tools/godot_export/export_all.py --only generic` to update only
+the generic sprites, icons, atmosphere, and UI assets. Omit `--only` for a
+full rebuild; that requires the raw start-screen and morning-scene sources.
+Files whose decoded PNG pixels or UTF-8 text are unchanged are left untouched
+by partial exports, and full rebuilds retain the existing file bytes for
+unchanged outputs.
+
+An optional `fps` value on a sprite entry in `assets/manifest.data.json`
+overrides the exporter's default playback rate. If omitted, walk sprites use
+8 fps, `guide_luma` uses 1.5 fps, and other animations use 2 fps.
+
+Run exporter regression tests with
+`python3 -m unittest discover -s tools/godot_export/tests -v`.
 """
 
 
@@ -136,14 +152,16 @@ def _parse_args(argv):
     return args
 
 
-def _generate(modules, out_root, base_manifest, write_readme):
+def _generate(modules, out_root, base_manifest, write_readme, compare_root=None):
     """Run modules with the output redirected to `out_root`.
 
     `base_manifest` seeds the registry, so a partial run keeps every entry
     the selected modules do not produce themselves.
     """
     original = core.OUT_ROOT
+    original_compare_root = core.COMPARE_ROOT
     core.OUT_ROOT = out_root
+    core.COMPARE_ROOT = compare_root
     core.MANIFEST.clear()
     core.MANIFEST.update(base_manifest)
     try:
@@ -152,11 +170,12 @@ def _generate(modules, out_root, base_manifest, write_readme):
             module.run()
         core.write_manifest()
         if write_readme:
-            with open(os.path.join(out_root, 'README.md'), 'w', encoding='utf-8') as fh:
-                fh.write(README)
-            print('README.md written')
+            changed = core._write_text('README.md', README)
+            status = 'written' if changed else 'unchanged'
+            print(f'README.md {status}')
     finally:
         core.OUT_ROOT = original
+        core.COMPARE_ROOT = original_compare_root
 
 
 def _carry_import_sidecars(old_pack, new_pack):
@@ -180,9 +199,23 @@ def _carry_import_sidecars(old_pack, new_pack):
     return carried
 
 
+def _reuse_identical_files(old_pack, new_pack):
+    """Keep the original bytes and metadata for semantically unchanged outputs."""
+    reused = 0
+    for root, _dirs, files in os.walk(new_pack):
+        for name in files:
+            target = os.path.join(root, name)
+            source = os.path.join(old_pack, os.path.relpath(target, new_pack))
+            if os.path.isfile(source) and core._same_output_files(source, target):
+                shutil.copy2(source, target)
+                reused += 1
+    return reused
+
+
 def _commit_full(staged_pack):
     """Swap the staged pack in for the old one, restoring it on failure."""
     had_pack = os.path.isdir(PACK_DIR)
+    reused = _reuse_identical_files(PACK_DIR, staged_pack) if had_pack else 0
     carried = _carry_import_sidecars(PACK_DIR, staged_pack) if had_pack else 0
     previous = PACK_DIR + '.previous'
     shutil.rmtree(previous, ignore_errors=True)
@@ -196,7 +229,8 @@ def _commit_full(staged_pack):
             os.rename(previous, PACK_DIR)
         raise
     shutil.rmtree(previous, ignore_errors=True)
-    print(f'swapped in the rebuilt pack (carried over {carried} {IMPORT_SUFFIX} sidecars)')
+    print(f'swapped in the rebuilt pack (reused {reused} unchanged files, '
+          f'carried over {carried} {IMPORT_SUFFIX} sidecars)')
 
 
 def _commit_partial(staged_pack):
@@ -208,8 +242,11 @@ def _commit_partial(staged_pack):
         os.makedirs(target_dir, exist_ok=True)
         for name in files:
             target = os.path.join(target_dir, name)
+            source = os.path.join(root, name)
+            if os.path.isfile(target) and core._same_output_files(target, source):
+                continue
             fresh += not os.path.exists(target)
-            shutil.copy2(os.path.join(root, name), target)
+            shutil.copy2(source, target)
             written += 1
     print(f'updated {written} files in place ({fresh} new); nothing was removed')
 
@@ -230,7 +267,10 @@ def run_all(full=True, modules=None):
     staging = tempfile.mkdtemp(prefix='.godot_assets.staging.', dir=os.path.dirname(PACK_DIR))
     staged_pack = os.path.join(staging, 'godot_assets')
     try:
-        _generate(modules, staged_pack, base, write_readme=full)
+        _generate(
+            modules, staged_pack, base, write_readme=full,
+            compare_root=None if full else PACK_DIR,
+        )
         if full:
             _commit_full(staged_pack)
         else:

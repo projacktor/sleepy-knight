@@ -131,7 +131,9 @@ def export_sprites(data, section, out_root):
         loop = True
         if name == 'chest':
             meta, loop = CHEST_META, False
-        _export_strip_entry(section, subdir, name, entry, _fps(name), loop, meta)
+        _export_strip_entry(
+            section, subdir, name, entry, entry.get('fps', _fps(name)), loop, meta,
+        )
 
 
 def export_singles(data, section, subdir, keep=None):

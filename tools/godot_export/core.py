@@ -32,6 +32,9 @@ RES_PREFIX = 'res://assets/'
 # Global registry: category -> name -> entry. Filled by save_* helpers,
 # flushed once by write_manifest() at the end of the export run.
 MANIFEST = {}
+# A partial export compares staged outputs against the live pack. Full exports
+# leave this unset because their staging directory must contain every output.
+COMPARE_ROOT = None
 
 
 # --- image loading -----------------------------------------------------------
@@ -229,6 +232,70 @@ def _out_path(rel_path):
     return path
 
 
+def _existing_path(path, rel_path):
+    if os.path.exists(path):
+        return path
+    if COMPARE_ROOT is not None:
+        reference = os.path.join(COMPARE_ROOT, rel_path)
+        if os.path.exists(reference):
+            return reference
+    return None
+
+
+def _image_content(image):
+    rgba = image.convert('RGBA')
+    return rgba.mode, rgba.size, rgba.tobytes()
+
+
+def _same_image(path, image):
+    with Image.open(path) as existing:
+        existing.load()
+        return _image_content(existing) == _image_content(image)
+
+
+def _same_image_files(first, second):
+    with Image.open(first) as left, Image.open(second) as right:
+        left.load()
+        right.load()
+        return _image_content(left) == _image_content(right)
+
+
+def _same_text_files(first, second):
+    with open(first, encoding='utf-8', newline='') as left:
+        first_text = left.read()
+    with open(second, encoding='utf-8', newline='') as right:
+        return first_text == right.read()
+
+
+def _same_output_files(first, second):
+    if first.lower().endswith('.png'):
+        return _same_image_files(first, second)
+    return _same_text_files(first, second)
+
+
+def _write_image(rel_path, image):
+    path = _out_path(rel_path)
+    existing = _existing_path(path, rel_path)
+    if existing is not None and _same_image(existing, image):
+        print(f'  unchanged {rel_path}')
+        return False
+    image.save(path, optimize=True)
+    return True
+
+
+def _write_text(rel_path, text):
+    path = _out_path(rel_path)
+    existing = _existing_path(path, rel_path)
+    if existing is not None:
+        with open(existing, encoding='utf-8', newline='') as fh:
+            if fh.read() == text:
+                print(f'  unchanged {rel_path}')
+                return False
+    with open(path, 'w', encoding='utf-8', newline='') as fh:
+        fh.write(text)
+    return True
+
+
 def _register(category, name, entry):
     MANIFEST.setdefault(category, {})[name] = entry
 
@@ -239,7 +306,7 @@ def save_animation(category, subdir, name, frames, fps, loop=True,
     strip = pack_strip(frames)
     w, h = frames[0].size
     rel_png = f'{subdir}/{name}.png'
-    strip.save(_out_path(rel_png), optimize=True)
+    _write_image(rel_png, strip)
 
     entry = {
         'type': 'animation',
@@ -255,14 +322,12 @@ def save_animation(category, subdir, name, frames, fps, loop=True,
     if meta:
         entry['meta'] = meta
 
-    with open(_out_path(f'{subdir}/{name}.json'), 'w', encoding='utf-8') as fh:
-        json.dump({'name': name, **entry}, fh, indent=2)
-        fh.write('\n')
+    sidecar = json.dumps({'name': name, **entry}, indent=2) + '\n'
+    _write_text(f'{subdir}/{name}.json', sidecar)
     tres = _tres_sprite_frames(
         RES_PREFIX + rel_png, w, h, len(frames), fps, loop, frame_order,
     )
-    with open(_out_path(f'{subdir}/{name}.tres'), 'w', encoding='utf-8') as fh:
-        fh.write(tres)
+    _write_text(f'{subdir}/{name}.tres', tres)
 
     if register:
         _register(category, name, entry)
@@ -273,7 +338,7 @@ def save_animation(category, subdir, name, frames, fps, loop=True,
 def save_static(category, subdir, name, image, kind='sprite', meta=None, register=True):
     """Save a single static image (UI element, background, tile...)."""
     rel_png = f'{subdir}/{name}.png'
-    image.save(_out_path(rel_png), optimize=True)
+    _write_image(rel_png, image)
     entry = {
         'type': kind,
         'texture': rel_png,
@@ -322,17 +387,16 @@ def save_scene(category, subdir, name, background, zones, meta=None):
     }
     if meta:
         scene_entry['meta'] = meta
-    with open(_out_path(f'{scene_dir}/scene.json'), 'w', encoding='utf-8') as fh:
-        json.dump({'name': name, **scene_entry}, fh, indent=2)
-        fh.write('\n')
+    scene_json = json.dumps({'name': name, **scene_entry}, indent=2) + '\n'
+    _write_text(f'{scene_dir}/scene.json', scene_json)
     _register(category, name, scene_entry)
     return scene_entry
 
 
 def write_manifest():
     """Flush the global registry to godot_assets/manifest.json."""
-    with open(_out_path('manifest.json'), 'w', encoding='utf-8') as fh:
-        json.dump(MANIFEST, fh, indent=1, sort_keys=True)
-        fh.write('\n')
+    manifest_text = json.dumps(MANIFEST, indent=1, sort_keys=True) + '\n'
+    changed = _write_text('manifest.json', manifest_text)
     total = sum(len(v) for v in MANIFEST.values())
-    print(f'manifest.json written ({total} entries)')
+    status = 'written' if changed else 'unchanged'
+    print(f'manifest.json {status} ({total} entries)')
