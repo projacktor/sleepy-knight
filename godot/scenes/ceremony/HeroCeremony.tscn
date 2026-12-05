@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/ceremony/HeroCeremony.gd" id="1"]
+
+[node name="HeroCeremony" type="ColorRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.082353, 0.05098, 0.031373, 1)
+script = ExtResource("1")

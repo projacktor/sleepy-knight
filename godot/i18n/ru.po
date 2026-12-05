@@ -361,6 +361,23 @@ msgstr "ПРОПУЩЕНО"
 msgid "PERFECT NIGHT"
 msgstr "ИДЕАЛЬНАЯ НОЧЬ"
 
+#. Morning result banners
+msgid "GOOD NIGHT"
+msgstr "ХОРОШАЯ НОЧЬ"
+
+msgid "BAD NIGHT"
+msgstr "ПЛОХАЯ НОЧЬ"
+
+msgid "TERRIBLE NIGHT"
+msgstr "УЖАСНАЯ НОЧЬ"
+
+msgid "MISSED NIGHT"
+msgstr "НОЧЬ ПРОПУЩЕНА"
+
+#. Morning result reward: xp includes a leading + when positive.
+msgid "{xp} XP"
+msgstr "{xp} опыта"
+
 #. key=banner_hero_fallen screen=Banners (result headlines) source=src/ui/strings.ts:113
 msgid "YOUR HERO HAS FALLEN"
 msgstr "ВАШ ГЕРОЙ ПАЛ"
