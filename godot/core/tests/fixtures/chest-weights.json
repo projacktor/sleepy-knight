@@ -1,0 +1,8 @@
+[
+  {"name":"weighted artifact drop table has weights for all 9 artifacts","op":"catalog.chest-weights","args":[],"want":[["warm_blanket",22],["coffee_amulet",17],["alarm_bell",17],["night_watch",14],["hourglass",14],["second_wind",8],["lucky_coin",5],["iron_armor",2],["phoenix_feather",1]]},
+  {"name":"weighted artifact drop table iron_armor and phoenix_feather have the lowest weights","op":"catalog.chest-weights","args":[],"want":[["warm_blanket",22],["coffee_amulet",17],["alarm_bell",17],["night_watch",14],["hourglass",14],["second_wind",8],["lucky_coin",5],["iron_armor",2],["phoenix_feather",1]]},
+  {"name":"weighted artifact drop table warm_blanket has the highest weight","op":"catalog.chest-weights","args":[],"want":[["warm_blanket",22],["coffee_amulet",17],["alarm_bell",17],["night_watch",14],["hourglass",14],["second_wind",8],["lucky_coin",5],["iron_armor",2],["phoenix_feather",1]]},
+  {"name":"weighted artifact drop table rolling a Rare chest with deterministic rng picks weighted artifact","op":"rollChestLoot","args":[],"want":{"rarity":"rare","artifactId":"warm_blanket","cosmeticId":null},"rolls":[0.8,0]},
+  {"name":"weighted artifact drop table rng near 1.0 picks phoenix_feather (last and rarest)","op":"rollChestLoot","args":[],"want":{"rarity":"rare","artifactId":"phoenix_feather","cosmeticId":null},"rolls":[0.8,0.999]},
+  {"name":"weighted artifact drop table Lucky Coin still guarantees Rare+ with weighted picks","op":"rollChestLoot","args":[true],"want":{"rarity":"rare","artifactId":"alarm_bell","cosmeticId":null},"rolls":[0.1,0.5]}
+]
