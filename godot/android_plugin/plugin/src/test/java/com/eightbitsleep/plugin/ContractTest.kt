@@ -52,12 +52,15 @@ class ContractTest {
     }
 
     @Test fun forbiddenSlotsAndNonSessionFieldsAreNotStored() {
-        for (slot in listOf("password", "mifit.email_code", "unknown")) {
+        for (slot in listOf("password", "mifit.email_code", "mifit.unknown", "", "verification_code")) {
             assertFalse(SecureSlots.accepts(slot, "probe"))
         }
         assertFalse(SecureSlots.accepts(SecureSlots.MIFIT, "not a session"))
         assertFalse(SecureSlots.accepts(SecureSlots.MIFIT, """{"password":"","code":""}"""))
-        assertTrue(SecureSlots.accepts(SecureSlots.PROBE, "probe"))
+        assertFalse(SecureSlots.accepts("unrelated", """{"data":[{"emailCode":""}]}"""))
+        assertFalse(SecureSlots.accepts("unrelated", """{} trailing data"""))
+        assertTrue(SecureSlots.accepts("independent-slot", "probe"))
+        assertTrue(SecureSlots.accepts("independent-slot", """{"items":["a",3]}"""))
     }
 
     @Test fun shareAcceptsOnlyImagesInsideTheDedicatedDirectory() {

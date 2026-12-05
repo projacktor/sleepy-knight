@@ -18,12 +18,12 @@ internal class SecureStore(context: Context) {
     }
 
     fun get(slot: String): String {
-        if (!SecureSlots.known(slot)) return ""
+        if (!SecureSlots.permitted(slot)) return ""
         val sealed = prefs.getString(slot, null) ?: return ""
         return SealedValue.decrypt(key(create = false) ?: return "", slot, Base64.decode(sealed, Base64.NO_WRAP))
     }
 
-    fun erase(slot: String) = SecureSlots.known(slot) && prefs.edit().remove(slot).commit()
+    fun erase(slot: String) = SecureSlots.permitted(slot) && prefs.edit().remove(slot).commit()
 
     private fun key(create: Boolean): SecretKey? = synchronized(KEY_LOCK) {
         val keys = KeyStore.getInstance(PROVIDER).apply { load(null) }
