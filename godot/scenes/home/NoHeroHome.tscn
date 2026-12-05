@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://ui/common/DayNightBackground.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://ui/common/PixelPanel.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://ui/common/PixelButton.tscn" id="3"]
+
+[node name="NoHeroHome" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Sky" parent="." instance=ExtResource("1")]
+anchor_right = 1.0
+anchor_bottom = 1.0
+follow_clock = true
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" parent="Center" instance=ExtResource("2")]
+custom_minimum_size = Vector2(290, 0)
+variant = "wood"
+show_rivets = true
+
+[node name="Message" type="Label" parent="Center/Panel/Content/Box"]
+text = "No hero yet. Complete the summoning first."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SetWindow" parent="Center/Panel/Content/Box" instance=ExtResource("3")]
+tone = "gold"
+translation_key = "Set window"

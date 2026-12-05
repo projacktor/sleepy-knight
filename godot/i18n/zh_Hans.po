@@ -364,6 +364,23 @@ msgstr "未记录"
 msgid "PERFECT NIGHT"
 msgstr "完美之夜"
 
+#. Morning result banners
+msgid "GOOD NIGHT"
+msgstr "安稳之夜"
+
+msgid "BAD NIGHT"
+msgstr "不安之夜"
+
+msgid "TERRIBLE NIGHT"
+msgstr "糟糕之夜"
+
+msgid "MISSED NIGHT"
+msgstr "未记录的夜晚"
+
+#. Morning result reward: xp includes a leading + when positive.
+msgid "{xp} XP"
+msgstr "经验 {xp}"
+
 #. key=banner_hero_fallen screen=Banners (result headlines) source=src/ui/strings.ts:113
 msgid "YOUR HERO HAS FALLEN"
 msgstr "你的英雄倒下了"
@@ -515,6 +532,22 @@ msgstr "金色 = 完美 · 灰色 = 良好/糟糕 · 黑色 = 极差"
 #. key=mosaic_empty screen=Mosaic source=src/ui/strings.ts:162
 msgid "No nights recorded yet. Sleep well tonight!"
 msgstr "还没有记录。今晚好好睡一觉吧！"
+
+#. key=mosaic_share screen=Mosaic share plate source=godot/scenes/mosaic/Mosaic.gd
+msgid "Share"
+msgstr "分享"
+
+#. key=mosaic_share_title screen=Mosaic share dialog source=godot/scenes/mosaic/Mosaic.gd
+msgid "My The Sleepy Knight year mosaic"
+msgstr "我的《瞌睡骑士》年度马赛克"
+
+#. key=mosaic_share_saved screen=Mosaic share status source=godot/scenes/mosaic/Mosaic.gd
+msgid "Mosaic saved for sharing"
+msgstr "马赛克已保存，可供分享"
+
+#. key=nav_hero screen=Heroes bottom nav source=godot/scenes/heroes/Heroes.gd
+msgid "HERO"
+msgstr "英雄"
 
 #. key=chest_title screen=Chest source=src/ui/strings.ts:165
 msgid "Loot chest"

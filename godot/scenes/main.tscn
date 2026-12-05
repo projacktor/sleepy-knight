@@ -2,7 +2,8 @@
 
 [ext_resource type="Script" path="res://scenes/main.gd" id="1"]
 
-[node name="Main" type="Control"]
+[node name="Main" type="ColorRect"]
+color = Color(0.082353, 0.05098, 0.031373, 1)
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

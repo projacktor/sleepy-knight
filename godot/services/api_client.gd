@@ -33,6 +33,9 @@ func get_origin() -> String:
 	for key: String in ORIGIN_ENV:
 		var value := OS.get_environment(key).strip_edges().rstrip("/")
 		if not value.is_empty(): return value
+	var baked: Variant = ProjectSettings.get_setting("eightbitsleep/api_origin", "")
+	if baked is String and not baked.strip_edges().is_empty():
+		return baked.strip_edges().rstrip("/")
 	return DEFAULT_ORIGIN
 
 func _root_node(path: NodePath) -> Node:
