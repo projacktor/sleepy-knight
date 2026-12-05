@@ -60,6 +60,11 @@ def prepare():
     )
     if original != adapted:
         config.write_text(adapted)
+    gradle = build / "build.gradle"
+    hook = "apply from: '../plugin-dev.gradle'"
+    script = gradle.read_text()
+    if hook not in script:
+        gradle.write_text(script + "\n" + hook + "\n")
     wrapper = Path("gradle/wrapper/gradle-wrapper.jar")
     if not (PLUGIN / wrapper).exists():
         shutil.copyfile(build / wrapper, PLUGIN / wrapper)

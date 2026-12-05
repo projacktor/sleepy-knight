@@ -1,0 +1,4 @@
+if (getExportPackageName() == 'com.eightbitsleep.app.godotplugin' &&
+        providers.gradleProperty('eightbitsleepSmoke').orNull == 'true') {
+    android.sourceSets.debug.assets.srcDir('../plugin-dev-assets')
+}
