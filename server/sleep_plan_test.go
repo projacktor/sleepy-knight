@@ -48,13 +48,16 @@ func sleepPlanTestServer(fakeClient *fakeSleepPlanClient, fakeProvider AiProvide
 	return server
 }
 
-// fakeSleepPlanProvider returns a fixed response from Complete.
+// fakeSleepPlanProvider returns a fixed response from Complete and records
+// every call so tests can inspect the prompt.
 type fakeSleepPlanProvider struct {
 	response any
 	err      error
+	calls    []StructuredCompletionInput
 }
 
-func (f *fakeSleepPlanProvider) Complete(_ context.Context, _ StructuredCompletionInput) (any, error) {
+func (f *fakeSleepPlanProvider) Complete(_ context.Context, input StructuredCompletionInput) (any, error) {
+	f.calls = append(f.calls, input)
 	return f.response, f.err
 }
 
