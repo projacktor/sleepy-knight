@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from silhouette import attached_body, components
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v3_preview')
 CONFIG_PATH = Path(__file__).with_name('heroes.json')
@@ -39,6 +41,7 @@ class FrameInfo:
     lowest_row: int
     body_top: int
     bbox: tuple[int, int, int, int]
+    removed_components: int
     pelvis_x: float
 
 
@@ -313,7 +316,7 @@ class HeroRig:
 
     def render(self, animation: str, index: int) -> FrameInfo:
         if animation == 'walk':
-            stride = self.motion['ground_px_per_second'] / self.motion['walk_fps']
+            stride = self.motion['stance_travel_px'] / 4
             feet = walk_feet(index, self.motion['foot_center_x'], stride, self.motion['lift_px'])
             body_y = self.motion['body_y'][index]
             lean = self.motion['body_lean_deg']
@@ -333,13 +336,14 @@ class HeroRig:
         hip_back = apply(body_matrix, self.joints['hip_back'])
         back_leg = {name: self.parts[f'back_{name}'] for name in ('upper', 'lower', 'boot')}
         front_leg = {name: self.parts[f'front_{name}'] for name in ('upper', 'lower', 'boot')}
+        composite(canvas, self.parts['support'], body_matrix)
         foot_back, _ = render_leg(canvas, back_leg, self.joints, hip_back, feet[1])
         foot_front, _ = render_leg(canvas, front_leg, self.joints, hip_front, feet[0])
         composite(canvas, self.parts['plume'], plume_matrix)
-        composite(canvas, self.parts['support'], body_matrix)
         composite(canvas, self.parts['body'], body_matrix)
         composite(canvas, self.parts['shield'], body_matrix)
         composite(canvas, self.parts['sword'], sword_matrix)
+        canvas, removed = attached_body(canvas)
         array = np.asarray(canvas)
         alpha = array[:, :, 3]
         ys, xs = np.nonzero(alpha)
@@ -357,6 +361,7 @@ class HeroRig:
             lowest_row=int(ys.max()),
             body_top=int(body_ys.min()),
             bbox=(int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())),
+            removed_components=removed,
             pelvis_x=pelvis[0],
         )
 
@@ -439,10 +444,12 @@ def contact_sheet(idle: list[FrameInfo], walk: list[FrameInfo], path: Path) -> N
 def validate(frames: list[FrameInfo]) -> None:
     for frame in frames:
         alpha = np.asarray(frame.image)[:, :, 3]
+        if len(components(frame.image)) != 1:
+            raise ValueError(f'{frame.animation} {frame.index + 1}: detached opaque component')
         values = set(np.unique(alpha).tolist())
         if not values <= {0, 255}:
             raise ValueError(f'{frame.animation} {frame.index}: non-binary alpha {sorted(values)}')
-        if not 242 <= frame.lowest_row <= 244:
+        if frame.lowest_row != 243:
             raise ValueError(f'{frame.animation} {frame.index}: lowest row {frame.lowest_row}')
 
 
@@ -462,6 +469,8 @@ def metric_rows(frames: list[FrameInfo]) -> list[dict]:
             'body_top_y': frame.body_top,
             'bbox': list(frame.bbox),
             'bbox_size': [frame.bbox[2] - frame.bbox[0] + 1, frame.bbox[3] - frame.bbox[1] + 1],
+            'components': len(components(frame.image)),
+            'detached_removed': frame.removed_components,
             'pelvis_x': round(frame.pelvis_x, 2),
             'diff_from_previous': round(difference(previous.image, frame.image), 3),
         })
@@ -474,16 +483,16 @@ def write_report(hero: str, preview_dir: Path, idle_rows: list[dict], walk_rows:
         '',
         'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0–765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
         '',
-        'Cadence: 8 walk frames at 8 fps = 1.000 s per two-step cycle. Ground travel is 49.2 frame-px/cycle and 24.6 frame-px per planted-foot stance. Recommended playback: 8 fps.',
+        'Cadence: 8 walk frames at 8 fps = 1.000 s per two-step cycle. Ground travel is 49.2 frame-px/cycle at current scroll speed. This exaggerated gait travels 40 px per stance (80 px/cycle); 4.92 fps locks the boots to current scroll, or use 8 fps with 80 frame-px/s scroll. Previews play at 8 fps.',
         '',
         '## Idle',
         '',
-        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Diff prev |',
-        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components | Diff prev |',
+        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ]
     for row in idle_rows:
         lines.append(
-            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['diff_from_previous']} |"
+            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['diff_from_previous']} |"
         )
     lines.extend([
         '',
@@ -491,12 +500,12 @@ def write_report(hero: str, preview_dir: Path, idle_rows: list[dict], walk_rows:
         '',
         '## Walk',
         '',
-        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Diff prev |',
-        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components | Diff prev |',
+        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ])
     for row in walk_rows:
         lines.append(
-            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['diff_from_previous']} |"
+            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['diff_from_previous']} |"
         )
     lines.extend([
         '',
@@ -575,10 +584,11 @@ def main() -> None:
         'source': str(source),
         'difference_definition': 'mean absolute RGB difference over union of opaque pixels',
         'cadence': {
-            'walk_fps_recommended': config['motion']['walk_fps'],
+            'preview_fps': config['motion']['walk_fps'],
             'cycle_seconds': 1.0,
             'ground_px_per_cycle': config['motion']['ground_px_per_second'],
-            'ground_px_per_stance': config['motion']['ground_px_per_second'] / 2,
+            'foot_px_per_stance': config['motion']['stance_travel_px'],
+            'matched_scroll_fps': 4 * config['motion']['ground_px_per_second'] / config['motion']['stance_travel_px'],
         },
         'idle': idle_rows,
         'walk': walk_rows,

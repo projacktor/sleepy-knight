@@ -29,13 +29,13 @@ python3 tools/hero_anim/generate.py \
 3. Each leg uses two-bone inverse kinematics from hip to ankle. The boot is a separate rigid cutout, so planted boots remain flat on the 243 baseline while the swinging boot follows a raised arc.
 4. The torso and head share one transform. The shield follows the torso, the sword arm has a small counter-phase shoulder rotation, and the plume has a delayed rotation around its root. Dark support shapes behind the cutouts prevent holes when joints move.
 5. Every transform uses nearest-neighbor sampling and alpha is thresholded by construction, preserving hard pixel edges and binary alpha. No semi-transparent halo is introduced.
-6. Validation rejects non-binary alpha and any frame whose lowest opaque row is outside 242–244. Metrics include both feet, lift, body top, bounding box, pelvis x, and loop-inclusive difference energy.
+6. After compositing, retain the largest four-connected opaque component; abort if a detached part exceeds 80 pixels. Validation independently rejects multiple components, non-binary alpha, and any frame whose lowest opaque row differs from 243. Metrics include both feet, lift, body top, bounding box, pelvis x, and loop-inclusive difference energy.
 
 ## Motion and cadence
 
 The walk has eight frames at 8 fps: contact, down, passing, up, opposite contact, down, passing, up. The body offsets are `[0, +2, -2, -1, 0, +2, -2, -1]` px. Frames 1/5 are opposite-foot contacts, frames 2/6 are the lowest/down poses, frames 3/7 are passing poses, and frames 4/8 are the raised/up poses.
 
-The configured ground speed is 49.2 frame-px/s. A full two-step cycle therefore covers 49.2 frame-px in one second. Each foot is planted for half a cycle and slides backward 24.6 frame-px at an even rate; during the other half it swings forward with a 14 px lift arc. The recommended app playback remains **8 fps**.
+Each foot slides 40 px in four stance intervals, then clears the ground by 21 px on its return. At the 8 fps preview cadence, this corresponds to 80 frame-px/s. To lock stance to the unchanged 49.2 frame-px/s game scroll, play at **4.92 fps** instead. No game settings are changed here.
 
 The idle strip has four frames at 8 fps. Its body offsets are `[0, -1, -3, -1]` px, with delayed plume motion and both feet fixed on the baseline. This is a side-view breathing idle consistent with the walk. A front-facing idle is not derivable from the available canonical side-view art and would require new artwork.
 
