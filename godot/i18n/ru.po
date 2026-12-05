@@ -1318,3 +1318,33 @@ msgid_plural "{count} nights"
 msgstr[0] "{count} ночь"
 msgstr[1] "{count} ночи"
 msgstr[2] "{count} ночей"
+
+# --- Batch B: chest, death and soul tether screens (Godot ports) ---
+#. key=chest_title screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "Weekly chest"
+msgstr "Еженедельный сундук"
+
+#. key=chest_badge_open screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "Tap to open"
+msgstr "Нажмите, чтобы открыть"
+
+#. key=chest_none_empty screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "No chest waiting."
+msgstr "Сундука не ждёт."
+
+#. key=chest_reveal_title screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "Chest opened"
+msgstr "Сундук открыт"
+
+#. key=chest_take_item screen=Chest source=Godot scenes/chest/Chest.gd
+msgid "Take item"
+msgstr "Забрать предмет"
+
+#. key=death_watch_ends_short screen=Death source=Godot scenes/death/Death.gd
+msgid "The watch ends"
+msgstr "Вахта окончена"
+
+#. key=hp_abbrev screen=Death source=Godot scenes/death/Death.gd
+msgid "HP"
+msgstr "HP"
+
