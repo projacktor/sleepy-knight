@@ -1352,3 +1352,57 @@ msgstr "地区：{region}"
 msgid "{count} night"
 msgid_plural "{count} nights"
 msgstr[0] "{count} 晚"
+
+#. key=settings_language screen=Settings source=PLAN.md stage 2 (three-way picker)
+msgid "Language"
+msgstr "语言"
+
+#. key=settings_sound screen=Settings source=PLAN.md stage 4 (AudioService toggle)
+#. NOTE: Row label for the sound on/off toggle.
+msgid "Sound"
+msgstr "声音"
+
+#. key=settings_alarm screen=Settings source=PLAN.md stage 6 (lock-screen alarm)
+msgid "Alarm"
+msgstr "闹钟"
+
+#. key=settings_alarm_wake screen=Settings source=PLAN.md stage 6 (wake picker)
+msgid "Wake time"
+msgstr "起床时间"
+
+#. key=settings_alarm_next screen=Settings source=PLAN.md stage 6 (next ring)
+msgid "Rings at {time}"
+msgstr "响铃时间：{time}"
+
+#. key=settings_alarm_security screen=Settings source=AGENTS.md (alarm invariants)
+#. NOTE: Explains that dismissing the ring is not a check-in.
+msgid "The alarm rings on the lock screen. Dismissing it does not mark a wake-up."
+msgstr "闹钟会在锁屏上响铃。关闭它不会记录起床打卡。"
+
+#. key=settings_exact_alarm_hint screen=Settings source=PLAN.md stage 6 (Android 12+ check)
+msgid "Android can delay this alarm. Allow exact alarms so it rings on time."
+msgstr "Android 可能会延迟这个闹钟。允许精确闹钟才能准时响铃。"
+
+#. key=settings_exact_alarm_button screen=Settings source=PLAN.md stage 6 (system screen)
+msgid "Allow exact alarms"
+msgstr "允许精确闹钟"
+
+#. key=settings_notifications_blocked screen=Settings source=PLAN.md stage 6 (runtime permission)
+msgid "Notifications are off on this device."
+msgstr "此设备的通知已关闭。"
+
+#. key=settings_version_godot screen=Settings source=PLAN.md stage 4 (Godot build)
+msgid "v0.2.0"
+msgstr "v0.2.0"
+
+#. key=settings_plugin_dev screen=Settings source=res://scenes/dev/plugin_dev (demo-mode link)
+msgid "Plugin dev"
+msgstr "插件调试"
+
+#. key=home_sleep_plan_title screen=Settings / Sleep plan source=src/screens/SleepPlanScreen.tsx:104
+msgid "Sleep plan"
+msgstr "睡眠计划"
+
+#. key=sleep_plan_refresh screen=Sleep plan source=PLAN.md stage 5 (refetch a cached plan)
+msgid "Refresh"
+msgstr "刷新"
