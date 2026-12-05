@@ -119,14 +119,18 @@ func _publish(batch: Array) -> void:
 
 func complete_onboarding(target: Dictionary, _now_ms: int = -1) -> bool:
 	if not Schema.window_valid(target): return false
-	return _commit(Actions.assign_hero_for_window(Actions.set_window(_for_action(), target)))
+	var chosen := Types.sleep_window(int(target.bedMin), int(target.wakeMin))
+	return _commit(Actions.assign_hero_for_window(Actions.set_window(_for_action(), chosen)))
 
 func sleep_now(now_ms: int = -1) -> bool:
 	return check_in("bed", -1, now_ms)
 
 func wake_now(now_ms: int = -1) -> Dictionary:
 	var ms := _now(now_ms)
-	return _finish(_mark(_for_action(), "wake", _local_min(ms), ms), ms)
+	var input := _for_action()
+	if pending_wake_time != null:
+		return _finish(input, int(_state.meta.get("lastCheckInAtMs", ms)))
+	return _finish(_mark(input, "wake", _local_min(ms), ms), ms)
 
 func check_in(kind: String, at_min: int = -1, now_ms: int = -1) -> bool:
 	if kind not in ["bed", "wake"] or at_min < -1 or at_min > Clock.DAY_MIN: return false
@@ -155,7 +159,8 @@ func _finish(input: Dictionary, ms: int) -> Dictionary:
 
 func try_change_window(target: Dictionary, now_ms: int = -1) -> bool:
 	if not Schema.window_valid(target): return false
-	var result := Actions.try_change_window(_for_action(), target, _now(now_ms))
+	var chosen := Types.sleep_window(int(target.bedMin), int(target.wakeMin))
+	var result := Actions.try_change_window(_for_action(), chosen, _now(now_ms))
 	return result.value and _commit(result.state)
 
 func open_chest(rng: Callable = Callable(), now_ms: int = -1) -> Variant:

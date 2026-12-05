@@ -13,11 +13,16 @@ var failures := 0
 var total := 0
 var nodes: Array[Node] = []
 var detail := ""
+var hydration_count := 0
 
 func _init() -> void:
 	sandbox = OS.get_cache_dir().path_join("opencode-scratch/state-save/run-%d-%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	if DirAccess.make_dir_recursive_absolute(sandbox) != OK:
 		printerr("Cannot create test save root: ", sandbox)
+		quit(1)
+		return
+	var directory := sandbox.path_join("autoloads")
+	if DirAccess.make_dir_absolute(directory) != OK:
 		quit(1)
 		return
 	root.child_entered_tree.connect(_isolate_autoload)
@@ -26,9 +31,12 @@ func _init() -> void:
 func _isolate_autoload(node: Node) -> void:
 	if node.name in [&"SaveService", &"SecureStore"]:
 		node.set("base_path", sandbox.path_join("autoloads"))
+	elif node.name == &"GameState":
+		node.hydrated.connect(func() -> void: hydration_count += 1)
 
 func _run() -> void:
 	print("RESULT  CASE")
+	await _case("autoloads: startup hydration and isolated disk", _autoloads)
 	await _case("game file: six fields and schema round trip", _game_file)
 	await _case("game file: corrupt, incomplete and future saves start clean", _corrupt)
 	await _case("game file: failed replacement preserves last commit", _atomic)
@@ -46,6 +54,18 @@ func _run() -> void:
 	_remove_tree(sandbox)
 	print("%d cases passed, %d failed" % [total - failures, failures])
 	quit(0 if failures == 0 else 1)
+
+func _autoloads() -> bool:
+	for singleton in ["SaveService", "SecureStore", "GameState", "MifitState"]:
+		if not root.has_node(singleton):
+			detail = "missing autoload: " + singleton
+			return false
+	var directory := sandbox.path_join("autoloads")
+	var store := root.get_node("GameState")
+	if not _expect([root.get_node("SaveService").base_path, root.get_node("SecureStore").base_path], [directory, directory], "isolated storage"): return false
+	store.hydrate()
+	if not _expect([store.is_hydrated, hydration_count, root.get_node("MifitState").is_hydrated], [true, 1, true], "single load"): return false
+	return store.complete_onboarding(WINDOW, BED) and FileAccess.file_exists(directory.path_join("game.json"))
 
 func _case(label: String, body: Callable) -> void:
 	total += 1
@@ -227,11 +247,14 @@ func _local_min(ms: int) -> int:
 func _round_trip() -> bool:
 	var store := _game()
 	if store == null: return false
-	store.complete_onboarding(WINDOW, BED)
-	store.try_change_window(WINDOW, BED)
+	var chosen: Dictionary = JSON.parse_string('{"bedMin":690,"wakeMin":1140}')
+	store.complete_onboarding(chosen, BED)
+	store.try_change_window(chosen, BED)
 	for i in 7:
-		_sleep_and_mark_wake(store, 1140)
+		store.check_in("bed", 691 if i == 0 else 690, BED)
+		store.check_in("wake", 1140, WAKE)
 		store.evaluate_current_night(WAKE)
+	if not _expect(store.history[0].score, 99.5, "fractional score"): return false
 	store.check_in("bed", 691, BED + DAY)
 	store.check_in("wake", 1130, WAKE + DAY)
 	var before: Dictionary = store.state
@@ -248,7 +271,6 @@ func _kill_after_sleep() -> bool:
 	var store := _game()
 	if store == null: return false
 	var local_window := {"bedMin": _local_min(BED), "wakeMin": _local_min(WAKE)}
-	# Pick an explicit night-line window for any machine where the test UTC times cross local noon.
 	store.complete_onboarding(WINDOW, BED)
 	store.clock = func() -> int: return BED
 	store.sleep_now()
@@ -257,16 +279,31 @@ func _kill_after_sleep() -> bool:
 	store = _game()
 	if not _expect(store.pending_bed_time, local_window.bedMin, "sleep mark survived kill"): return false
 	var received := _events(store)
+	var reopened_results := []
+	store.state_changed.connect(func(event: StringName, _payload: Dictionary) -> void:
+		if event == &"NIGHT_EVALUATED":
+			var fresh := _game()
+			reopened_results.append([fresh.asleep, fresh.history.size(), fresh.last_evaluation])
+			_drop(fresh)
+			store.wake_now(WAKE)
+	)
 	store.clock = func() -> int: return WAKE
 	var first: Dictionary = store.wake_now()
 	var after: Dictionary = store.state
+	if not _expect(reopened_results, [[false, 1, first]], "disk already committed when subscriber reopens"): return false
 	if not _expect([first.bedTime, first.wakeTime], [local_window.bedMin, local_window.wakeMin], "marks from injected clock"): return false
 	if not _expect(store.wake_now().outcome, "MISSED", "rapid wake returns neutral result"): return false
 	if not _expect(received.count(["NIGHT_EVALUATED", {"outcome": first.outcome}]), 1, "exactly one evaluation event"): return false
 	_drop(store)
 	store = _game()
 	store.wake_now(WAKE + DAY)
-	return _expect(store.state, after, "reopen cannot rerun the turn") and _expect(store.history.size(), 1, "one record")
+	if not _expect(store.state, after, "reopen cannot rerun the turn") or store.history.size() != 1: return false
+	store.check_in("bed", 690, BED + DAY)
+	store.check_in("wake", 1140, WAKE + DAY)
+	_drop(store)
+	store = _game()
+	var recovered: Dictionary = store.wake_now(WAKE + DAY + 3 * 3600000)
+	return _expect([recovered.wakeTime, store.history.size(), store.events[0].at], [1140, 2, "2026-07-16T07:00:00.123Z"], "persisted wake keeps its original minute and timestamp")
 
 func _widget_replay() -> bool:
 	var store := _game()
@@ -292,7 +329,12 @@ func _widget_replay() -> bool:
 	store = _game()
 	if not _expect(store.apply_pending_action(wake, WAKE + 3 * DAY).status, "duplicate", "replayed wake"): return false
 	if not _expect(store.apply_pending_action(_tap("bad", "sleep", -1, WAKE), WAKE).status, "invalid", "malformed tap"): return false
-	return _expect(store.state, after, "deduplication survives closed game") and _expect(store.xp, 100, "one reward")
+	if not _expect(store.state, after, "deduplication survives closed game") or not _expect(store.xp, 100, "one reward"): return false
+	var journal: Dictionary = store.state.meta.appliedWidgetIds
+	if not journal.is_read_only(): return false
+	store.reset(WAKE + DAY)
+	store.check_in("bed", 690, BED + DAY)
+	return _expect([store.apply_pending_action(wake, WAKE + DAY).status, store.asleep], ["duplicate", true], "reset never rearms acknowledged native taps")
 
 func _widget_retry() -> bool:
 	var store := _game()
