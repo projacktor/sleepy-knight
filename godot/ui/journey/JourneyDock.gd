@@ -29,7 +29,7 @@ func _ready() -> void:
 	_wake.name = "Wake"
 	_wake.normal_texture = load("res://assets/journey/plate.png")
 	_wake.pressed_texture = load("res://assets/journey/plate_pressed.png")
-	_wake.overlay_text = tr("home_wakeup").to_upper()
+	_wake.overlay_text = tr("Wake up").to_upper()
 	_wake.pressed.connect(func() -> void: wake_pressed.emit())
 	_wake.state_changed.connect(_on_wake_state)
 	add_child(_wake)

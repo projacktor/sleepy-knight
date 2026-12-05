@@ -85,7 +85,7 @@ func _layout() -> void:
 	_level_label.position = badge.position
 	_level_label.size = badge.size
 	_level_label.add_theme_font_size_override("font_size", maxi(8, roundi(panel_width * 0.042)))
-	_level_label.text = tr("home_level") + " " + str(level)
+	_level_label.text = tr("LV") + " " + str(level)
 
 	var progress: float = float(xp % 700) / 700.0
 	var state: int = clampi(ceili(progress * 7.0), 0, 7)
