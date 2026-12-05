@@ -39,6 +39,10 @@ window/stretch/mode="canvas_items"
 window/size/viewport_height=640
 window/size/viewport_width=360
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/EightBitSleep/plugin.cfg")
+
 [input_devices]
 
 pointing/emulate_touch_from_mouse=true

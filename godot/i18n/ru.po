@@ -530,6 +530,22 @@ msgstr "Золото = идеально · Серое = хорошо/плохо 
 msgid "No nights recorded yet. Sleep well tonight!"
 msgstr "Ночей пока нет. Спите крепко сегодня!"
 
+#. key=mosaic_share screen=Mosaic share plate source=godot/scenes/mosaic/Mosaic.gd
+msgid "Share"
+msgstr "Поделиться"
+
+#. key=mosaic_share_title screen=Mosaic share dialog source=godot/scenes/mosaic/Mosaic.gd
+msgid "My The Sleepy Knight year mosaic"
+msgstr "Мозаика года «Сонный рыцарь»"
+
+#. key=mosaic_share_saved screen=Mosaic share status source=godot/scenes/mosaic/Mosaic.gd
+msgid "Mosaic saved for sharing"
+msgstr "Мозаика сохранена для отправки"
+
+#. key=nav_hero screen=Heroes bottom nav source=godot/scenes/heroes/Heroes.gd
+msgid "HERO"
+msgstr "ГЕРОЙ"
+
 #. key=chest_title screen=Chest source=src/ui/strings.ts:165
 msgid "Loot chest"
 msgstr "Сундук с добычей"

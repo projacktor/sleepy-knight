@@ -10,5 +10,15 @@
     <string name="ebs_channel_morning">Утренние сводки</string>
     <string name="ebs_channel_alarm">Будильники</string>
     <string name="ebs_alarm_label">Будильник</string>
+    <string name="ebs_alarm_body">Нажмите «Выключить», чтобы остановить будильник.</string>
     <string name="ebs_dismiss">Выключить</string>
+    <string name="ebs_widget_level">Ур. %1$d</string>
+    <string name="ebs_widget_streak">Серия: %1$d</string>
+    <string name="ebs_widget_status_sleeping">Спит</string>
+    <string name="ebs_widget_status_awake">Не спит</string>
+    <string name="ebs_widget_no_hero">Начните приключение</string>
+    <string name="ebs_notification_bedtime_title">Скоро отбой</string>
+    <string name="ebs_notification_bedtime_body">Ваш герой ждёт хорошей ночи.</string>
+    <string name="ebs_notification_morning_title">Доброе утро</string>
+    <string name="ebs_notification_morning_body">Пора вставать и проверить героя.</string>
 </resources>

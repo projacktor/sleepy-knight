@@ -530,6 +530,22 @@ msgstr "Gold = perfect · Gray = good/bad · Black = terrible"
 msgid "No nights recorded yet. Sleep well tonight!"
 msgstr "No nights recorded yet. Sleep well tonight!"
 
+#. key=mosaic_share screen=Mosaic share plate source=godot/scenes/mosaic/Mosaic.gd
+msgid "Share"
+msgstr "Share"
+
+#. key=mosaic_share_title screen=Mosaic share dialog source=godot/scenes/mosaic/Mosaic.gd
+msgid "My The Sleepy Knight year mosaic"
+msgstr "My The Sleepy Knight year mosaic"
+
+#. key=mosaic_share_saved screen=Mosaic share status source=godot/scenes/mosaic/Mosaic.gd
+msgid "Mosaic saved for sharing"
+msgstr "Mosaic saved for sharing"
+
+#. key=nav_hero screen=Heroes bottom nav source=godot/scenes/heroes/Heroes.gd
+msgid "HERO"
+msgstr "HERO"
+
 #. key=chest_title screen=Chest source=src/ui/strings.ts:165
 msgid "Loot chest"
 msgstr "Loot chest"
