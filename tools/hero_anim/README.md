@@ -2,6 +2,8 @@
 
 This directory contains the reusable pure-Python cutout rig for the chibi hero strips. It uses only Pillow and NumPy; no image-generation service or API key is required.
 
+Revision 4 renders every frame on a strict logical pixel grid and upscales with NEAREST, so the output is true pixel art: every `block_size x block_size` block of the 256x256 frame is 100% uniform, alpha is binary, and each frame quantizes to a compact palette (32 colors for the knight).
+
 ## Generate the knight
 
 From the repository root:
@@ -10,7 +12,7 @@ From the repository root:
 python3 tools/hero_anim/generate.py --update-manifest
 ```
 
-The default run reads frame 0 of `/home/projacktor/Projects/hack/advx26/sprite/hero_knight_walk.png`, writes `assets/pixellab/sprites/hero_knight.png` and `hero_knight_walk.png` atomically, regenerates the two knight manifest entries, and writes approval previews plus `metrics.json` and `METRICS.md` to `/home/projacktor/Projects/hack/advx26/sprite/knight_v3_preview/`.
+The default run reads frame 0 of `/home/projacktor/Projects/hack/advx26/sprite/hero_knight_walk.png`, writes `assets/pixellab/sprites/hero_knight.png` and `hero_knight_walk.png` atomically, regenerates the two knight manifest entries, and writes approval previews plus `metrics.json` and `METRICS.md` to `/home/projacktor/Projects/hack/advx26/sprite/knight_v4_preview/`. `grid_comparison.png` renders frame 0 at both block sizes on a Journey-scale mock (HERO_SCALE 0.52 on a 360x640 viewport upscaled 3x, on `godot_assets/journey/tiles/tile_01.png`) so the block-size choice stays auditable.
 
 For iteration without touching repository assets:
 
@@ -20,36 +22,34 @@ python3 tools/hero_anim/generate.py \
   --preview-dir "$HOME/.cache/opencode-scratch/sprites-knight/iter"
 ```
 
-`--source` overrides the canonical sheet. `--hero` selects a profile from `heroes.json`. `--update-manifest` is intentionally knight-specific until the other profiles are approved.
+`--source` overrides the canonical sheet. `--hero` selects a profile from `heroes.json`. `--block-size` overrides the configured logical grid (2 = 128x128, 4 = 64x64). `--update-manifest` is intentionally knight-specific until the other profiles are approved.
 
 ## Method
 
-1. The canonical frame is partitioned into source-art cutouts: plume, body/head, shield arm, sword arm and blade, and front-leg upper/lower/boot pieces. Small occluded leg areas are repaired from nearby source pixels; configured specks are removed before cutting.
-2. The rear leg reuses the unobstructed front-leg art with darker shading. This avoids inventing hidden pixels from the canonical pose and keeps both legs volumetrically consistent.
-3. Each leg uses two-bone inverse kinematics from hip to ankle. The boot is a separate rigid cutout, so planted boots remain flat on the 243 baseline while the swinging boot follows a raised arc.
-4. The torso and head share one transform. The shield follows the torso, the sword arm has a small counter-phase shoulder rotation, and the plume has a delayed rotation around its root. Dark support shapes behind the cutouts prevent holes when joints move.
-5. Every transform uses nearest-neighbor sampling and alpha is thresholded by construction, preserving hard pixel edges and binary alpha. No semi-transparent halo is introduced.
-6. After compositing, retain the largest four-connected opaque component; abort if a detached part exceeds 80 pixels. Validation independently rejects multiple components, non-binary alpha, and any frame whose lowest opaque row differs from 243. Metrics include both feet, lift, body top, bounding box, pelvis x, and loop-inclusive difference energy.
+1. The canonical frame is partitioned into source-art cutouts: plume, body/head, shield arm, sword arm and blade, plus dark support shapes behind the torso. Small configured specks are removed before cutting. The `sword_widen` window (x=102..142, y=178..212) plus a connectivity pass captures every silver/white blade texel around the blade tip and edge into the sword cutout, and the widened exclusion keeps those texels out of every other part — zero blade pixels can leak into leg art (the blade predicate is also asserted against the leg palette).
+2. Every cutout is downsampled onto the logical grid: one median color and one all-or-nothing alpha decision per block. All colors then snap to one compact median-cut palette (plus forced outline/armor/gold entries), giving razor-sharp blocks with no anti-aliased gradients.
+3. Legs are procedural rounded capsules (thigh, greave with gold band, boot) posed per frame by two-bone IK on the logical grid — zero source cutout corners, so nothing can ever poke out between the legs at any hip/knee angle. Each posed leg gets a clean 1-logical-pixel dark outline `(7, 18, 34)` re-applied around its silhouette before the torso composites over the hip joint.
+4. Rigid parts never rotate: `body`, `shield` and `sword` only translate by whole logical pixels (integer `dx`/`dy` multiples of `block_size`), the plume trails with an integer logical-pixel column wave, and the upper body bobs 1 logical pixel per step. No affine resampling is applied anywhere, so interior helmet visor, shield cross and blade pixels stay pixel-identical across frames — validated per frame against interior anchor boxes.
+5. After compositing, retain the largest four-connected opaque component; abort if a detached part exceeds 80 pixels. Validation independently rejects multiple components, non-binary alpha, any frame whose lowest opaque row differs from 243 (HERO_SOLE = 244/256 stays exact), block non-uniformity (`block_exactness == 1.0`), palette overflow (<= 36 colors per frame), non-integer part offsets, and any rigid-part pixel change inside the anchor boxes. Metrics include both feet, lift, body top, bounding box, pelvis x, block exactness, color counts, and loop-inclusive difference energy.
 
 ## Motion and cadence
 
-The walk samples the eight original contact/down/passing/up poses and their half-steps. Foot targets follow the continuous stance and swing curves; body, plume and sword values interpolate cyclically. Contacts are frames 1 and 9, down 3 and 11, passing 5 and 13, up 7 and 15.
+The walk is 8 crisp frames at **6.15 fps**: 32 px stance travel per step, 8 px per stance frame (an exact multiple of both block sizes, so the planted boot advances whole logical pixels every frame), 64 px per 2-frame-step cycle at 49.2 frame-px/s of scroll — `walk_fps = round(8 * 49.2 / 64, 2) = 6.15`. `sprites.hero_knight_walk.fps` in `assets/manifest.data.json` records the rate. RN still uses its own 8 fps constant. GIF delays are rounded on a cumulative centisecond clock. The generator removes four-disconnected fragments and independently validates and reports eight-connectivity per frame.
 
-At **9.84 fps**, each 5 px stance interval matches 49.2 frame-px/s of scroll: 40 px per stance and 80 px per 16-frame cycle (1.62601626 s). `sprites.hero_knight_walk.fps` in `assets/manifest.data.json` records the rate. RN still uses its own 8 fps constant. GIF delays are rounded on a cumulative centisecond clock. The generator removes four-disconnected fragments and independently validates and reports eight-connectivity per frame.
-
-The idle strip has four frames at 8 fps. Its body offsets are `[0, -1, -3, -1]` px, with delayed plume motion and both feet fixed on the baseline. This is a side-view breathing idle consistent with the walk. A front-facing idle is not derivable from the available canonical side-view art and would require new artwork.
+The idle strip has four frames at 8 fps: a 1-logical-pixel breathing bob on the torso/head/arms while both boots stay planted on the baseline, with the sword/shield counter-shift and plume column wave from `heroes.json`. A front-facing idle is not derivable from the available canonical side-view art and would require new artwork.
 
 ## Per-hero profile
 
-Add one entry to `heroes.json` after the knight is approved. Coordinates are in canonical 256×256 frame space:
+Add one entry to `heroes.json` after the knight is approved. Coordinates are in canonical 256×256 frame space; motion amplitudes are in **logical pixels** (multiplied by `block_size` at render time):
 
 - `canonical_source`, `source_frame`, `output_prefix`: source sheet, frame index, and output names.
-- `frame_size`, `baseline`, `facing`: canvas and ground contract.
-- `parts`: polygons for plume, shield, sword, leg clearing, front-leg pieces, and body support shapes.
-- `repairs`: small polygons whose occluded pixels are filled from the nearest valid pixels in the same leg part.
+- `frame_size`, `baseline`, `facing`, `block_size`: canvas, ground contract, and logical grid.
+- `parts`: polygons for plume, shield, sword (plus the `sword_widen` tip/edge window), leg clearing, and body support shapes.
 - `cleanups`: isolated source-art specks to replace before cutting.
 - `plume_color`: for the knight, selects the red plume plus its outline while leaving the blue helmet and gold crest in the body.
 - `joints`: front/back hips, knee, ankle, sole reference, pelvis, plume root, and sword shoulder.
-- `motion`: playback rates, ground speed, foot center/lift, body bob, lean, plume lag, sword counter-swing, and idle poses.
+- `leg`: capsule radii, boot box, gold band position and the armor-palette fills (silver/white blade-like colors are rejected).
+- `anchors`: interior boxes (helmet visor, shield cross, sword blade) used to prove rigid-part translation per frame.
+- `motion`: playback rates, ground speed, foot center/lift, integer body bob, sword/shield counter-shifts, plume wave, and idle poses.
 
-Keep the canonical character recognizable: adjust cutout polygons and motion amplitudes rather than repainting the design. Inspect `contact_sheet.png`, `idle.gif`, and `walk.gif` on every iteration, then review `METRICS.md` for foot travel, baseline, body top, bounding-box stability, and seam energy.
+Keep the canonical character recognizable: adjust cutout polygons and motion amplitudes rather than repainting the design. Inspect `contact_sheet.png`, `frames_1x.png`, `legs_3x.png`, `grid_comparison.png`, `idle.gif` and `walk.gif` on every iteration, then review `METRICS.md` for foot travel, baseline, body top, bounding-box stability, palette size and seam energy.

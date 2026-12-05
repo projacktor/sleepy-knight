@@ -106,9 +106,9 @@ export const SPRITES = {
   },
   hero_knight_walk: {
     source: require('./pixellab/sprites/hero_knight_walk.png'),
-    width: 4096,
+    width: 2048,
     height: 256,
-    frames: 16,
+    frames: 8,
     frameWidth: 256,
     frameHeight: 256,
   },

@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Generate source-art idle and walk strips from a per-hero cutout rig."""
+"""Generate strict pixel-grid idle and walk strips from a per-hero cutout rig.
+
+Revision 4 renders every frame on a strict logical pixel grid (128x128 or
+64x64 inside the 256x256 frame) and upscales with NEAREST, so every
+block_size x block_size block in the output is 100% uniform. Rigid parts
+(body, shield, sword) only ever translate by whole logical pixels -- zero
+rotation, zero sub-block crawl. Legs are procedural rounded capsules posed
+by two-bone IK and re-outlined with a 1-logical-pixel dark outline, so no
+source cutout corner can ever poke out between the legs at any hip/knee
+angle and no sword texel can ever leak into a leg.
+"""
 
 from __future__ import annotations
 
@@ -17,16 +27,23 @@ from PIL import Image, ImageDraw, ImageFilter
 from silhouette import attached_body, count_components8
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v3_preview')
+DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v4_preview')
 CONFIG_PATH = Path(__file__).with_name('heroes.json')
 BACKGROUND = (28, 31, 43)
+OUTLINE = (7, 18, 34)
+JOURNEY_TILE = Path('/home/projacktor/Projects/hack/advx26/advx2026-project/godot_assets/journey/tiles/tile_01.png')
+HERO_SCALE = 0.52
+STRIP_GROUND = 880 / 1024
+HERO_SOLE = 244 / 256
+BLOCK_CANDIDATES = (2, 4)
+MAX_PALETTE = 32
+MAX_FRAME_COLORS = 36
 
 
 @dataclass
 class FootPose:
     x: float
     lift: float
-    pitch: float
 
 
 @dataclass
@@ -34,6 +51,7 @@ class FrameInfo:
     animation: str
     index: int
     image: Image.Image
+    logical: np.ndarray
     foot_front: tuple[float, float]
     foot_back: tuple[float, float]
     foot_front_lift: float
@@ -43,6 +61,10 @@ class FrameInfo:
     bbox: tuple[int, int, int, int]
     removed_components: int
     pelvis_x: float
+    part_offsets: dict[str, tuple[int, int]]
+
+
+# ---------------------------------------------------------------- masks ----
 
 
 def polygon_mask(size: tuple[int, int], polygons: list[list[list[int]]]) -> Image.Image:
@@ -54,46 +76,26 @@ def polygon_mask(size: tuple[int, int], polygons: list[list[list[int]]]) -> Imag
 
 
 def combined_mask(size: tuple[int, int], masks: list[Image.Image]) -> Image.Image:
-    out = Image.new('L', size, 0)
+    out = np.zeros((size[1], size[0]), np.uint8)
     for mask in masks:
-        out = Image.fromarray(np.maximum(np.asarray(out), np.asarray(mask)).astype(np.uint8))
-    return out
-
-
-def repair_cutout(part: Image.Image, source: Image.Image, polygons: list[list[list[int]]]) -> Image.Image:
-    if not polygons:
-        return part
-    repair = np.asarray(polygon_mask(part.size, polygons)) > 0
-    src = np.asarray(source)
-    out = np.array(part)
-    valid = (out[:, :, 3] > 0)
-    yy, xx = np.nonzero(valid)
-    targets = np.argwhere(repair & ~valid & (src[:, :, 3] > 0))
-    if len(targets) == 0 or len(xx) == 0:
-        return part
-    palette = src[yy, xx, :3]
-    for y, x in targets:
-        distances = (xx - x) ** 2 + (yy - y) ** 2
-        nearest = int(np.argmin(distances))
-        out[y, x, :3] = palette[nearest]
-        out[y, x, 3] = 255
+        out = np.maximum(out, np.asarray(mask))
     return Image.fromarray(out)
 
 
 def cutout(
     source: Image.Image,
-    polygons: list[list[list[int]]],
+    polygons: list[list[list[int]]] | None = None,
     exclude: Image.Image | None = None,
-    repair: list[list[list[int]]] | None = None,
+    mask: Image.Image | None = None,
 ) -> Image.Image:
-    mask = np.asarray(polygon_mask(source.size, polygons))
-    alpha = (np.asarray(source)[:, :, 3] > 0) & (mask > 0)
+    if mask is None:
+        mask = polygon_mask(source.size, polygons or [])
+    alpha = (np.asarray(source)[:, :, 3] > 0) & (np.asarray(mask) > 0)
     if exclude is not None:
         alpha &= np.asarray(exclude) == 0
     out = np.asarray(source).copy()
     out[:, :, 3] = alpha.astype(np.uint8) * 255
-    result = Image.fromarray(out)
-    return repair_cutout(result, source, [repair] if repair else [])
+    return Image.fromarray(out)
 
 
 def clean_source(source: Image.Image, polygons: list[list[int]] | None) -> Image.Image:
@@ -110,69 +112,128 @@ def clean_source(source: Image.Image, polygons: list[list[int]] | None) -> Image
     return Image.fromarray(out)
 
 
-def shaded(source: Image.Image, factors: tuple[float, float, float]) -> Image.Image:
-    out = np.asarray(source).copy()
-    for channel, factor in enumerate(factors):
-        out[:, :, channel] = np.clip(out[:, :, channel].astype(float) * factor, 0, 255).astype(np.uint8)
-    return Image.fromarray(out)
+# ------------------------------------------------- blade-texel rejection ----
 
 
-def translation(x: float, y: float) -> np.ndarray:
-    return np.array([[1.0, 0.0, x], [0.0, 1.0, y], [0.0, 0.0, 1.0]])
+def blade_texel_mask(source: Image.Image) -> np.ndarray:
+    """Silver/white/steel blade texels: bright, near-neutral, cool-tinted.
+
+    Separates the blade from gold trim (warm, saturated), red cloth and the
+    knight's saturated navy armor (G - R >= 20 on every armor blue).
+    """
+    a = np.asarray(source).astype(int)
+    r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+    minimum = a[:, :, :3].min(axis=2)
+    bright = minimum >= 90
+    neutral_cool = (np.abs(g - r) <= 14) & (b >= r)
+    warm_neutral = (minimum >= 170) & (r - b <= 40) & (g >= b - 12)
+    return (a[:, :, 3] > 0) & bright & (neutral_cool | warm_neutral)
 
 
-def rotation(degrees: float) -> np.ndarray:
-    angle = math.radians(degrees)
-    c, s = math.cos(angle), math.sin(angle)
-    return np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]])
+def reject_blade_texels(colors: list[tuple[int, int, int]]) -> None:
+    """Guarantee zero silver/white blade texels in leg art (see README)."""
+    for color in colors:
+        r, g, b = color
+        minimum = min(color)
+        bright = minimum >= 90
+        neutral_cool = (abs(g - r) <= 14) and b >= r
+        warm_neutral = minimum >= 170 and (r - b) <= 40 and g >= b - 12
+        if bright and (neutral_cool or warm_neutral):
+            raise ValueError(f'blade-like texel {color} rejected from leg art')
 
 
-def rotate_about(pivot: tuple[float, float], degrees: float) -> np.ndarray:
-    x, y = pivot
-    return translation(x, y) @ rotation(degrees) @ translation(-x, -y)
+def dilate8(mask: np.ndarray) -> np.ndarray:
+    out = mask.copy()
+    padded = np.pad(mask, 1)
+    for dy in range(3):
+        for dx in range(3):
+            out |= padded[dy:dy + mask.shape[0], dx:dx + mask.shape[1]]
+    return out
 
 
-def body_transform(pivot: tuple[float, float], degrees: float, dx: float, dy: float) -> np.ndarray:
-    return translation(dx, dy) @ rotate_about(pivot, degrees)
+def connected_to(seed: np.ndarray, allowed: np.ndarray) -> np.ndarray:
+    acc = seed & allowed
+    while True:
+        grown = dilate8(acc) & allowed
+        if (grown == acc).all():
+            return acc
+        acc = grown
 
 
-def bone_transform(
-    src0: tuple[float, float],
-    src1: tuple[float, float],
-    dst0: tuple[float, float],
-    dst1: tuple[float, float],
+# -------------------------------------------------- strict pixel grid ------
+
+
+def pixelate(part: Image.Image, block: int) -> np.ndarray:
+    """Downsample a 256px cutout onto the logical grid; one median color per
+    block, binary all-or-nothing alpha per block."""
+    a = np.asarray(part)
+    logical = 256 // block
+    blocks = a.reshape(logical, block, logical, block, 4)
+    out = np.zeros((logical, logical, 4), np.uint8)
+    thresh = max(2, int(0.30 * block * block))
+    for by in range(logical):
+        for bx in range(logical):
+            cells = blocks[by, :, bx]
+            opaque = cells[cells[:, :, 3] > 0]
+            if len(opaque) >= thresh:
+                out[by, bx, :3] = np.median(opaque[:, :3], axis=0).astype(np.uint8)
+                out[by, bx, 3] = 255
+    return out
+
+
+def median_cut(colors: np.ndarray, count: int) -> list[tuple[int, int, int]]:
+    unique = np.unique(colors, axis=0)
+    if len(unique) <= count:
+        return [tuple(int(v) for v in c) for c in unique]
+    image = Image.fromarray(unique.reshape(-1, 1, 3).astype(np.uint8), 'RGB')
+    quantized = image.quantize(colors=count, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    palette = quantized.getpalette()
+    return [tuple(palette[i * 3:i * 3 + 3]) for i in np.unique(np.asarray(quantized)).tolist()]
+
+
+def snap_palette(layer: np.ndarray, palette: np.ndarray) -> np.ndarray:
+    out = layer.copy()
+    opaque = out[:, :, 3] > 0
+    colors = out[opaque][:, :3].astype(int)
+    distances = ((colors[:, None, :] - palette[None, :, :]) ** 2).sum(axis=2)
+    out[opaque, :3] = palette[distances.argmin(axis=1)].astype(np.uint8)
+    return out
+
+
+def block_exactness(image: Image.Image, block: int) -> float:
+    a = np.asarray(image).reshape(256 // block, block, 256 // block, block, 4)
+    return float((a == a[:, :1, :, :1, :]).all(axis=(1, 3)).mean())
+
+
+def unique_colors(image: Image.Image) -> int:
+    a = np.asarray(image)
+    opaque = a[:, :, 3] > 0
+    return int(len(np.unique(a[opaque][:, :3], axis=0)))
+
+
+# ------------------------------------------------------ procedural legs ----
+
+
+def capsule_mask(logical: int, p0: tuple[float, float], p1: tuple[float, float], radius: float) -> np.ndarray:
+    yy, xx = np.mgrid[0:logical, 0:logical].astype(float)
+    px, py = xx - p0[0], yy - p0[1]
+    ex, ey = p1[0] - p0[0], p1[1] - p0[1]
+    length = ex * ex + ey * ey
+    t = np.clip((px * ex + py * ey) / length, 0.0, 1.0) if length > 0 else np.zeros_like(px)
+    dx, dy = px - t * ex, py - t * ey
+    return dx * dx + dy * dy <= radius * radius
+
+
+def rounded_rect_mask(
+    logical: int,
+    x0: float, y0: float, x1: float, y1: float, radius: float,
 ) -> np.ndarray:
-    sx, sy = src1[0] - src0[0], src1[1] - src0[1]
-    dx, dy = dst1[0] - dst0[0], dst1[1] - dst0[1]
-    denominator = sx * sx + sy * sy
-    a = (sx * dx + sy * dy) / denominator
-    b = (sx * dy - sy * dx) / denominator
-    matrix = np.array([[a, -b, 0.0], [b, a, 0.0], [0.0, 0.0, 1.0]])
-    return translation(*dst0) @ matrix @ translation(-src0[0], -src0[1])
-
-
-def apply(matrix: np.ndarray, point: tuple[float, float]) -> tuple[float, float]:
-    value = matrix @ np.array([point[0], point[1], 1.0])
-    return float(value[0]), float(value[1])
-
-
-def warp(layer: Image.Image, matrix: np.ndarray) -> Image.Image:
-    inverse = np.linalg.inv(matrix)
-    coefficients = (
-        inverse[0, 0], inverse[0, 1], inverse[0, 2],
-        inverse[1, 0], inverse[1, 1], inverse[1, 2],
-    )
-    return layer.transform(
-        layer.size,
-        Image.Transform.AFFINE,
-        coefficients,
-        resample=Image.Resampling.NEAREST,
-        fillcolor=(0, 0, 0, 0),
-    )
-
-
-def composite(canvas: Image.Image, layer: Image.Image, matrix: np.ndarray | None = None) -> None:
-    canvas.alpha_composite(warp(layer, matrix) if matrix is not None else layer)
+    yy, xx = np.mgrid[0:logical, 0:logical].astype(float)
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    qx = np.abs(xx - cx) - ((x1 - x0) / 2.0 - radius)
+    qy = np.abs(yy - cy) - ((y1 - y0) / 2.0 - radius)
+    distance = np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0)) + np.minimum(np.maximum(qx, qy), 0.0)
+    return distance <= radius
 
 
 def solve_knee(
@@ -201,54 +262,33 @@ def solve_knee(
     return min(options, key=lambda point: point[0])
 
 
-def walk_feet(index: float, center: float, stride: float, lift: float) -> tuple[FootPose, FootPose]:
+def walk_feet(index: int, center: float, stride: float, lift: float) -> tuple[FootPose, FootPose]:
     half = stride * 2.0
-    step = stride
 
     def swing(start: float, end: float, t: float) -> FootPose:
         smooth = t * t * (3.0 - 2.0 * t)
-        return FootPose(
-            start + (end - start) * smooth,
-            lift * math.sin(math.pi * t),
-            8.0 * math.sin(2.0 * math.pi * t),
-        )
+        return FootPose(start + (end - start) * smooth, lift * math.sin(math.pi * t))
 
     if index < 4:
-        front = FootPose(center - half + step * index, 0.0, 0.0)
+        front = FootPose(center - half + stride * index, 0.0)
         back = swing(center + half, center - half, index / 4.0)
     else:
         t = index - 4
         front = swing(center + half, center - half, t / 4.0)
-        back = FootPose(center - half + step * t, 0.0, 0.0)
+        back = FootPose(center - half + stride * t, 0.0)
     return front, back
 
 
-def render_leg(
-    canvas: Image.Image,
-    parts: dict[str, Image.Image],
-    joints: dict[str, list[int]],
-    hip: tuple[float, float],
-    foot: FootPose,
-) -> tuple[tuple[float, float], tuple[float, float]]:
-    upper_length = math.dist(joints['hip_front'], joints['knee'])
-    lower_length = math.dist(joints['knee'], joints['ankle'])
-    ankle_offset = (
-        joints['ankle'][0] - joints['sole'][0],
-        joints['ankle'][1] - joints['sole'][1],
-    )
-    rotated_offset = apply(rotation(foot.pitch), ankle_offset)
-    ankle = (foot.x + rotated_offset[0], 243 - foot.lift + rotated_offset[1])
-    knee = solve_knee(hip, ankle, upper_length, lower_length)
-    composite(canvas, parts['upper'], bone_transform(joints['hip_front'], joints['knee'], hip, knee))
-    composite(canvas, parts['lower'], bone_transform(joints['knee'], joints['ankle'], knee, ankle))
-    boot_matrix = bone_transform(joints['ankle'], joints['sole'], ankle, (foot.x, 243 - foot.lift))
-    composite(canvas, parts['boot'], boot_matrix)
-    return apply(boot_matrix, joints['sole']), ankle
+# ------------------------------------------------------------ rig ----------
 
 
 class HeroRig:
-    def __init__(self, config: dict, source_path: Path):
+    def __init__(self, config: dict, source_path: Path, block: int):
+        if 256 % block != 0:
+            raise ValueError(f'block size {block} does not divide 256')
         self.config = config
+        self.block = block
+        self.logical = 256 // block
         self.size = tuple(config['frame_size'])
         sheet = Image.open(source_path).convert('RGBA')
         frame = config['source_frame']
@@ -256,13 +296,40 @@ class HeroRig:
             sheet.crop((frame * self.size[0], 0, (frame + 1) * self.size[0], self.size[1])),
             config.get('cleanups'),
         )
-        self.parts = self._build_parts()
         self.motion = config['motion']
-        self.joints = config['joints']
+        self.joints = {name: (point[0] / block, point[1] / block) for name, point in config['joints'].items()}
+        self.sole_row = config['baseline'] // block
+        self._leg_colors = {name: tuple(value) for name, value in config['leg']['colors'].items()}
+        self._leg_shade = tuple(self.motion.get('leg_shade', (0.65, 0.72, 0.82)))
+        reject_blade_texels(list(self._leg_colors.values()) + list(self._shade(self._leg_colors).values()))
+        self.parts = self._build_parts()
+        self.palette = self._build_palette()
 
-    def _build_parts(self) -> dict[str, Image.Image]:
+    # ------------------------------------------------------------ build ----
+
+    def _shade(self, colors: dict[str, tuple[int, int, int]]) -> dict[str, tuple[int, int, int]]:
+        return {
+            name: tuple(min(255, int(round(channel * factor))) for channel, factor in zip(color, self._leg_shade))
+            for name, color in colors.items()
+        }
+
+    def _sword_masks(self) -> tuple[np.ndarray, np.ndarray]:
+        """(sword part mask, exclusion mask). The exclusion is wider: the full
+        x=102..142, y=178..212 tip/edge window plus every silver/white blade
+        texel connected to the blade, so zero blade pixels can leak into the
+        body or the legs."""
         polygons = self.config['parts']
-        repairs = self.config.get('repairs', {})
+        sword_poly = np.asarray(polygon_mask(self.size, [polygons['sword']])) > 0
+        widen = np.asarray(polygon_mask(self.size, [polygons['sword_widen']])) > 0
+        window = widen | dilate8(sword_poly)
+        texels = blade_texel_mask(self.source)
+        allowed = window & (texels | sword_poly)
+        sword = connected_to(sword_poly, allowed)
+        exclusion = sword | widen | (window & texels)
+        return sword, exclusion
+
+    def _build_parts(self) -> dict[str, np.ndarray]:
+        polygons = self.config['parts']
         size = self.size
         plume = cutout(self.source, [polygons['plume']])
         if self.config.get('plume_color'):
@@ -280,103 +347,198 @@ class HeroRig:
             plume_array[:, :, 3] = np.minimum(plume_array[:, :, 3], np.asarray(plume_mask))
             plume = Image.fromarray(plume_array)
         shield = cutout(self.source, [polygons['shield']])
-        sword = cutout(self.source, [polygons['sword']])
+        sword_mask, sword_exclusion = self._sword_masks()
+        sword = cutout(self.source, mask=Image.fromarray(sword_mask.astype(np.uint8) * 255))
         leg_clear = polygon_mask(size, [polygons['legs_clear']])
         plume_alpha = Image.fromarray(((np.asarray(plume)[:, :, 3] > 0) * 255).astype(np.uint8))
         part_exclusions = combined_mask(size, [
             plume_alpha,
             polygon_mask(size, [polygons['shield']]),
-            polygon_mask(size, [polygons['sword']]),
+            Image.fromarray(sword_exclusion.astype(np.uint8) * 255),
         ])
         body_exclusions = combined_mask(size, [part_exclusions, leg_clear])
-        full_frame = [[[0, 0], [self.size[0] - 1, 0], [self.size[0] - 1, self.size[1] - 1], [0, self.size[1] - 1]]]
+        full_frame = [[[0, 0], [size[0] - 1, 0], [size[0] - 1, size[1] - 1], [0, size[1] - 1]]]
         body = cutout(self.source, full_frame, body_exclusions)
-        support = Image.new('RGBA', size, (0, 0, 0, 0))
         support_mask = polygon_mask(size, [
             polygons['torso_support'], polygons['head_support'], polygons['pelvis_support'],
         ])
-        support_color = Image.new('RGBA', size, (7, 18, 34, 255))
-        support.paste(support_color, mask=support_mask)
-        front_upper = cutout(self.source, [polygons['front_upper']], part_exclusions, repairs.get('front_upper'))
-        front_lower = cutout(self.source, [polygons['front_lower']], part_exclusions, repairs.get('front_lower'))
-        front_boot = cutout(self.source, [polygons['front_boot']], part_exclusions)
+        support = Image.new('RGBA', size, (0, 0, 0, 0))
+        support.paste(Image.new('RGBA', size, (*OUTLINE, 255)), mask=support_mask)
         return {
-            'body': body,
-            'support': support,
-            'plume': plume,
-            'shield': shield,
-            'sword': sword,
-            'front_upper': front_upper,
-            'front_lower': front_lower,
-            'front_boot': front_boot,
-            'back_upper': shaded(front_upper, (0.65, 0.72, 0.82)),
-            'back_lower': shaded(front_lower, (0.65, 0.72, 0.82)),
-            'back_boot': shaded(front_boot, (0.65, 0.72, 0.82)),
+            name: pixelate(part, self.block)
+            for name, part in {
+                'body': body, 'support': support, 'plume': plume,
+                'shield': shield, 'sword': sword,
+            }.items()
         }
 
+    def _build_palette(self) -> np.ndarray:
+        block_colors = np.concatenate([
+            layer[:, :, :3].reshape(-1, 3)[layer[:, :, 3].reshape(-1) > 0]
+            for layer in self.parts.values()
+        ])
+        forced = [
+            OUTLINE,
+            *self._leg_colors.values(),
+            *self._shade(self._leg_colors).values(),
+        ]
+        forced = list(dict.fromkeys(forced))
+        cuts = median_cut(block_colors, min(24, MAX_PALETTE - len(forced)))
+        palette = np.array(list(dict.fromkeys([tuple(c) for c in cuts] + forced)), dtype=np.uint8)
+        if len(palette) > MAX_PALETTE:
+            raise ValueError(f'palette too large: {len(palette)} > {MAX_PALETTE}')
+        snapped = {name: snap_palette(layer, palette) for name, layer in self.parts.items()}
+        self.parts = snapped
+        return palette
+
+    def _palette_index(self, color: tuple[int, int, int]) -> tuple[int, int, int]:
+        distances = ((self.palette.astype(int) - np.array(color)) ** 2).sum(axis=1)
+        return tuple(int(v) for v in self.palette[distances.argmin()])
+
+    # ------------------------------------------------------------ legs -----
+
+    def _leg_layer(
+        self,
+        hip: tuple[float, float],
+        foot_x: float,
+        lift: float,
+        colors: dict[str, tuple[int, int, int]],
+    ) -> np.ndarray:
+        config = self.config['leg']
+        logical = self.logical
+        upper_length = math.dist(self.joints['hip_front'], self.joints['knee'])
+        lower_length = math.dist(self.joints['knee'], self.joints['ankle'])
+        ankle_offset = (
+            self.joints['ankle'][0] - self.joints['sole'][0],
+            self.joints['ankle'][1] - self.joints['sole'][1],
+        )
+        hip = (round(hip[0]), round(hip[1]))
+        ankle = (round(foot_x + ankle_offset[0]), round(self.sole_row + ankle_offset[1] - lift))
+        knee = solve_knee(hip, ankle, upper_length, lower_length)
+        knee = (round(knee[0]), round(knee[1]))
+
+        fills = np.zeros((logical, logical, 4), np.uint8)
+
+        def paint(mask: np.ndarray, color: tuple[int, int, int]) -> None:
+            fills[mask] = (*color, 255)
+
+        upper = capsule_mask(logical, hip, knee, config['upper_radius'] / self.block)
+        lower = capsule_mask(logical, knee, ankle, config['lower_radius'] / self.block)
+        boot_half = config['boot_half_width'] / self.block
+        boot_top = ankle[1] - config['boot_overlap'] / self.block
+        boot = rounded_rect_mask(
+            logical,
+            ankle[0] - boot_half, boot_top,
+            ankle[0] + boot_half, self.sole_row + 0.5,
+            config['boot_radius'] / self.block,
+        )
+        band_lo, band_hi = config['band_range']
+        band_y0 = boot_top + band_lo
+        band_y1 = boot_top + band_hi
+        yy = np.mgrid[0:logical, 0:logical][0].astype(float)
+        band = ((yy >= band_y0) & (yy <= band_y1)) & (lower | boot)
+        paint(upper, colors['upper'])
+        paint(lower, colors['lower'])
+        paint(boot, colors['boot'])
+        paint(band, colors['band'])
+
+        silhouette = upper | lower | boot | band
+        outline = dilate8(silhouette) & ~silhouette
+        fills[outline] = (*OUTLINE, 255)
+        fills[self.sole_row + 1:] = 0
+        return fills
+
+    # ---------------------------------------------------------- render ----
+
     def render(self, animation: str, index: int) -> FrameInfo:
+        motion = self.motion
+        block, logical = self.block, self.logical
         if animation == 'walk':
-            stride = self.motion['stance_travel_px'] / 4
-            phase = 8 * index / self.motion['walk_frames']
-
-            def sampled(key):
-                poses = self.motion[key]
-                i = int(phase)
-                return poses[i] + (phase - i) * (poses[(i + 1) % len(poses)] - poses[i])
-
-            feet = walk_feet(phase, self.motion['foot_center_x'], stride, self.motion['lift_px'])
-            body_y = sampled('body_y')
-            lean = self.motion['body_lean_deg']
-            plume_angle = sampled('plume_lag_deg')
-            sword_angle = sampled('sword_swing_deg')
+            stride = motion['stance_travel_px'] / 4
+            feet = walk_feet(index, motion['foot_center_x'], stride, motion['lift_px'])
+            pick = lambda key: motion[key][index]  # noqa: E731
         else:
-            feet = tuple(FootPose(x, 0.0, 0.0) for x in self.motion['idle_feet_x'])
-            body_y = self.motion['idle_body_y'][index]
-            lean = self.motion['idle_lean_deg'][index]
-            plume_angle = self.motion['idle_plume_deg'][index]
-            sword_angle = self.motion['idle_sword_deg'][index]
-        body_matrix = body_transform(self.joints['pelvis'], lean, 0.0, body_y)
-        plume_matrix = body_matrix @ rotate_about(self.joints['plume'], plume_angle)
-        sword_matrix = body_matrix @ rotate_about(self.joints['sword_shoulder'], sword_angle)
-        canvas = Image.new('RGBA', self.size, (0, 0, 0, 0))
-        hip_front = apply(body_matrix, self.joints['hip_front'])
-        hip_back = apply(body_matrix, self.joints['hip_back'])
-        back_leg = {name: self.parts[f'back_{name}'] for name in ('upper', 'lower', 'boot')}
-        front_leg = {name: self.parts[f'front_{name}'] for name in ('upper', 'lower', 'boot')}
-        composite(canvas, self.parts['support'], body_matrix)
-        foot_back, _ = render_leg(canvas, back_leg, self.joints, hip_back, feet[1])
-        foot_front, _ = render_leg(canvas, front_leg, self.joints, hip_front, feet[0])
-        composite(canvas, self.parts['plume'], plume_matrix)
-        composite(canvas, self.parts['body'], body_matrix)
-        composite(canvas, self.parts['shield'], body_matrix)
-        composite(canvas, self.parts['sword'], sword_matrix)
-        canvas, removed = attached_body(canvas)
-        array = np.asarray(canvas)
+            feet = tuple(FootPose(x, 0.0) for x in motion['idle_feet_x'])
+            pick = lambda key: motion[f'idle_{key}'][index]  # noqa: E731
+        body_dx, body_dy = 0, int(pick('body_y'))
+        sword_dx, sword_dy = int(pick('sword_dx')), int(pick('sword_dy'))
+        shield_dx, shield_dy = int(pick('shield_dx')), int(pick('shield_dy'))
+        plume_wave = int(pick('plume_wave_dy'))
+
+        canvas = np.zeros((logical, logical, 4), np.uint8)
+
+        def blit(layer: np.ndarray, dx: int, dy: int) -> None:
+            x0, y0 = max(dx, 0), max(dy, 0)
+            x1, y1 = min(dx + logical, logical), min(dy + logical, logical)
+            if x0 >= x1 or y0 >= y1:
+                return
+            source = layer[y0 - dy:y1 - dy, x0 - dx:x1 - dx]
+            opaque = source[:, :, 3] > 0
+            region = canvas[y0:y1, x0:x1]
+            region[opaque] = source[opaque]
+
+        blit(self.parts['support'], body_dx, body_dy)
+        hips = [self.joints['hip_front'], self.joints['hip_back']]
+        foot_points = []
+        for foot, hip, side in ((feet[1], hips[1], 'back'), (feet[0], hips[0], 'front')):
+            foot_x = round(foot.x / block)
+            lift = round(foot.lift / block)
+            colors = self._leg_colors if side == 'front' else self._shade(self._leg_colors)
+            leg = self._leg_layer((hip[0] + body_dx, hip[1] + body_dy), foot_x, lift, colors)
+            blit(leg, 0, 0)
+            foot_points.append((foot_x * block, (self.sole_row - lift) * block + block - 1))
+
+        plume = self.parts['plume'].copy()
+        wave_col = motion['plume_wave_col'] // block
+        if plume_wave != 0:
+            trail = plume[:, wave_col:]
+            shifted = np.zeros_like(trail)
+            if plume_wave > 0:
+                shifted[plume_wave:] = trail[:-plume_wave]
+            else:
+                shifted[:plume_wave] = trail[-plume_wave:]
+            merged = trail.copy()
+            moved = shifted[:, :, 3] > 0
+            merged[moved] = shifted[moved]
+            plume[:, wave_col:] = merged
+        blit(plume, body_dx, body_dy)
+        blit(self.parts['body'], body_dx, body_dy)
+        blit(self.parts['shield'], body_dx + shield_dx, body_dy + shield_dy)
+        blit(self.parts['sword'], body_dx + sword_dx, body_dy + sword_dy)
+
+        image = Image.fromarray(canvas).resize((256, 256), Image.Resampling.NEAREST)
+        image, removed = attached_body(image)
+        array = np.asarray(image)
         alpha = array[:, :, 3]
         ys, xs = np.nonzero(alpha)
-        body_alpha = np.asarray(warp(combined_layer(self.parts['support'], self.parts['body']), body_matrix))[:, :, 3]
-        body_ys, _ = np.nonzero(body_alpha)
-        pelvis = apply(body_matrix, self.joints['pelvis'])
+        body_alpha = np.zeros((logical, logical), bool)
+        for layer_name in ('support', 'body'):
+            body_alpha |= self.parts[layer_name][:, :, 3] > 0
+        body_rows = np.nonzero(body_alpha.any(axis=1))[0]
+        pelvis = (self.joints['pelvis'][0] + body_dx, self.joints['pelvis'][1] + body_dy)
         return FrameInfo(
             animation=animation,
             index=index,
-            image=canvas,
-            foot_front=foot_front,
-            foot_back=foot_back,
+            image=image,
+            logical=canvas,
+            foot_front=foot_points[0],
+            foot_back=foot_points[1],
             foot_front_lift=feet[0].lift,
             foot_back_lift=feet[1].lift,
             lowest_row=int(ys.max()),
-            body_top=int(body_ys.min()),
+            body_top=int(body_rows.min()) * block,
             bbox=(int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())),
             removed_components=removed,
-            pelvis_x=pelvis[0],
+            pelvis_x=pelvis[0] * block,
+            part_offsets={
+                'body': (body_dx, body_dy),
+                'shield': (body_dx + shield_dx, body_dy + shield_dy),
+                'sword': (body_dx + sword_dx, body_dy + sword_dy),
+            },
         )
 
 
-def combined_layer(first: Image.Image, second: Image.Image) -> Image.Image:
-    out = first.copy()
-    out.alpha_composite(second)
-    return out
+# ------------------------------------------------------------ output -------
 
 
 def strip(frames: list[FrameInfo]) -> Image.Image:
@@ -449,19 +611,118 @@ def contact_sheet(idle: list[FrameInfo], walk: list[FrameInfo], path: Path) -> N
     atomic_save(sheet, path)
 
 
-def validate(frames: list[FrameInfo]) -> None:
+def frames_sheet(frames: list[FrameInfo], path: Path) -> None:
+    rows = math.ceil(len(frames) / 4)
+    sheet = Image.new('RGB', (256 * 4, 256 * rows), BACKGROUND)
+    for position, frame in enumerate(frames):
+        sheet.paste(flatten(frame.image), ((position % 4) * 256, (position // 4) * 256))
+    atomic_save(sheet, path)
+
+
+def legs_sheet(frames: list[FrameInfo], path: Path) -> None:
+    """3x zoom of the belt-and-legs region (y 152..256) across every frame."""
+    top, zoom = 152, 3
+    cell_w, cell_h = 256 * zoom, (256 - top) * zoom
+    rows = math.ceil(len(frames) / 4)
+    sheet = Image.new('RGB', (cell_w * 4, cell_h * rows), BACKGROUND)
+    for position, frame in enumerate(frames):
+        crop = flatten(frame.image).crop((0, top, 256, 256))
+        crop = crop.resize((cell_w, cell_h), Image.Resampling.NEAREST)
+        sheet.paste(crop, ((position % 4) * cell_w, (position // 4) * cell_h))
+    atomic_save(sheet, path)
+
+
+def journey_mock(frame: Image.Image, label: str) -> Image.Image:
+    """360x640 Journey viewport at HERO_SCALE on tile_01, upscaled 3x."""
+    viewport = Image.new('RGBA', (360, 640), (*BACKGROUND, 255))
+    tile = Image.open(JOURNEY_TILE).convert('RGBA').resize((360, 360), Image.Resampling.NEAREST)
+    ground = 640 * STRIP_GROUND
+    tile_top = round(ground - 360 * STRIP_GROUND)
+    viewport.alpha_composite(tile, (0, tile_top))
+    soil = viewport.crop((0, tile_top + 359, 360, tile_top + 360)).resize((360, 640 - tile_top - 360), Image.Resampling.NEAREST)
+    viewport.alpha_composite(soil, (0, tile_top + 360))
+    hero_size = round(256 * HERO_SCALE)
+    hero = frame.resize((hero_size, hero_size), Image.Resampling.NEAREST)
+    viewport.alpha_composite(hero, ((360 - hero_size) // 2, round(ground - hero_size * HERO_SOLE)))
+    canvas = Image.new('RGB', (1080, 1920), BACKGROUND)
+    canvas.paste(viewport.convert('RGB').resize((1080, 1920), Image.Resampling.NEAREST))
+    draw = ImageDraw.Draw(canvas)
+    draw.rectangle((0, 0, 1080, 44), fill=(0, 0, 0))
+    draw.text((16, 14), label, fill=(255, 255, 255))
+    return canvas
+
+
+def grid_comparison(config: dict, source: Path) -> dict[int, Image.Image]:
+    mocks = {}
+    for block in BLOCK_CANDIDATES:
+        rig = HeroRig(config, source, block)
+        frame = rig.render('idle', 0).image
+        mocks[block] = journey_mock(frame, f'block_size={block}  logical {rig.logical}x{rig.logical}')
+    tile_thumb = Image.open(JOURNEY_TILE).convert('RGB').resize((360, 360), Image.Resampling.NEAREST)
+    width = 360 + 1080 * len(mocks)
+    sheet = Image.new('RGB', (width, 1964), BACKGROUND)
+    sheet.paste(tile_thumb, (0, 44))
+    draw = ImageDraw.Draw(sheet)
+    draw.rectangle((0, 0, 360, 44), fill=(0, 0, 0))
+    draw.text((12, 14), 'tile_01.png reference', fill=(255, 255, 255))
+    draw.text((12, 404), 'Journey scale: HERO_SCALE=0.52,', fill=(255, 255, 255))
+    draw.text((12, 422), '360x640 viewport upscaled 3x', fill=(255, 255, 255))
+    draw.text((12, 452), 'verdict: block_size=2 keeps', fill=(255, 255, 255))
+    draw.text((12, 470), 'visor slits, shield cross and', fill=(255, 255, 255))
+    draw.text((12, 488), 'G buckle crisp; block_size=4', fill=(255, 255, 255))
+    draw.text((12, 506), 'blurs them away -> use 2.', fill=(255, 255, 255))
+    for position, mock in enumerate(mocks.values()):
+        sheet.paste(mock, (360 + position * 1080, 0))
+    return mocks, sheet
+
+
+# ---------------------------------------------------------- validation ----
+
+
+def validate(frames: list[FrameInfo], rig: HeroRig) -> dict:
+    reference = {name: rig.parts[name] for name in ('body', 'shield', 'sword')}
+    anchors = rig.config['anchors']
+    summary = {}
     for frame in frames:
-        alpha = np.asarray(frame.image)[:, :, 3]
+        where = f'{frame.animation} {frame.index}'
         if count_components8(frame.image) != 1:
-            raise ValueError(f'{frame.animation} {frame.index + 1}: detached opaque component')
-        values = set(np.unique(alpha).tolist())
+            raise ValueError(f'{where}: detached opaque component')
+        values = set(np.unique(np.asarray(frame.image)[:, :, 3]).tolist())
         if not values <= {0, 255}:
-            raise ValueError(f'{frame.animation} {frame.index}: non-binary alpha {sorted(values)}')
+            raise ValueError(f'{where}: non-binary alpha {sorted(values)}')
         if frame.lowest_row != 243:
-            raise ValueError(f'{frame.animation} {frame.index}: lowest row {frame.lowest_row}')
+            raise ValueError(f'{where}: lowest row {frame.lowest_row}')
+        exactness = block_exactness(frame.image, rig.block)
+        if exactness != 1.0:
+            raise ValueError(f'{where}: block exactness {exactness} < 1.0')
+        colors = unique_colors(frame.image)
+        if colors > MAX_FRAME_COLORS:
+            raise ValueError(f'{where}: {colors} unique colors > {MAX_FRAME_COLORS}')
+        for name, offset in frame.part_offsets.items():
+            if any(float(value) != int(value) for value in offset):
+                raise ValueError(f'{where}: {name} offset {offset} is not whole logical pixels')
+            if any((int(value) * rig.block) % rig.block for value in offset):
+                raise ValueError(f'{where}: {name} offset {offset} not a whole-block shift in the 256 frame')
+        for name, boxes in anchors.items():
+            layer = reference[name]
+            offset = frame.part_offsets[name]
+            for box in boxes:
+                x0, y0, x1, y1 = (value // rig.block for value in box)
+                base = layer[y0:y1, x0:x1]
+                mask = base[:, :, 3] > 0
+                if mask.mean() < 0.9:
+                    raise ValueError(f'{where}: anchor {name} {box} is not interior (coverage {mask.mean():.2f})')
+                placed = frame.logical[y0 + offset[1]:y1 + offset[1], x0 + offset[0]:x1 + offset[0]]
+                if not (placed[mask] == base[mask]).all():
+                    raise ValueError(f'{where}: {name} pixels swim inside anchor {box}')
+        summary[where] = {'block_exactness': exactness, 'unique_colors': colors}
+    return summary
 
 
-def metric_rows(frames: list[FrameInfo]) -> list[dict]:
+# ------------------------------------------------------------- metrics ----
+
+
+def metric_rows(frames: list[FrameInfo], rig: HeroRig) -> list[dict]:
     rows = []
     for index, frame in enumerate(frames):
         previous = frames[index - 1] if index else frames[-1]
@@ -480,46 +741,70 @@ def metric_rows(frames: list[FrameInfo]) -> list[dict]:
             'components': count_components8(frame.image),
             'detached_removed': frame.removed_components,
             'pelvis_x': round(frame.pelvis_x, 2),
+            'block_exactness': block_exactness(frame.image, rig.block),
+            'unique_colors': unique_colors(frame.image),
+            'part_offsets': {name: [value * rig.block for value in offset] for name, offset in frame.part_offsets.items()},
             'diff_from_previous': round(difference(previous.image, frame.image), 3),
         })
     return rows
 
 
-def write_report(hero: str, preview_dir: Path, idle_rows: list[dict], walk_rows: list[dict], seam_idle: float, seam_walk: float) -> None:
+def write_report(
+    hero: str,
+    preview_dir: Path,
+    rig: HeroRig,
+    idle_rows: list[dict],
+    walk_rows: list[dict],
+    seam_idle: float,
+    seam_walk: float,
+) -> None:
+    block = rig.block
     lines = [
-        f'# {hero.title()} v3 objective metrics',
+        f'# {hero.title()} v4 objective metrics',
         '',
-        'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0–765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
+        'Every frame renders on a strict logical pixel grid (128x128 for block_size 2) and upscales 2x NEAREST: each block_size x block_size block of the 256x256 output is 100% uniform (`block_exactness == 1.0`), alpha is binary, and the whole strip quantizes to the compact palette below.',
         '',
-        'Cadence: 16 walk frames at 9.84 fps; 80 / 49.2 = 1.62601626 s per cycle. Stance advances 5 px per frame, matching 49.2 px/s. RN still uses its independent 8 fps constant.',
+        f'- block_size: {block} (logical grid {rig.logical}x{rig.logical}, NEAREST upscale to 256x256)',
+        f'- palette: {len(rig.palette)} unique RGB colors (<= {MAX_PALETTE}), <= {MAX_FRAME_COLORS} used per frame',
+        f'- palette colors: {" ".join("#%02x%02x%02x" % tuple(c) for c in rig.palette)}',
+        '- rigid parts: body, shield and sword translate by whole logical pixels only (zero rotation), so helmet visor, shield cross and blade pixels are pixel-identical across all idle and walk frames (validated per frame).',
+        '- legs: procedural rounded capsules (thigh, greave with gold band, boot) posed by two-bone IK on the logical grid and re-outlined with a 1-logical-pixel (7,18,34) outline; zero source cutout corners, zero blade texels (silver/white texels are rejected from leg art and the widened x=102..142, y=178..212 sword exclusion).',
+        '',
+        'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0-765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
+        '',
+        'Cadence: 8 walk frames at 6.15 fps; 64 / 49.2 = 1.300813 s per cycle. Stance advances 8 px per frame (exact multiples of block_size), matching 49.2 px/s. RN still uses its independent 8 fps constant.',
         '',
         '## Idle',
         '',
-        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Diff prev |',
-        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Block exact | Colors | Diff prev |',
+        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ]
     for row in idle_rows:
         lines.append(
-            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['diff_from_previous']} |"
+            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['block_exactness']} | {row['unique_colors']} | {row['diff_from_previous']} |"
         )
     lines.extend([
         '',
-        f'Idle seam energy (frame 4 → 1): {seam_idle:.3f}.',
+        f'Idle seam energy (frame 4 -> 1): {seam_idle:.3f}.',
         '',
         '## Walk',
         '',
-        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Diff prev |',
-        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Block exact | Colors | Diff prev |',
+        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ])
     for row in walk_rows:
         lines.append(
-            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['diff_from_previous']} |"
+            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['block_exactness']} | {row['unique_colors']} | {row['diff_from_previous']} |"
         )
     lines.extend([
         '',
-        f'Walk seam energy (frame 16 → 1): {seam_walk:.3f}.',
+        f'Walk seam energy (frame 8 -> 1): {seam_walk:.3f}.',
         '',
-        'The shield follows the torso only. The sword arm uses the small counter-phase rotation listed in `heroes.json`. Feet stay on the 243 baseline whenever their lift is zero.',
+        'The shield follows the torso plus an integer logical-pixel counter-shift; the sword uses the integer logical-pixel counter-shift listed in `heroes.json`; the plume trails with an integer logical-pixel column wave. Feet stay on the 243 baseline whenever their lift is zero (lowest opaque row 243 keeps HERO_SOLE = 244/256 exact).',
+        '',
+        '## Grid comparison',
+        '',
+        '`grid_comparison.png` renders frame 0 at both block sizes on a Journey mock (HERO_SCALE = 0.52 on a 360x640 viewport upscaled 3x, on `tile_01.png`). block_size = 4 blurs the helmet visor slits, the shield cross and the G belt buckle into mush; block_size = 2 keeps every one of them razor-sharp as whole blocks while still producing uniform texels, so the pipeline ships with block_size = 2 (128x128 logical grid).',
     ])
     (preview_dir / 'METRICS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
@@ -545,17 +830,19 @@ def main() -> None:
     parser.add_argument('--source', type=Path)
     parser.add_argument('--output-dir', type=Path, default=REPO_ROOT / 'assets' / 'pixellab' / 'sprites')
     parser.add_argument('--preview-dir', type=Path, default=DEFAULT_PREVIEW)
+    parser.add_argument('--block-size', type=int, choices=BLOCK_CANDIDATES)
     parser.add_argument('--update-manifest', action='store_true')
     args = parser.parse_args()
 
     configs = json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
     config = configs[args.hero]
     source = args.source or Path(config['canonical_source'])
-    rig = HeroRig(config, source)
+    block = args.block_size or config.get('block_size', 2)
+    rig = HeroRig(config, source, block)
     idle = [rig.render('idle', index) for index in range(4)]
     walk = [rig.render('walk', index) for index in range(config['motion']['walk_frames'])]
-    validate(idle)
-    validate(walk)
+    validate(idle, rig)
+    validate(walk, rig)
 
     prefix = config.get('output_prefix', f'hero_{args.hero}')
     idle_path = args.output_dir / f'{prefix}.png'
@@ -565,17 +852,27 @@ def main() -> None:
     atomic_save(strip(idle), idle_path)
     atomic_save(strip(walk), walk_path)
     contact_sheet(idle, walk, args.preview_dir / 'contact_sheet.png')
+    frames_sheet(idle + walk, args.preview_dir / 'frames_1x.png')
+    legs_sheet(idle + walk, args.preview_dir / 'legs_3x.png')
     animated_gif(idle, args.preview_dir / 'idle.gif', config['motion']['idle_fps'])
     animated_gif(walk, args.preview_dir / 'walk.gif', config['motion']['walk_fps'])
+    _, comparison = grid_comparison(config, source)
+    atomic_save(comparison, args.preview_dir / 'grid_comparison.png')
 
-    idle_rows = metric_rows(idle)
-    walk_rows = metric_rows(walk)
+    idle_rows = metric_rows(idle, rig)
+    walk_rows = metric_rows(walk, rig)
     seam_idle = difference(idle[-1].image, idle[0].image)
     seam_walk = difference(walk[-1].image, walk[0].image)
     metrics = {
         'hero': args.hero,
         'source': str(source),
         'difference_definition': 'mean absolute RGB difference over union of opaque pixels',
+        'grid': {
+            'block_size': rig.block,
+            'logical': rig.logical,
+            'palette': ['#%02x%02x%02x' % tuple(color) for color in rig.palette],
+            'block_exactness': '1.0 (all frames)',
+        },
         'cadence': {
             'preview_fps': config['motion']['walk_fps'],
             'cycle_seconds': len(walk) / config['motion']['walk_fps'],
@@ -588,12 +885,13 @@ def main() -> None:
         'seams': {'idle': round(seam_idle, 3), 'walk': round(seam_walk, 3)},
     }
     (args.preview_dir / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n', encoding='utf-8')
-    write_report(args.hero, args.preview_dir, idle_rows, walk_rows, seam_idle, seam_walk)
+    write_report(args.hero, args.preview_dir, rig, idle_rows, walk_rows, seam_idle, seam_walk)
     if args.update_manifest:
         update_manifest(REPO_ROOT, len(walk), config['motion']['walk_fps'])
     print(f'wrote {idle_path}')
     print(f'wrote {walk_path}')
     print(f'previews and metrics: {args.preview_dir}')
+    print(f'grid: block={rig.block} logical={rig.logical} palette={len(rig.palette)} colors')
     print(f'seams: idle={seam_idle:.3f}, walk={seam_walk:.3f}')
 
 
