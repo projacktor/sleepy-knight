@@ -364,6 +364,23 @@ msgstr "未记录"
 msgid "PERFECT NIGHT"
 msgstr "完美之夜"
 
+#. Morning result banners
+msgid "GOOD NIGHT"
+msgstr "安稳之夜"
+
+msgid "BAD NIGHT"
+msgstr "不安之夜"
+
+msgid "TERRIBLE NIGHT"
+msgstr "糟糕之夜"
+
+msgid "MISSED NIGHT"
+msgstr "未记录的夜晚"
+
+#. Morning result reward: xp includes a leading + when positive.
+msgid "{xp} XP"
+msgstr "经验 {xp}"
+
 #. key=banner_hero_fallen screen=Banners (result headlines) source=src/ui/strings.ts:113
 msgid "YOUR HERO HAS FALLEN"
 msgstr "你的英雄倒下了"

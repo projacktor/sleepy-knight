@@ -361,6 +361,23 @@ msgstr "MISSED"
 msgid "PERFECT NIGHT"
 msgstr "PERFECT NIGHT"
 
+#. Morning result banners
+msgid "GOOD NIGHT"
+msgstr "GOOD NIGHT"
+
+msgid "BAD NIGHT"
+msgstr "BAD NIGHT"
+
+msgid "TERRIBLE NIGHT"
+msgstr "TERRIBLE NIGHT"
+
+msgid "MISSED NIGHT"
+msgstr "MISSED NIGHT"
+
+#. Morning result reward: xp includes a leading + when positive.
+msgid "{xp} XP"
+msgstr "{xp} XP"
+
 #. key=banner_hero_fallen screen=Banners (result headlines) source=src/ui/strings.ts:113
 msgid "YOUR HERO HAS FALLEN"
 msgstr "YOUR HERO HAS FALLEN"

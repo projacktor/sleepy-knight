@@ -29,7 +29,7 @@ func _ready() -> void:
 	_wake.name = "Wake"
 	_wake.normal_texture = load("res://assets/journey/plate.png")
 	_wake.pressed_texture = load("res://assets/journey/plate_pressed.png")
-	_wake.overlay_text = tr("Wake up").to_upper()
+	_wake.overlay_text = tr("Wake up", "action").to_upper()
 	_wake.pressed.connect(func() -> void: wake_pressed.emit())
 	_wake.state_changed.connect(_on_wake_state)
 	add_child(_wake)
@@ -46,7 +46,13 @@ func _ready() -> void:
 	_settings.pressed.connect(func() -> void: settings_pressed.emit())
 	add_child(_settings)
 	resized.connect(_layout)
+	var locale := get_node_or_null("/root/Locale")
+	if locale != null: locale.connect(&"locale_changed", _refresh_locale)
 	_layout()
+
+
+func _refresh_locale(_tag: String) -> void:
+	_wake.set_overlay_text(tr("Wake up", "action").to_upper())
 
 
 func _layout() -> void:
