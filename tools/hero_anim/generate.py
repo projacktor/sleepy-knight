@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Generate strict pixel-grid idle and walk strips from a per-hero cutout rig.
 
-Revision 4 renders every frame on a strict logical pixel grid (128x128 or
+Revision 5 renders every frame on a strict logical pixel grid (128x128 or
 64x64 inside the 256x256 frame) and upscales with NEAREST, so every
 block_size x block_size block in the output is 100% uniform. Rigid parts
 (body, shield, sword) only ever translate by whole logical pixels -- zero
-rotation, zero sub-block crawl. Legs are procedural rounded capsules posed
-by two-bone IK and re-outlined with a 1-logical-pixel dark outline, so no
-source cutout corner can ever poke out between the legs at any hip/knee
-angle and no sword texel can ever leak into a leg.
+rotation, zero sub-block crawl. Legs are procedural shaded chibi armor
+(thigh, shin, boot with rounded toe/heel/sole, tilted gold cuff, hip
+tasset) posed by two-bone IK and re-outlined with a 1-logical-pixel dark
+outline, so no source cutout corner can ever poke out between the legs at
+any hip/knee angle and no sword texel can ever leak into a leg.
+
+Revision 5 also scrubs the shield cutout: specular/steel texels clipped in
+from the belt/blade mask boundary are painted back to shield field colors
+(no more white scratch across the shield rim) and every texel below the
+gold tip is dropped (no speck under the tip), with a final frame cleanup
+that strips any leftover island below the placed shield tip.
 """
 
 from __future__ import annotations
@@ -27,7 +34,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from silhouette import attached_body, count_components8
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v4_preview')
+DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v5_preview')
 CONFIG_PATH = Path(__file__).with_name('heroes.json')
 BACKGROUND = (28, 31, 43)
 OUTLINE = (7, 18, 34)
@@ -38,6 +45,11 @@ HERO_SOLE = 244 / 256
 BLOCK_CANDIDATES = (2, 4)
 MAX_PALETTE = 32
 MAX_FRAME_COLORS = 36
+
+# Armor ramp stops (steel) and trim ramp stops (gold), bright to dark.  The
+# far leg paints every stop one index darker for depth.
+STEEL_HI, STEEL_LIT, STEEL_MID, STEEL_BODY, STEEL_SHADE, STEEL_SOLE = range(6)
+GOLD_HI, GOLD_MID, GOLD_SHADE, GOLD_DEEP = range(4)
 
 
 @dataclass
@@ -60,6 +72,7 @@ class FrameInfo:
     body_top: int
     bbox: tuple[int, int, int, int]
     removed_components: int
+    tip_swept: int
     pelvis_x: float
     part_offsets: dict[str, tuple[int, int]]
 
@@ -110,6 +123,60 @@ def clean_source(source: Image.Image, polygons: list[list[int]] | None) -> Image
         nearest = int(np.argmin((xx - x) ** 2 + (yy - y) ** 2))
         out[y, x, :3] = palette[nearest]
     return Image.fromarray(out)
+
+
+# ------------------------------------------------- shield cleanup ----------
+
+
+def is_specular(color: np.ndarray) -> bool:
+    """Light steel/white texel: brighter than any shield field blue.
+
+    The shield art is navy field plus warm gold trim; every texel that is
+    cooler and brighter than the field's brightest blue (#225583, sum 250)
+    was clipped in from the belt/blade mask boundary and reads as a
+    white/silver scratch across the rim.
+    """
+    r, g, b = (int(channel) for channel in color[:3])
+    return b > g > r and (r + g + b) > 250
+
+
+def is_gold(color: np.ndarray) -> bool:
+    """Warm trim texel (any gold ramp stop, dark to bright)."""
+    r, g, b = (int(channel) for channel in color[:3])
+    return r >= 100 and r > g > b
+
+
+def scrub_specular(layer: np.ndarray) -> tuple[np.ndarray, int]:
+    """Repaint specular texels in a cutout to the nearest kept texel color."""
+    out = layer.copy()
+    opaque = out[:, :, 3] > 0
+    light = np.zeros(opaque.shape, bool)
+    for y, x in np.argwhere(opaque):
+        if is_specular(out[y, x]):
+            light[y, x] = True
+    if not light.any():
+        return out, 0
+    kept = opaque & ~light
+    yy, xx = np.nonzero(kept)
+    colors = out[yy, xx, :3]
+    for y, x in np.argwhere(light):
+        nearest = int(np.argmin((xx - x) ** 2 + (yy - y) ** 2))
+        out[y, x, :3] = colors[nearest]
+    return out, int(light.sum())
+
+
+def strip_below_gold_tip(layer: np.ndarray) -> tuple[np.ndarray, int]:
+    """Drop every texel below the lowest gold trim row (the shield's bottom
+    point): whatever trails below it is a stray island under the tip."""
+    out = layer.copy()
+    rows = [y for y, x in np.argwhere(out[:, :, 3] > 0) if is_gold(out[y, x])]
+    if not rows:
+        return out, 0
+    tip_row = max(rows)
+    below = out[:, :, 3] > 0
+    below[:tip_row + 1] = False
+    out[below] = 0
+    return out, int(below.sum())
 
 
 # ------------------------------------------------- blade-texel rejection ----
@@ -224,16 +291,41 @@ def capsule_mask(logical: int, p0: tuple[float, float], p1: tuple[float, float],
     return dx * dx + dy * dy <= radius * radius
 
 
-def rounded_rect_mask(
-    logical: int,
-    x0: float, y0: float, x1: float, y1: float, radius: float,
-) -> np.ndarray:
+def axis_frame(
+    logical: int, p0: tuple[float, float], p1: tuple[float, float],
+) -> tuple[np.ndarray, np.ndarray]:
+    """(along, front) offsets of every cell against the p0->p1 axis.
+
+    `front` is the signed distance across the axis, positive towards -x
+    (the facing side), so segment shading can key off it.
+    """
     yy, xx = np.mgrid[0:logical, 0:logical].astype(float)
-    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
-    qx = np.abs(xx - cx) - ((x1 - x0) / 2.0 - radius)
-    qy = np.abs(yy - cy) - ((y1 - y0) / 2.0 - radius)
-    distance = np.hypot(np.maximum(qx, 0.0), np.maximum(qy, 0.0)) + np.minimum(np.maximum(qx, qy), 0.0)
-    return distance <= radius
+    vx, vy = p1[0] - p0[0], p1[1] - p0[1]
+    length = math.hypot(vx, vy) or 1.0
+    ux, uy = vx / length, vy / length
+    px, py = xx - p0[0], yy - p0[1]
+    along = px * ux + py * uy
+    nx, ny = -uy, ux
+    if nx > 0:
+        nx, ny = -nx, -ny
+    front = px * nx + py * ny
+    return along, front
+
+
+# Chibi boot template: per logical row (top -> bottom, last row is the sole)
+# the occupied x span relative to the ankle column.  The rounded toe
+# projects 3-4 logical pixels towards -x (facing), the heel towards +x.
+BOOT_SPANS = (
+    (-3, 2), (-4, 3), (-5, 3), (-6, 4), (-7, 4),
+    (-8, 5), (-8, 5), (-8, 5), (-8, 5), (-8, 5),
+    (-8, 5), (-8, 5), (-7, 5),
+)
+
+# Hip tasset / mail skirt piece: rows relative to the hip, x spans relative
+# to the hip column.  The bottom two rows are the curved gold trim edge.
+TASSET_SPANS = (
+    (-4, 2), (-5, 3), (-5, 3), (-5, 3), (-5, 3), (-4, 2),
+)
 
 
 def solve_knee(
@@ -299,19 +391,22 @@ class HeroRig:
         self.motion = config['motion']
         self.joints = {name: (point[0] / block, point[1] / block) for name, point in config['joints'].items()}
         self.sole_row = config['baseline'] // block
-        self._leg_colors = {name: tuple(value) for name, value in config['leg']['colors'].items()}
-        self._leg_shade = tuple(self.motion.get('leg_shade', (0.65, 0.72, 0.82)))
-        reject_blade_texels(list(self._leg_colors.values()) + list(self._shade(self._leg_colors).values()))
+        self._steel = [tuple(value) for value in config['leg']['steel']]
+        self._gold = [tuple(value) for value in config['leg']['gold']]
+        self._ramps = (self._steel, self._gold)
+        for ramp in self._ramps:
+            reject_blade_texels(list(ramp))
+        self._boot_spans = config['leg'].get('boot_spans') or BOOT_SPANS
+        self._tasset_spans = config['leg'].get('tasset_spans') or TASSET_SPANS
+        self._cuff = tuple(value / block for value in config['leg']['cuff'])
         self.parts = self._build_parts()
         self.palette = self._build_palette()
 
     # ------------------------------------------------------------ build ----
 
-    def _shade(self, colors: dict[str, tuple[int, int, int]]) -> dict[str, tuple[int, int, int]]:
-        return {
-            name: tuple(min(255, int(round(channel * factor))) for channel, factor in zip(color, self._leg_shade))
-            for name, color in colors.items()
-        }
+    def _stop(self, ramp: list[tuple[int, int, int]], index: int, dark: int = 0) -> tuple[int, int, int]:
+        """One palette ramp stop; `dark` shifts the back leg one step down."""
+        return ramp[min(index + dark, len(ramp) - 1)]
 
     def _sword_masks(self) -> tuple[np.ndarray, np.ndarray]:
         """(sword part mask, exclusion mask). The exclusion is wider: the full
@@ -347,6 +442,10 @@ class HeroRig:
             plume_array[:, :, 3] = np.minimum(plume_array[:, :, 3], np.asarray(plume_mask))
             plume = Image.fromarray(plume_array)
         shield = cutout(self.source, [polygons['shield']])
+        shield_array = np.asarray(shield).copy()
+        shield_array, self.shield_scrubbed = scrub_specular(shield_array)
+        shield_array, self.shield_tip_stripped = strip_below_gold_tip(shield_array)
+        shield = Image.fromarray(shield_array)
         sword_mask, sword_exclusion = self._sword_masks()
         sword = cutout(self.source, mask=Image.fromarray(sword_mask.astype(np.uint8) * 255))
         leg_clear = polygon_mask(size, [polygons['legs_clear']])
@@ -379,8 +478,8 @@ class HeroRig:
         ])
         forced = [
             OUTLINE,
-            *self._leg_colors.values(),
-            *self._shade(self._leg_colors).values(),
+            *self._steel,
+            *self._gold,
         ]
         forced = list(dict.fromkeys(forced))
         cuts = median_cut(block_colors, min(24, MAX_PALETTE - len(forced)))
@@ -402,8 +501,13 @@ class HeroRig:
         hip: tuple[float, float],
         foot_x: float,
         lift: float,
-        colors: dict[str, tuple[int, int, int]],
+        dark: int,
     ) -> np.ndarray:
+        """Shaded chibi leg: thigh/shin capsules, shaped boot (rounded toe
+        towards -x, heel towards +x, dark sole row), tilted gold cuff and a
+        hip tasset with gold trim -- all painted on the logical grid and
+        re-outlined with one logical pixel of OUTLINE.  `dark` shifts every
+        armor/gold ramp one step down for the far leg."""
         config = self.config['leg']
         logical = self.logical
         upper_length = math.dist(self.joints['hip_front'], self.joints['knee'])
@@ -419,36 +523,133 @@ class HeroRig:
 
         fills = np.zeros((logical, logical, 4), np.uint8)
 
-        def paint(mask: np.ndarray, color: tuple[int, int, int]) -> None:
-            fills[mask] = (*color, 255)
+        def paint(mask: np.ndarray, ramp: list[tuple[int, int, int]], index: int) -> None:
+            fills[mask] = (*self._stop(ramp, index, dark), 255)
 
-        upper = capsule_mask(logical, hip, knee, config['upper_radius'] / self.block)
-        lower = capsule_mask(logical, knee, ankle, config['lower_radius'] / self.block)
-        boot_half = config['boot_half_width'] / self.block
-        boot_top = ankle[1] - config['boot_overlap'] / self.block
-        boot = rounded_rect_mask(
-            logical,
-            ankle[0] - boot_half, boot_top,
-            ankle[0] + boot_half, self.sole_row + 0.5,
-            config['boot_radius'] / self.block,
+        def shade_segment(
+            p0: tuple[float, float], p1: tuple[float, float], radius_px: float,
+            bands: tuple[tuple[float, int], ...],
+        ) -> np.ndarray:
+            radius = radius_px / self.block
+            mask = capsule_mask(logical, p0, p1, radius)
+            _, front = axis_frame(logical, p0, p1)
+            painted = np.zeros((logical, logical), bool)
+            for width, index in bands:
+                band = mask & ~painted & (front >= radius - width)
+                paint(band, self._steel, index)
+                painted |= band
+            back = mask & ~painted & (front <= -(radius - 2.0))
+            paint(back, self._steel, STEEL_SHADE)
+            painted |= back
+            paint(mask & ~painted, self._steel, STEEL_BODY)
+            return mask
+
+        upper = shade_segment(
+            hip, knee, config['upper_radius'],
+            ((2.0, STEEL_LIT), (3.5, STEEL_MID)),
         )
-        band_lo, band_hi = config['band_range']
-        band_y0 = boot_top + band_lo
-        band_y1 = boot_top + band_hi
-        yy = np.mgrid[0:logical, 0:logical][0].astype(float)
-        band = ((yy >= band_y0) & (yy <= band_y1)) & (lower | boot)
-        paint(upper, colors['upper'])
-        paint(lower, colors['lower'])
-        paint(boot, colors['boot'])
-        paint(band, colors['band'])
+        lower = shade_segment(
+            knee, ankle, config['lower_radius'],
+            ((1.2, STEEL_HI), (3.0, STEEL_LIT), (4.5, STEEL_MID)),
+        )
 
-        silhouette = upper | lower | boot | band
+        boot_bottom = self.sole_row - lift
+        boot_top = boot_bottom - (len(self._boot_spans) - 1)
+        boot = np.zeros((logical, logical), bool)
+        rows_grid = np.mgrid[0:logical, 0:logical][0]
+        cols_grid = np.mgrid[0:logical, 0:logical][1]
+        last = len(self._boot_spans) - 1
+        for dy, (x0, x1) in enumerate(self._boot_spans):
+            y = boot_top + dy
+            if y < 0:
+                continue
+            row = (rows_grid == y) & (cols_grid >= ankle[0] + x0) & (cols_grid <= ankle[0] + x1)
+            boot |= row
+            if dy == last:
+                paint(row, self._steel, STEEL_SOLE)
+                continue
+            if dy == last - 1:
+                paint(row, self._steel, STEEL_SHADE)
+                continue
+            for dx, index in (
+                (x0, STEEL_HI if 1 <= dy <= 5 else STEEL_LIT),
+                (x0 + 1, STEEL_LIT if 1 <= dy <= 5 else STEEL_MID),
+                (x1, STEEL_SHADE),
+            ):
+                cell = row & (cols_grid == ankle[0] + dx)
+                paint(cell, self._steel, index)
+            middle = row & (cols_grid > ankle[0] + x0 + 1) & (cols_grid < ankle[0] + x1)
+            paint(middle, self._steel, STEEL_MID if dy <= 2 else STEEL_BODY)
+
+        # gold cuff: perpendicular band on the shin that tilts with it
+        d0, d1 = self._cuff
+        along, front = axis_frame(logical, ankle, knee)
+        cuff = lower & (along >= d0) & (along <= d1)
+        middle = (d0 + d1) / 2.0
+        for rows, shift in ((cuff & (along < middle), 0), (cuff & (along >= middle), 1)):
+            for width, index in ((2.5, GOLD_HI), (4.0, GOLD_MID), (logical, GOLD_SHADE)):
+                band = rows & (np.abs(front) < width)
+                paint(band, self._gold, min(index + shift, GOLD_DEEP))
+                rows = rows & ~band
+
+        # hip tasset: curved guard under the belt with a gold trim edge
+        tasset = np.zeros((logical, logical), bool)
+        trim_rows = len(self._tasset_spans) - 2
+        for dy, (x0, x1) in enumerate(self._tasset_spans):
+            y = hip[1] + dy
+            if not 0 <= y < logical:
+                continue
+            row = (rows_grid == y) & (cols_grid >= hip[0] + x0) & (cols_grid <= hip[0] + x1)
+            tasset |= row
+            if dy >= trim_rows:
+                shift = 1 if dy == len(self._tasset_spans) - 1 else 0
+                for offset, index in ((1, GOLD_SHADE), (4, GOLD_HI), (6, GOLD_MID)):
+                    band = row & (cols_grid <= hip[0] + x0 + offset)
+                    paint(band, self._gold, index + shift)
+                    row = row & ~band
+                paint(row, self._gold, GOLD_DEEP + shift)
+            else:
+                if dy == 0:
+                    paint(row, self._steel, STEEL_MID)
+                else:
+                    body_row = row & (cols_grid > hip[0] + x0) & (cols_grid < hip[0] + x1)
+                    paint(row & (cols_grid == hip[0] + x0), self._steel, STEEL_LIT)
+                    paint(row & (cols_grid == hip[0] + x1), self._steel, STEEL_SHADE)
+                    paint(body_row, self._steel, STEEL_BODY)
+
+        silhouette = upper | lower | boot | cuff | tasset
         outline = dilate8(silhouette) & ~silhouette
         fills[outline] = (*OUTLINE, 255)
         fills[self.sole_row + 1:] = 0
         return fills
 
     # ---------------------------------------------------------- render ----
+
+    def _strip_tip_strays(self, canvas: np.ndarray, shield_dx: int, shield_dy: int) -> int:
+        """Final frame cleanup around the shield tip: erase every texel the
+        shield does not own in the window below its placed gold tip (stray
+        islands under the bottom point)."""
+        shield = self.parts['shield']
+        gold_rows = [y for y, x in np.argwhere(shield[:, :, 3] > 0) if is_gold(shield[y, x])]
+        if not gold_rows:
+            return 0
+        tip_source_row = max(gold_rows)
+        tip_row = tip_source_row + shield_dy
+        tip_xs = np.nonzero(shield[tip_source_row, :, 3] > 0)[0]
+        x0 = max(0, int(tip_xs.min()) + shield_dx - 6)
+        x1 = min(canvas.shape[1], int(tip_xs.max()) + shield_dx + 7)
+        removed = 0
+        for y in range(max(0, tip_row + 1), min(tip_row + 9, canvas.shape[0])):
+            for x in range(x0, x1):
+                sy, sx = y - shield_dy, x - shield_dx
+                owned = (
+                    0 <= sy < shield.shape[0] and 0 <= sx < shield.shape[1]
+                    and shield[sy, sx, 3] > 0
+                )
+                if canvas[y, x, 3] > 0 and not owned:
+                    canvas[y, x] = 0
+                    removed += 1
+        return removed
 
     def render(self, animation: str, index: int) -> FrameInfo:
         motion = self.motion
@@ -483,8 +684,10 @@ class HeroRig:
         for foot, hip, side in ((feet[1], hips[1], 'back'), (feet[0], hips[0], 'front')):
             foot_x = round(foot.x / block)
             lift = round(foot.lift / block)
-            colors = self._leg_colors if side == 'front' else self._shade(self._leg_colors)
-            leg = self._leg_layer((hip[0] + body_dx, hip[1] + body_dy), foot_x, lift, colors)
+            leg = self._leg_layer(
+                (hip[0] + body_dx, hip[1] + body_dy), foot_x, lift,
+                1 if side == 'back' else 0,
+            )
             blit(leg, 0, 0)
             foot_points.append((foot_x * block, (self.sole_row - lift) * block + block - 1))
 
@@ -505,6 +708,7 @@ class HeroRig:
         blit(self.parts['body'], body_dx, body_dy)
         blit(self.parts['shield'], body_dx + shield_dx, body_dy + shield_dy)
         blit(self.parts['sword'], body_dx + sword_dx, body_dy + sword_dy)
+        tip_swept = self._strip_tip_strays(canvas, body_dx + shield_dx, body_dy + shield_dy)
 
         image = Image.fromarray(canvas).resize((256, 256), Image.Resampling.NEAREST)
         image, removed = attached_body(image)
@@ -529,6 +733,7 @@ class HeroRig:
             body_top=int(body_rows.min()) * block,
             bbox=(int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())),
             removed_components=removed,
+            tip_swept=tip_swept,
             pelvis_x=pelvis[0] * block,
             part_offsets={
                 'body': (body_dx, body_dy),
@@ -577,8 +782,11 @@ def flatten(frame: Image.Image, scale: int = 1) -> Image.Image:
     return background.convert('RGB')
 
 
-def animated_gif(frames: list[FrameInfo], path: Path, fps: float) -> None:
-    rendered = [flatten(frame.image, 2) for frame in frames]
+def animated_gif(frames: list[FrameInfo], path: Path, fps: float, flip: bool = False) -> None:
+    rendered = [
+        flatten(frame.image.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if flip else frame.image, 2)
+        for frame in frames
+    ]
     palette = rendered[0].quantize(colors=256, method=Image.Quantize.MEDIANCUT)
     indexed = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in rendered]
     ticks = [round(i * 100 / fps) for i in range(len(indexed) + 1)]
@@ -629,6 +837,25 @@ def legs_sheet(frames: list[FrameInfo], path: Path) -> None:
         crop = flatten(frame.image).crop((0, top, 256, 256))
         crop = crop.resize((cell_w, cell_h), Image.Resampling.NEAREST)
         sheet.paste(crop, ((position % 4) * cell_w, (position // 4) * cell_h))
+    atomic_save(sheet, path)
+
+
+def walk_in_game_strip(frames: list[FrameInfo], path: Path) -> None:
+    """3x contact strip of the walk frames horizontally flipped (flip_h as
+    in JourneyCarousel, facing right) standing on tile_01.png ground."""
+    zoom = 3
+    cell = 256
+    rows = math.ceil(len(frames) / 4)
+    sheet = Image.new('RGB', (cell * zoom * 4, cell * zoom * rows), BACKGROUND)
+    tile = Image.open(JOURNEY_TILE).convert('RGBA').resize((cell, cell), Image.Resampling.NEAREST)
+    tile_top = round(HERO_SOLE * cell - cell * STRIP_GROUND)
+    for position, frame in enumerate(frames):
+        viewport = Image.new('RGBA', (cell, cell), (*BACKGROUND, 255))
+        viewport.alpha_composite(tile, (0, tile_top))
+        hero = frame.image.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        viewport.alpha_composite(hero, (0, 0))
+        crop = viewport.convert('RGB').resize((cell * zoom, cell * zoom), Image.Resampling.NEAREST)
+        sheet.paste(crop, ((position % 4) * cell * zoom, (position // 4) * cell * zoom))
     atomic_save(sheet, path)
 
 
@@ -715,8 +942,35 @@ def validate(frames: list[FrameInfo], rig: HeroRig) -> dict:
                 placed = frame.logical[y0 + offset[1]:y1 + offset[1], x0 + offset[0]:x1 + offset[0]]
                 if not (placed[mask] == base[mask]).all():
                     raise ValueError(f'{where}: {name} pixels swim inside anchor {box}')
-        summary[where] = {'block_exactness': exactness, 'unique_colors': colors}
+        tip_strays = shield_tip_strays(frame, rig)
+        if tip_strays:
+            raise ValueError(f'{where}: {tip_strays} stray pixels below the shield gold tip')
+        summary[where] = {
+            'block_exactness': exactness,
+            'unique_colors': colors,
+            'tip_swept': frame.tip_swept,
+        }
     return summary
+
+
+def shield_tip_strays(frame: FrameInfo, rig: HeroRig) -> int:
+    """Opaque texels in the frame below the placed shield's gold tip that
+    the shield does not own (nothing may live under the bottom point)."""
+    shield = rig.parts['shield']
+    gold_rows = [y for y, x in np.argwhere(shield[:, :, 3] > 0) if is_gold(shield[y, x])]
+    if not gold_rows:
+        return 0
+    offset = frame.part_offsets['shield']
+    tip_row = max(gold_rows) + offset[1]
+    canvas = frame.logical
+    strays = 0
+    for y in range(max(0, tip_row + 1), canvas.shape[0]):
+        for x in range(canvas.shape[1]):
+            sy, sx = y - offset[1], x - offset[0]
+            owned = 0 <= sy < shield.shape[0] and 0 <= sx < shield.shape[1] and shield[sy, sx, 3] > 0
+            if canvas[y, x, 3] > 0 and not owned and x < 44:
+                strays += 1
+    return strays
 
 
 # ------------------------------------------------------------- metrics ----
@@ -740,6 +994,7 @@ def metric_rows(frames: list[FrameInfo], rig: HeroRig) -> list[dict]:
             'bbox_size': [frame.bbox[2] - frame.bbox[0] + 1, frame.bbox[3] - frame.bbox[1] + 1],
             'components': count_components8(frame.image),
             'detached_removed': frame.removed_components,
+            'tip_swept': frame.tip_swept,
             'pelvis_x': round(frame.pelvis_x, 2),
             'block_exactness': block_exactness(frame.image, rig.block),
             'unique_colors': unique_colors(frame.image),
@@ -760,7 +1015,7 @@ def write_report(
 ) -> None:
     block = rig.block
     lines = [
-        f'# {hero.title()} v4 objective metrics',
+        f'# {hero.title()} v5 objective metrics',
         '',
         'Every frame renders on a strict logical pixel grid (128x128 for block_size 2) and upscales 2x NEAREST: each block_size x block_size block of the 256x256 output is 100% uniform (`block_exactness == 1.0`), alpha is binary, and the whole strip quantizes to the compact palette below.',
         '',
@@ -768,7 +1023,8 @@ def write_report(
         f'- palette: {len(rig.palette)} unique RGB colors (<= {MAX_PALETTE}), <= {MAX_FRAME_COLORS} used per frame',
         f'- palette colors: {" ".join("#%02x%02x%02x" % tuple(c) for c in rig.palette)}',
         '- rigid parts: body, shield and sword translate by whole logical pixels only (zero rotation), so helmet visor, shield cross and blade pixels are pixel-identical across all idle and walk frames (validated per frame).',
-        '- legs: procedural rounded capsules (thigh, greave with gold band, boot) posed by two-bone IK on the logical grid and re-outlined with a 1-logical-pixel (7,18,34) outline; zero source cutout corners, zero blade texels (silver/white texels are rejected from leg art and the widened x=102..142, y=178..212 sword exclusion).',
+        '- legs: procedural shaded chibi armor posed by two-bone IK on the logical grid: thigh/shin capsules with the 4-stop steel ramp (front -x edge highlight #557181/#2c6797, body #153a69/#1d4a7c, back +x edge shadow #0a2448), a shaped boot with rounded toe projecting 3-4 logical pixels towards -x, heel towards +x and the dark sole row (#0a2448/#081e3c), a gold knee/boot cuff (#deaf31/#c1962f/#ae7405/#7e5910) drawn perpendicular to the shin so it tilts with the swing angle, and a hip tasset with a curved gold trim edge below the belt. The far leg paints every ramp one stop darker for depth. Each leg is re-outlined with a 1-logical-pixel (7,18,34) outline; zero source cutout corners, zero blade texels (silver/white texels are rejected from leg art and the widened x=102..142, y=178..212 sword exclusion).',
+        '- shield cleanup: specular/steel texels clipped in from the belt/blade mask boundary are repainted to shield field colors (zero light texels in the shield cutout), every texel below the gold tip is stripped from the cutout, and the final frame cleanup sweeps the window below the placed shield tip (the "Tip swept" column reports how many stray island pixels it removed per frame).',
         '',
         'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0-765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
         '',
@@ -776,12 +1032,12 @@ def write_report(
         '',
         '## Idle',
         '',
-        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Block exact | Colors | Diff prev |',
-        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Tip swept | Block exact | Colors | Diff prev |',
+        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ]
     for row in idle_rows:
         lines.append(
-            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['block_exactness']} | {row['unique_colors']} | {row['diff_from_previous']} |"
+            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['tip_swept']} | {row['block_exactness']} | {row['unique_colors']} | {row['diff_from_previous']} |"
         )
     lines.extend([
         '',
@@ -789,12 +1045,12 @@ def write_report(
         '',
         '## Walk',
         '',
-        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Block exact | Colors | Diff prev |',
-        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
+        '| Frame | Front foot x,y | Back foot x,y | Lifts | Lowest row | Body top y | BBox x0,y0,x1,y1 | BBox size | Pelvis x | Components (8-connected) | Tip swept | Block exact | Colors | Diff prev |',
+        '|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|',
     ])
     for row in walk_rows:
         lines.append(
-            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['block_exactness']} | {row['unique_colors']} | {row['diff_from_previous']} |"
+            f"| {row['frame']} | {row['front_foot_x']},{row['front_foot_y']} | {row['back_foot_x']},{row['back_foot_y']} | {row['front_lift']},{row['back_lift']} | {row['lowest_opaque_row']} | {row['body_top_y']} | {','.join(map(str, row['bbox']))} | {row['bbox_size'][0]}x{row['bbox_size'][1]} | {row['pelvis_x']} | {row['components']} | {row['tip_swept']} | {row['block_exactness']} | {row['unique_colors']} | {row['diff_from_previous']} |"
         )
     lines.extend([
         '',
@@ -810,18 +1066,17 @@ def write_report(
 
 
 def update_manifest(repo_root: Path, walk_frames: int, walk_fps: float) -> None:
-    import sys
-    sys.path.insert(0, str(repo_root / 'tools'))
-    from manifest_lib import load_data, write_manifest_ts
+    """Refresh the knight walk entry in assets/manifest.data.json only.
 
-    data = load_data()
+    The TypeScript sidecar is deliberately not touched: the Godot
+    integration tree has no TS/JS sources left, so the animation tool must
+    run without assets/manifest.ts ever existing.
+    """
     source_path = repo_root / 'assets' / 'manifest.data.json'
+    data = json.loads(source_path.read_text(encoding='utf-8'))
     entry = data['sprites']['hero_knight_walk']
     entry.update(width=walk_frames * entry['frameWidth'], frames=walk_frames, fps=walk_fps)
     source_path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
-    write_manifest_ts(data)
-    import subprocess
-    subprocess.run(['pnpm', 'exec', 'prettier', '--write', 'assets/manifest.ts'], cwd=repo_root, check=True)
 
 
 def main() -> None:
@@ -856,6 +1111,8 @@ def main() -> None:
     legs_sheet(idle + walk, args.preview_dir / 'legs_3x.png')
     animated_gif(idle, args.preview_dir / 'idle.gif', config['motion']['idle_fps'])
     animated_gif(walk, args.preview_dir / 'walk.gif', config['motion']['walk_fps'])
+    animated_gif(walk, args.preview_dir / 'walk_right.gif', config['motion']['walk_fps'], flip=True)
+    walk_in_game_strip(walk, args.preview_dir / 'walk_in_game_right_3x.png')
     _, comparison = grid_comparison(config, source)
     atomic_save(comparison, args.preview_dir / 'grid_comparison.png')
 
@@ -883,6 +1140,10 @@ def main() -> None:
         'idle': idle_rows,
         'walk': walk_rows,
         'seams': {'idle': round(seam_idle, 3), 'walk': round(seam_walk, 3)},
+        'shield_cleanup': {
+            'specular_texels_repainted': rig.shield_scrubbed,
+            'texels_below_gold_tip_stripped': rig.shield_tip_stripped,
+        },
     }
     (args.preview_dir / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n', encoding='utf-8')
     write_report(args.hero, args.preview_dir, rig, idle_rows, walk_rows, seam_idle, seam_walk)
