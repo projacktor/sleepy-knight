@@ -75,11 +75,9 @@ func _process(delta: float) -> void:
 func _fit_font() -> void:
 	# Step the font down until the wrapped text fits the box height; fall back
 	# to the floor for messages too long to ever fit (they wrap to the edges).
-	# The wrap is measured with the font's own line breaker (the same one the
-	# Label wraps with), because Label exposes no post-wrap height.
-	var font := get_theme_font(&"font")
+	# Measure the actual Label layout, including theme line spacing.
 	for font_size in range(max_font_size, min_font_size - 1, -2):
 		add_theme_font_size_override(&"font_size", font_size)
-		var wrapped := font.get_multiline_string_size(_full_text, HORIZONTAL_ALIGNMENT_LEFT, size.x, font_size)
-		if wrapped.y <= size.y:
+		var line_count := get_line_count()
+		if line_count == get_visible_line_count():
 			return

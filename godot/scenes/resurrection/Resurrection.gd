@@ -227,10 +227,17 @@ func _refresh_texts() -> void:
 		_sign_label.text = tr("Soul Tether").to_upper()
 	if _round_label != null:
 		_round_label.text = _round_text()
-	if _hint != null and phase == PHASE_PLAYING:
-		_hint.text = _default_hint()
-	if _plate != null and phase == PHASE_PLAYING:
-		_plate.text = tr("Tap now!")
+	match phase:
+		PHASE_WON:
+			_hint.text = tr("The tether holds. The hero returns.")
+			_plate.text = tr("Continue")
+		PHASE_LOST:
+			_hint.text = tr("The tether breaks.")
+			_plate.text = tr("Summon a new hero")
+		_:
+			_hint.text = _default_hint() if results.is_empty() else (
+				tr("Hit!") if results.back() else tr("Miss..."))
+			_plate.text = tr("Tap now!")
 	_fit_labels()
 
 
@@ -322,7 +329,6 @@ func _tap() -> void:
 	results.append(hit)
 	_pips.results = results
 	_pips.queue_redraw()
-	_hint.text = tr("Hit!") if hit else tr("Miss...")
 	_hint.add_theme_color_override(
 		&"font_color", HINT_DANGER_COLOR if not hit else HINT_COLOR
 	)
@@ -331,7 +337,7 @@ func _tap() -> void:
 		return
 	# 0.4 s of feedback on the parchment before the next round starts.
 	_pause_left = ROUND_PAUSE_SECONDS
-	_round_label.text = _round_text()
+	_refresh_texts()
 
 
 func _resolve() -> void:
@@ -346,18 +352,14 @@ func _resolve() -> void:
 			state.call("try_resurrect", true)
 		if _audio != null and _audio.has_method("play_sfx"):
 			_audio.call("play_sfx", AudioService.SFX_VICTORY)
-		_hint.text = tr("The tether holds. The hero returns.")
-		_plate.text = tr("Continue")
 	else:
 		phase = PHASE_LOST
-		_hint.text = tr("The tether breaks.")
-		_plate.text = tr("Summon a new hero")
 	_hint.add_theme_color_override(
 		&"font_color", HINT_DANGER_COLOR if phase == PHASE_LOST else HINT_COLOR
 	)
 	_track.zone = {}
 	_track.queue_redraw()
-	_fit_labels()
+	_refresh_texts()
 	phase_changed.emit(phase)
 
 
