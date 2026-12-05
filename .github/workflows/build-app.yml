@@ -1,0 +1,218 @@
+name: Build
+
+permissions:
+  contents: read
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_TEMPLATE_VERSION: 4.7.2.stable
+  ANDROID_BUILD_TOOLS: 36.0.0
+  ANDROID_NDK: 27.1.12297006
+  ANDROID_CMAKE: 3.22.1
+  DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+  # Optional: set when a real domain replaces the sslip.io one.
+  DEPLOY_DOMAIN: ${{ secrets.DEPLOY_DOMAIN }}
+
+jobs:
+  test-server:
+    name: Test Go backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+      - name: Run Go tests
+        run: go test ./...
+        working-directory: server
+
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-36" \
+            "build-tools;${ANDROID_BUILD_TOOLS}" \
+            "ndk;${ANDROID_NDK}" \
+            "cmake;${ANDROID_CMAKE}"
+
+      - name: Resolve version and API origin
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            VERSION="$REF_NAME"
+          else
+            VERSION="$(sed -n 's/^config\/version="\(.*\)"$/\1/p' godot/project.godot | head -n1)"
+            VERSION="${VERSION:-0.1.0}"
+          fi
+          if [[ -n "${DEPLOY_DOMAIN:-}" ]]; then
+            API_ORIGIN="https://${DEPLOY_DOMAIN}"
+          elif [[ -n "${DEPLOY_HOST:-}" ]]; then
+            API_ORIGIN="https://${DEPLOY_HOST}.sslip.io"
+          else
+            API_ORIGIN=""
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "api_origin=$API_ORIGIN" >> "$GITHUB_OUTPUT"
+          echo "Building version $VERSION${API_ORIGIN:+ for API $API_ORIGIN}"
+
+      - name: Sync version and API origin
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          API_ORIGIN: ${{ steps.version.outputs.api_origin }}
+        run: |
+          python3 tools/ci/sync_build_config.py --version "$VERSION" --api-origin "$API_ORIGIN"
+
+      - name: Cache Godot editor and export templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/godot-ci
+          key: godot-${{ env.GODOT_VERSION }}-${{ runner.os }}-${{ hashFiles('godot/android_plugin/prepare_android.py') }}
+
+      - name: Download Godot editor and export templates
+        run: |
+          set -euo pipefail
+          CACHE="$HOME/.cache/godot-ci"
+          BASE="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          mkdir -p "$CACHE"
+          if [[ ! -f "$CACHE/godot.zip" ]]; then
+            curl -fsSL --retry 3 --retry-delay 5 "$BASE/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o "$CACHE/godot.zip"
+          fi
+          if [[ ! -f "$CACHE/templates.tpz" ]]; then
+            curl -fsSL --retry 3 --retry-delay 5 "$BASE/Godot_v${GODOT_VERSION}_export_templates.tpz" -o "$CACHE/templates.tpz"
+          fi
+
+      - name: Install Godot
+        run: |
+          set -euo pipefail
+          CACHE="$HOME/.cache/godot-ci"
+          TEMPLATES="$HOME/.local/share/godot/export_templates/${GODOT_TEMPLATE_VERSION}"
+          mkdir -p "$HOME/.local/bin" "$TEMPLATES"
+          unzip -o -q "$CACHE/godot.zip" -d "$CACHE/editor"
+          install -m 0755 "$CACHE/editor/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          unzip -o -q "$CACHE/templates.tpz" -d "$CACHE/templates"
+          cp -f "$CACHE/templates/templates/android_debug.apk" \
+                "$CACHE/templates/templates/android_release.apk" \
+                "$CACHE/templates/templates/android_source.zip" \
+                "$CACHE/templates/templates/version.txt" \
+                "$TEMPLATES/"
+          EXPECTED="$(grep -oE '[0-9a-f]{64}' godot/android_plugin/prepare_android.py | head -n1)"
+          ACTUAL="$(sha256sum "$TEMPLATES/android_source.zip" | cut -d' ' -f1)"
+          if [[ "$EXPECTED" != "$ACTUAL" ]]; then
+            echo "android_source.zip SHA-256 mismatch: expected $EXPECTED, got $ACTUAL" >&2
+            exit 1
+          fi
+          echo "android_source.zip SHA-256 verified: $ACTUAL"
+          "$HOME/.local/bin/godot" --version
+
+      - name: Configure Godot editor settings
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          EOF
+
+      - name: Prepare Godot Android template
+        run: python3 godot/android_plugin/prepare_android.py
+
+      - name: Build and test the Kotlin plugin
+        run: ./gradlew :plugin:testDebugUnitTest :plugin:assembleRelease --no-daemon
+        working-directory: godot/android_plugin
+
+      - name: Check i18n catalogs
+        run: python3 godot/i18n/check_catalogs.py
+
+      - name: Import Godot project
+        run: godot --headless --path godot --import
+
+      - name: Run parity tests
+        run: godot --headless --path godot --script res://core/tests/run_parity.gd
+
+      - name: Run state tests
+        run: godot --headless --path godot --script res://state/tests/run_state_tests.gd
+
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE="$RUNNER_TEMP/release.keystore"
+          if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+            ALIAS="${ANDROID_KEYSTORE_ALIAS:-androidreleasekey}"
+            PASSWORD="${ANDROID_KEYSTORE_PASSWORD:?ANDROID_KEYSTORE_PASSWORD must be set together with ANDROID_KEYSTORE_BASE64}"
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          else
+            ALIAS="androidreleasekey"
+            PASSWORD="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+            keytool -genkeypair -v -keystore "$KEYSTORE" -storetype PKCS12 \
+              -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$PASSWORD" -keypass "$PASSWORD" \
+              -dname "CN=The Sleepy Knight, OU=Release, O=EightBitSleep, L=CI, ST=CI, C=US"
+          fi
+          echo "::add-mask::$PASSWORD"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$KEYSTORE"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ALIAS"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Export release APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p godot/build/android
+          godot --headless --path godot --export-release "Android" "build/android/the-sleepy-knight-${VERSION}.apk"
+
+      - name: Verify release APK
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          APK="godot/build/android/the-sleepy-knight-${VERSION}.apk"
+          TOOLS="$ANDROID_HOME/build-tools/${ANDROID_BUILD_TOOLS}"
+          test -s "$APK"
+          "$TOOLS/apksigner" verify --verbose "$APK"
+          BADGING="$("$TOOLS/aapt2" dump badging "$APK")"
+          echo "$BADGING" | grep -q "package: name='com.eightbitsleep.app'"
+          echo "$BADGING" | grep -q "minSdkVersion:'24'"
+          echo "$BADGING" | grep -q "targetSdkVersion:'36'"
+          python3 -c 'import sys, zipfile; names = zipfile.ZipFile(sys.argv[1]).namelist(); assert "classes.dex" in names; assert any(n.endswith("lib/arm64-v8a/libgodot_android.so") for n in names); assert any(n.endswith("lib/armeabi-v7a/libgodot_android.so") for n in names); print("APK contents verified")' "$APK"
+          ls -l "$APK"
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android-apk-${{ steps.version.outputs.version }}
+          path: godot/build/android/the-sleepy-knight-${{ steps.version.outputs.version }}.apk
+          if-no-files-found: error
