@@ -1,4 +1,4 @@
-class_name NativeSync
+class_name NativeSyncNode
 extends Node
 ## Services-layer coordinator between Godot state and the Kotlin plugin.
 ##
@@ -58,7 +58,11 @@ func _init(bridge: Object = null, path: String = SETTINGS_FILE) -> void:
 
 
 func _ready() -> void:
-	attach()
+	call_deferred("attach")
+
+
+func _exit_tree() -> void:
+	set_bridge(null)
 
 
 func _notification(what: int) -> void:
@@ -66,10 +70,8 @@ func _notification(what: int) -> void:
 		on_foreground()
 
 
-## The one live coordinator, wherever this node is mounted. `project.godot` may or
-## may not autoload it yet, so a screen asks for the shared instance instead of
-## stacking a second bridge on the same native queue. Mounting it under /root also
-## keeps widget replay and reminder sync running between screens.
+## Return the app autoload, or mount a shared instance for standalone hosts.
+## Both paths use the same root node and never stack bridges on the native queue.
 static func ensure_instance() -> Node:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	if tree == null:
@@ -77,7 +79,7 @@ static func ensure_instance() -> Node:
 	var shared: Node = tree.root.get_node_or_null(^"NativeSync")
 	if shared != null:
 		return shared
-	var created := NativeSync.new()
+	var created := NativeSyncNode.new()
 	created.name = &"NativeSync"
 	tree.root.add_child(created)
 	return created

@@ -108,7 +108,7 @@ func _ready() -> void:
 	_audio = get_node_or_null("/root/AudioService")
 	_mifit = get_node_or_null("/root/MifitState")
 	if _sync == null:
-		_sync = NativeSync.ensure_instance()
+		_sync = NativeSyncNode.ensure_instance()
 	if _api == null:
 		_api = get_node_or_null("/root/ApiClient")
 	if _eink == null:
@@ -118,8 +118,6 @@ func _ready() -> void:
 	_build()
 	if not _pending_drawer.is_empty():
 		set_drawer(_pending_drawer, true)
-	if _sync != null and not _sync.is_connected(&"deep_link_requested", _on_deep_link):
-		_sync.connect(&"deep_link_requested", _on_deep_link)
 	if _bridge != null:
 		if _bridge.has_signal(&"nfc_scanned"):
 			_bridge.connect(&"nfc_scanned", _on_nfc_scanned)
@@ -135,8 +133,6 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if _sync != null and is_instance_valid(_sync) and _sync.is_connected(&"deep_link_requested", _on_deep_link):
-		_sync.disconnect(&"deep_link_requested", _on_deep_link)
 	if _bridge != null and is_instance_valid(_bridge):
 		if _bridge.has_signal(&"nfc_scanned") and _bridge.is_connected(&"nfc_scanned", _on_nfc_scanned):
 			_bridge.disconnect(&"nfc_scanned", _on_nfc_scanned)
@@ -963,12 +959,3 @@ func _goto(route: StringName, params: Dictionary = {}, replace: bool = false) ->
 		return false
 	SceneRouter.go_to(path, params, replace)
 	return true
-
-
-## Whitelisted native links only; opening one routes and never marks a check-in.
-func _on_deep_link(uri: String) -> void:
-	match uri:
-		"eightbitsleep://home", "eightbitsleep://evening":
-			_goto(Routes.START_HOME, {}, true)
-		"eightbitsleep://morning":
-			_goto(Routes.MORNING)

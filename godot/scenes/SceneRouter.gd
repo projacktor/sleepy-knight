@@ -62,6 +62,7 @@ var _curtain_progress: float = 0.0
 var _history: Array[Dictionary] = []
 var _current_path: String = ""
 var _current_params: Dictionary = {}
+var _pending_deep_link: String = ""
 
 
 func _ready() -> void:
@@ -72,6 +73,7 @@ func _ready() -> void:
 	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_update_layout()
 	get_viewport().size_changed.connect(_update_layout)
+	call_deferred("_bind_native_sync")
 
 
 ## Navigate to a scene path (prefer Routes.SCENES constants).
@@ -261,6 +263,10 @@ func _finish() -> void:
 	var target: String = _pending_path
 	_reset()
 	transition_finished.emit(target)
+	if not _pending_deep_link.is_empty():
+		var uri := _pending_deep_link
+		_pending_deep_link = ""
+		_on_deep_link(uri)
 
 
 func _reset() -> void:
@@ -298,3 +304,26 @@ func _apply_curtain(progress: float) -> void:
 	else:
 		x = lerpf(_curtain_covered_x, _viewport_size.x, progress - 1.0)
 	_curtain.position = Vector2(x, y)
+
+
+func _bind_native_sync() -> void:
+	var sync := get_node_or_null("/root/NativeSync")
+	if sync != null and not sync.is_connected(&"deep_link_requested", _on_deep_link):
+		sync.connect(&"deep_link_requested", _on_deep_link)
+
+
+func _on_deep_link(uri: String) -> void:
+	if is_transitioning():
+		_pending_deep_link = uri
+		return
+	var route: StringName
+	match uri:
+		"eightbitsleep://home", "eightbitsleep://evening":
+			route = Routes.START_HOME
+		"eightbitsleep://morning":
+			route = Routes.MORNING
+		"eightbitsleep://settings":
+			route = Routes.SETTINGS
+		_:
+			return
+	go_to(Routes.scene_path(route), {}, true)

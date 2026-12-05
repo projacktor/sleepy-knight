@@ -70,6 +70,7 @@ func _run() -> void:
 	await _test_sleep_plan()
 	await _test_guide()
 	await _capture_screens()
+	await _test_app_links()
 	_cleanup()
 	if _failures == 0:
 		print("screens_batch_c2_smoke: PASS (%d checks)" % _checks)
@@ -77,6 +78,36 @@ func _run() -> void:
 	else:
 		print("screens_batch_c2_smoke: FAILED (%d/%d checks failed)" % [_failures, _checks])
 		quit(1)
+
+
+func _test_app_links() -> void:
+	var router := get_root().get_node("SceneRouter")
+	_check(ProjectSettings.has_setting("autoload/NativeSync"), "NativeSync is configured as an autoload")
+	var sync := get_root().get_node("NativeSync")
+	var bridge: Object = sync.get_bridge()
+	var mock := MockBridge.new()
+	sync.set_bridge(mock)
+	var game := get_root().get_node("GameState")
+	var before: Dictionary = game.state.duplicate(true)
+	var hosts := {"home": Routes.START_HOME, "evening": Routes.START_HOME,
+		"morning": Routes.MORNING, "settings": Routes.SETTINGS}
+	for source: StringName in [Routes.START_HOME, Routes.SETTINGS]:
+		for host: String in hosts:
+			router.go_to(Routes.scene_path(source), {}, true)
+			while router.is_transitioning():
+				await process_frame
+			mock.emit_signal(&"deep_link_received", {"uri": "eightbitsleep://" + host})
+			while router.is_transitioning():
+				await process_frame
+			_check(router.current_path() == Routes.scene_path(hosts[host]), "%s link routes from %s" % [host, source])
+	mock.pending_deep_link = "eightbitsleep://settings"
+	_check(sync.consume_deep_link() == "eightbitsleep://settings", "app consumes cold link")
+	_check(sync.consume_deep_link().is_empty(), "app consumes cold link only once")
+	while router.is_transitioning():
+		await process_frame
+	_check(router.current_path() == Routes.scene_path(Routes.SETTINGS), "cold link reaches settings")
+	_check(game.state == before, "links leave game state unchanged")
+	sync.set_bridge(bridge)
 
 
 func _read_capture_arg() -> void:
@@ -94,7 +125,7 @@ func _read_capture_arg() -> void:
 
 func _test_native_sync() -> void:
 	var mock := MockBridge.new()
-	var sync: Node = NativeSync.new(mock, _sandbox.path_join("sync.cfg"))
+	var sync: Node = NativeSyncNode.new(mock, _sandbox.path_join("sync.cfg"))
 	get_root().add_child(sync)
 	await process_frame
 	var game := get_root().get_node("GameState")
@@ -132,7 +163,7 @@ func _test_native_sync() -> void:
 	_check(bool(snapshot.get("isSleeping", false)) and int(snapshot.get("pendingBedTime", -1)) == BED_MIN,
 		"widget snapshot flips to sleeping with the check-in minute")
 	_check(not game.wake_now(stamp + 60000).is_empty(), "night turn evaluated on wake")
-	_check(String(NativeSync.last_wake_date(game.history)) != "", "wake date available for the reminder config")
+	_check(String(NativeSyncNode.last_wake_date(game.history)) != "", "wake date available for the reminder config")
 
 	mock.actions = [_tap("c2-sleep-1", "sleep", 700, stamp + 120000)]
 	var drained: Dictionary = sync.drain_widget_actions()
@@ -158,7 +189,7 @@ func _test_native_sync() -> void:
 		"a custom wake minute is pushed to the alarm")
 	_check(not sync.set_alarm_wake_min(-5), "an out-of-range wake minute is rejected")
 	DirAccess.copy_absolute(_sandbox.path_join("sync.cfg"), _sandbox.path_join("sync-copy.cfg"))
-	var restored: Node = NativeSync.new(MockBridge.new(), _sandbox.path_join("sync-copy.cfg"))
+	var restored: Node = NativeSyncNode.new(MockBridge.new(), _sandbox.path_join("sync-copy.cfg"))
 	_check(bool(restored.alarm_enabled()) and int(restored.alarm_wake_min_choice()) == 1200
 		and bool(restored.notifications_enabled()), "settings.cfg sections survive a restart")
 	restored.free()
@@ -189,7 +220,7 @@ func _test_native_sync() -> void:
 	_check(mock.last_argument("set_locale") == "ru", "locale change is forwarded to Android")
 	locale_node.call("set_language", original)
 	sync.free()
-	_check(get_root().get_node_or_null("NativeSync") == null, "the shared coordinator stays opt-in")
+	_check(get_root().get_node_or_null("NativeSync") == NativeSyncNode.ensure_instance(), "the autoload is the shared coordinator")
 
 
 # ---------------------------------------------------------------------------------
@@ -198,7 +229,7 @@ func _test_native_sync() -> void:
 
 func _test_settings() -> void:
 	var mock := MockBridge.new()
-	var sync: Node = NativeSync.new(mock, _sandbox.path_join("settings-screen.cfg"))
+	var sync: Node = NativeSyncNode.new(mock, _sandbox.path_join("settings-screen.cfg"))
 	get_root().add_child(sync)
 	var game := get_root().get_node("GameState")
 	var mifit := get_root().get_node("MifitState")
@@ -566,7 +597,7 @@ func _capture_screens() -> void:
 	var original: int = int(locale_node.get_language())
 	_check(bool(game.complete_onboarding({"bedMin": BED_MIN, "wakeMin": WAKE_MIN})), "capture window restored")
 	var mock := MockBridge.new()
-	var sync: Node = NativeSync.new(mock, _sandbox.path_join("capture.cfg"))
+	var sync: Node = NativeSyncNode.new(mock, _sandbox.path_join("capture.cfg"))
 
 	locale_node.call("set_language", PICKER_INDEX["ru"])
 	var settings: Node = (load(SETTINGS_SCENE) as PackedScene).instantiate()
