@@ -38,14 +38,19 @@ const PLAQUES: Array[Dictionary] = [
 const GRID := {"x": 279.0, "y": 1024.0, "pitchX": 90.35, "pitchY": 98.88}
 const GRID_COLS := 18
 const TILE := {"w": 93.0, "h": 95.0}
-const LEGEND_Y := 2825.0
-const LEGEND_H := 110.0
+## The baked English legend words occupy y 1445–1480 in the 1080×1920 PNG, so
+## the covers must span logical y 2870–2990 (actual 1435–1495) to hide them.
+const LEGEND_Y := 2870.0
+const LEGEND_H := 120.0
 const LEGENDS: Array[Dictionary] = [
 	{"x": 420.0, "w": 370.0, "msgid": "PERFECT"},
 	{"x": 1115.0, "w": 255.0, "msgid": "GOOD"},
 	{"x": 1680.0, "w": 210.0, "msgid": "BAD"},
 ]
-const SHARE_RECT := {"x": 590.0, "y": 3330.0, "w": 980.0, "h": 235.0}
+## The baked SHARE glyphs sit at actual x 357–727 / y 1663–1767 inside the
+## inner wood (x 294–784, y 1617–1778). This rect covers them with padding
+## without touching the gold bevel or the corner rivets.
+const SHARE_RECT := {"x": 590.0, "y": 3306.0, "w": 980.0, "h": 240.0}
 
 const TITLE_BG := Color("190f07")
 const TITLE_INK := Color("e0a838")

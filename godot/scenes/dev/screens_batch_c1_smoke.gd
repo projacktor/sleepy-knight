@@ -278,6 +278,11 @@ func _test_inventory() -> void:
 	_check(_equipped("charm") == "", "cosmetic unequips")
 	inventory.toggle_section("charm")
 
+	# Leave a multi-word hat equipped so the slot caption has to wrap with the
+	# Russian and Chinese names below (the third slot used to clip both sides).
+	_check(inventory.press_item("cosmetic_hat"), "cosmetic re-equips for the wrap check")
+	_check(_equipped("charm") == "cosmetic_hat", "charm stays equipped")
+
 	_check(inventory.press_item("hourglass"), "hourglass row press handled")
 	_check(inventory.is_toast_visible(), "hourglass toast is visible")
 	_check(inventory.get_toast_text() == "Night upgraded to GOOD!", "hourglass toast text")
@@ -297,11 +302,31 @@ func _test_inventory() -> void:
 		_row_text(inventory, "iron_armor", "ItemName") == "ЖЕЛЕЗНАЯ БРОНЯ",
 		"item name is Russian"
 	)
+	_check(
+		inventory.get_slot_text("charm") == "Шляпа авантюриста",
+		"charm slot shows the full Russian name"
+	)
+	var charm_column := inventory.find_child("Slot_charm", true, false) as Control
+	var charm_caption := charm_column.find_child("SlotValue", true, false) as Label
+	_check(
+		charm_caption != null
+		and charm_caption.autowrap_mode == TextServer.AUTOWRAP_WORD_SMART,
+		"slot caption wraps words"
+	)
+	_check(charm_caption != null and not charm_caption.clip_text, "slot caption is not clipped")
+	_check(
+		charm_caption != null and charm_caption.size.y >= 20.0,
+		"slot caption reserves two lines"
+	)
 	_set_locale("zh-Hans")
 	await process_frame
 	_check(inventory.get_ribbon_text() == "物品", "inventory ribbon is Chinese")
 	_check(armor_slot != null and armor_slot.text == "护甲", "armor slot label is Chinese")
 	_check(_row_text(inventory, "iron_armor", "ItemName") == "铁甲", "item name is Chinese")
+	_check(
+		inventory.get_slot_text("charm") == "冒险家帽子",
+		"charm slot shows the full Chinese name"
+	)
 	_set_locale("en")
 	await process_frame
 	_check(inventory.get_ribbon_text() == "ITEMS", "inventory ribbon returns to English")
@@ -485,21 +510,27 @@ func _test_heroes() -> void:
 		"duration condition label"
 	)
 
+	_check(heroes.get_nav_text("sleep") == "Sleep", "sleep nav label is English")
+	_check(heroes.get_nav_text("hero") == "HERO", "hero nav label is English")
+	_check(heroes.get_nav_text("settings") == "Settings", "settings nav label is English")
 	heroes.press_nav("sleep")
 	_check(
 		_nav_routes.size() == 1 and _nav_routes[0] == Routes.START_HOME,
-		"ZZZ routes home"
+		"sleep nav routes home"
 	)
 	heroes.press_nav("settings")
 	_check(
 		_nav_routes.size() == 2 and _nav_routes[1] == Routes.SETTINGS,
-		"GEAR routes to settings"
+		"settings nav routes to settings"
 	)
 
 	_set_locale("ru")
 	await process_frame
 	_check(knight_name != null and knight_name.text == "РЫЦАРЬ", "hero name is Russian")
 	_check(heroes.get_yours_text() == "ВАШ", "YOURS tag is Russian")
+	_check(heroes.get_nav_text("sleep") == "Спать", "sleep nav label is Russian")
+	_check(heroes.get_nav_text("hero") == "ГЕРОЙ", "hero nav label is Russian")
+	_check(heroes.get_nav_text("settings") == "Настройки", "settings nav label is Russian")
 	_check(
 		ranger_condition != null and ranger_condition.text == "8–9 ч в постели",
 		"duration condition is Russian"
@@ -507,8 +538,13 @@ func _test_heroes() -> void:
 	_set_locale("zh-Hans")
 	await process_frame
 	_check(knight_name != null and knight_name.text == "骑士", "hero name is Chinese")
+	_check(heroes.get_nav_text("sleep") == "睡觉", "sleep nav label is Chinese")
+	_check(heroes.get_nav_text("settings") == "设置", "settings nav label is Chinese")
 	_set_locale("en")
 	await process_frame
+	_check(heroes.get_nav_text("sleep") == "Sleep", "sleep nav label returns to English")
+	_check(heroes.get_nav_text("settings") == "Settings",
+		"settings nav label returns to English")
 	_despawn()
 
 

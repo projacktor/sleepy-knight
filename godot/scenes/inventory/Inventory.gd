@@ -310,10 +310,16 @@ func _add_slot_column(key: String, _label: String) -> void:
 	hit.pressed.connect(toggle_section.bind(key))
 	frame.add_child(hit)
 
+	# Multi-word item names ("Adventurer Hat" → "Шляпа авантюриста") must wrap
+	# inside the third of the screen instead of clipping on both sides. Reserve
+	# two line heights so the second line is never cut by the column.
 	var name_label := _make_label(" ", PixelTheme.COLOR_GOLD, PixelTheme.LABEL_TEXT)
 	name_label.name = "SlotValue"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.clip_text = true
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	name_label.clip_text = false
+	name_label.custom_minimum_size = Vector2(0.0, 28.0)
 	name_label.add_theme_font_size_override(&"font_size", 9)
 	column.add_child(name_label)
 

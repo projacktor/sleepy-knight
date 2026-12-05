@@ -43,7 +43,9 @@ var _locale_node: Node = null
 var _title: ScreenTitle = null
 var _grid: GridContainer = null
 var _cards: Dictionary = {}
+var _nav_sleep: PixelButton = null
 var _nav_hero_label: Label = null
+var _nav_settings: PixelButton = null
 
 
 func _ready() -> void:
@@ -84,6 +86,25 @@ func get_bust_path(hero_type: String) -> String:
 func get_yours_text() -> String:
 	var card := get_card(_current_type())
 	return card.get_tag_text() if card != null else ""
+
+
+## Visible text of a bottom nav item: "sleep", "hero" or "settings".
+func get_nav_text(which: String) -> String:
+	match which:
+		"sleep":
+			return _button_text(_nav_sleep)
+		"hero":
+			return _nav_hero_label.text if _nav_hero_label != null else ""
+		"settings":
+			return _button_text(_nav_settings)
+	return ""
+
+
+func _button_text(button: PixelButton) -> String:
+	if button == null:
+		return ""
+	var label := button.get_node_or_null("Label") as Label
+	return label.text if label != null else ""
 
 
 func press_nav(name: String) -> void:
@@ -156,13 +177,13 @@ func _build() -> void:
 	nav_box.add_theme_constant_override(&"separation", 12)
 	nav.get_content_box().add_child(nav_box)
 
-	var sleep := BUTTON_SCENE.instantiate() as PixelButton
-	sleep.name = "NavSleep"
-	sleep.compact = true
-	sleep.tone = "wood"
-	sleep.label_text = "ZZZ"
-	sleep.pressed.connect(_navigate.bind(Routes.START_HOME))
-	nav_box.add_child(sleep)
+	_nav_sleep = BUTTON_SCENE.instantiate() as PixelButton
+	_nav_sleep.name = "NavSleep"
+	_nav_sleep.compact = true
+	_nav_sleep.tone = "wood"
+	_nav_sleep.translation_key = "Sleep"
+	_nav_sleep.pressed.connect(_navigate.bind(Routes.START_HOME))
+	nav_box.add_child(_nav_sleep)
 
 	var hero_badge := PanelContainer.new()
 	hero_badge.name = "NavHero"
@@ -187,13 +208,13 @@ func _build() -> void:
 	_nav_hero_label.add_theme_constant_override(&"letter_spacing", 1)
 	hero_badge.add_child(_nav_hero_label)
 
-	var gear := BUTTON_SCENE.instantiate() as PixelButton
-	gear.name = "NavSettings"
-	gear.compact = true
-	gear.tone = "wood"
-	gear.label_text = "GEAR"
-	gear.pressed.connect(_navigate.bind(Routes.SETTINGS))
-	nav_box.add_child(gear)
+	_nav_settings = BUTTON_SCENE.instantiate() as PixelButton
+	_nav_settings.name = "NavSettings"
+	_nav_settings.compact = true
+	_nav_settings.tone = "wood"
+	_nav_settings.translation_key = "Settings"
+	_nav_settings.pressed.connect(_navigate.bind(Routes.SETTINGS))
+	nav_box.add_child(_nav_settings)
 
 
 func _refresh() -> void:
