@@ -6,8 +6,8 @@ The rig renders every frame on a strict logical pixel grid (128x128 or
 block_size x block_size block in the output is 100% uniform. Rigid parts
 (body, shield, sword) only ever translate by whole logical pixels -- zero
 rotation, zero sub-block crawl. Legs are procedural shaded chibi armor
-(tapered thigh/shin, horizontal sabaton with a rounded toe, two-row gold
-ankle cuff and dark trim border, hip tasset) posed by two-bone IK and
+(short thigh and greave, rounded sabaton with two gold cuff rows, an
+instep strap, dark trim and a hip tasset) posed by two-bone IK and
 re-outlined with a 1-logical-pixel dark outline, so no source cutout
 corner can ever poke out between the legs at any hip/knee angle and no
 sword texel can ever leak into a leg. A lifted boot pitches with the
@@ -75,6 +75,7 @@ class FrameInfo:
     foot_back: tuple[float, float]
     foot_front_lift: float
     foot_back_lift: float
+    boot_sizes: dict[str, tuple[int, int]]
     lowest_row: int
     body_top: int
     bbox: tuple[int, int, int, int]
@@ -319,15 +320,8 @@ def axis_frame(
     return along, front
 
 
-# Sabaton rows in ankle-local coordinates: cuff, trim, instep, toe, and sole.
-# The heel stays under the ankle while the toe projects in the facing direction.
-BOOT_SPANS = (
-    (-5, 4), (-5, 5), (-6, 5), (-8, 5), (-12, 5), (-14, 5), (-15, 5), (-15, 5), (-13, 4),
-)
-BOOT_TOP_V = -1      # signed logical offset from the ankle to the cuff
 BOOT_CUFF_ROWS = 2   # gold cuff rows at the top of the boot
 BOOT_BORDER_ROW = 2  # dark trim row below the cuff
-DEFAULT_BOOT_PITCH = {'behind': -14.0, 'mid': -4.0, 'forward': 16.0}
 
 # Hip tasset / mail skirt piece: rows relative to the hip, x spans relative
 # to the hip column.  The bottom two rows are the curved gold trim edge.
@@ -362,20 +356,27 @@ def solve_knee(
     return min(options, key=lambda point: point[0])
 
 
-def walk_feet(index: int, center: float, stride: float, lift: float) -> tuple[FootPose, FootPose]:
+def walk_feet(
+    index: int, center: float, stride: float, lift: float, back_offset: float,
+) -> tuple[FootPose, FootPose]:
     half = stride * 2.0
 
-    def swing(start: float, end: float, t: float) -> FootPose:
-        smooth = t * t * (3.0 - 2.0 * t)
-        return FootPose(start + (end - start) * smooth, lift * math.sin(math.pi * t))
+    def swing(start: float, end: float, t: float, clearance: float, height: float) -> FootPose:
+        # Move through the crossing quickly so the lifted boot is readable
+        # on either side of the planted boot.
+        swing_t = t ** 4 / (t ** 4 + (1.0 - t) ** 4)
+        arc = math.sin(math.pi * t)
+        rearward = clearance * arc ** 4 * min(1.0, max(0.0, 3.0 - 4.0 * t))
+        return FootPose(start + (end - start) * swing_t + rearward, height * arc)
 
     if index < 4:
         front = FootPose(center - half + stride * index, 0.0)
-        back = swing(center + half, center - half, index / 4.0)
+        back_center = center + back_offset
+        back = swing(back_center + half, back_center - half, index / 4.0, 2.75 * stride, 0.8 * lift)
     else:
         t = index - 4
-        front = swing(center + half, center - half, t / 4.0)
-        back = FootPose(center - half + stride * t, 0.0)
+        front = swing(center + half, center - half, t / 4.0, stride, lift)
+        back = FootPose(center + back_offset - half + stride * t, 0.0)
     return front, back
 
 
@@ -404,12 +405,10 @@ class HeroRig:
         self._ramps = (self._steel, self._gold)
         for ramp in self._ramps:
             reject_blade_texels(list(ramp))
-        boot = config['leg'].get('boot') or {}
-        self._boot_spans = tuple(tuple(span) for span in boot.get('spans', BOOT_SPANS))
-        self._boot_top = float(boot.get('top', BOOT_TOP_V))
-        pitch = dict(DEFAULT_BOOT_PITCH)
-        pitch.update(boot.get('pitch_deg') or {})
-        self._pitch_deg = {key: float(value) for key, value in pitch.items()}
+        boot = config['leg']['boot']
+        self._boot_rows = boot['rows']
+        self._boot_top = boot['top']
+        self._pitch_deg = boot['pitch_deg']
         self._tasset_spans = config['leg'].get('tasset_spans') or TASSET_SPANS
         self.parts = self._build_parts()
         self.palette = self._build_palette()
@@ -523,8 +522,8 @@ class HeroRig:
         foot_x: float,
         lift: float,
         dark: int,
-        center_x: float,
-    ) -> np.ndarray:
+        pitch_deg: float,
+    ) -> tuple[np.ndarray, tuple[int, int]]:
         """Shaded chibi leg: tapered thigh/shin capsules, a sabaton
         (two-row gold cuff, dark trim border, curved instep, rounded
         toe towards -x, heel towards +x, dark sole row) that pitches with
@@ -541,34 +540,26 @@ class HeroRig:
             self.joints['ankle'][1] - self.joints['sole'][1],
         )
         hip = (round(hip[0]), round(hip[1]))
-        ankle = (round(foot_x + ankle_offset[0]), round(self.sole_row + ankle_offset[1] - lift))
+        boot_scale = 0.75 if dark else 1.0
+        ankle = (
+            round(foot_x + ankle_offset[0] * boot_scale),
+            round(self.sole_row + ankle_offset[1] * boot_scale - lift),
+        )
         knee = solve_knee(hip, ankle, upper_length, lower_length)
         knee = (round(knee[0]), round(knee[1]))
 
-        # Stride pitch: the planted foot stays flat on the baseline; the
-        # swinging foot rotates around the ankle -- toe down/back at
-        # kick-off, a neutral hang at mid-swing, toe up on the forward
-        # heel-strike reach.
-        delta = foot_x - center_x
-        if lift <= 0:
-            pitch_deg = 0.0
-        elif delta > 0.5:
-            pitch_deg = self._pitch_deg['behind']
-        elif delta < -0.5:
-            pitch_deg = self._pitch_deg['forward']
-        else:
-            pitch_deg = self._pitch_deg['mid']
+        # Sample the pitched boot on the logical grid around the ankle.
         pitch = math.radians(pitch_deg)
         cos_p, sin_p = math.cos(pitch), math.sin(pitch)
         rows_grid, cols_grid = np.mgrid[0:logical, 0:logical].astype(float)
         dx = cols_grid - ankle[0]
         dy = rows_grid - ankle[1]
-        u = dx * cos_p + dy * sin_p
-        v = -dx * sin_p + dy * cos_p
+        u = np.floor((dx * cos_p + dy * sin_p) / boot_scale + 0.5)
+        v = np.floor((-dx * sin_p + dy * cos_p) / boot_scale + 0.5)
         rel = v - self._boot_top
         # End the greave at the cuff in the same rotated space as the boot.
         # Widen the greave above the cuff to retain the full shin silhouette.
-        cuff_left, cuff_right = self._boot_spans[0]
+        cuff_left, cuff_right = self._boot_rows[0]
         flare = np.maximum(0, -rel)
         above_cuff = (rel < 0) & (u >= cuff_left - flare * 2) & (u <= cuff_right + flare * 2)
         greave = above_cuff & (u >= cuff_left - flare) & (u <= cuff_right + flare)
@@ -603,47 +594,56 @@ class HeroRig:
         )
         lower = shade_segment(
             knee, ankle, config['lower_radius'],
-            ((0.7, STEEL_HI), (1.6, STEEL_LIT), (2.5, STEEL_MID)), greave,
+            ((1.2, STEEL_LIT), (3.0, STEEL_MID)), greave,
         )
 
         # The boot uses the same ankle-local coordinates as the greave.
         boot = np.zeros((logical, logical), bool)
-        last = len(self._boot_spans) - 1
-        for index, (x0, x1) in enumerate(self._boot_spans):
-            row = (rel >= index) & (rel < index + 1) & (u >= x0) & (u <= x1)
+        last = len(self._boot_rows) - 1
+        for index, (x0, x1) in enumerate(self._boot_rows):
+            row = (rel == index) & (u >= x0) & (u <= x1)
             boot |= row
             if index == last:
                 paint(row, self._steel, STEEL_SOLE)
                 continue
+            paint(row, self._steel, STEEL_BODY)
+            paint(row & (u >= x1 - 2), self._steel, STEEL_SHADE)
+            paint(row & (u == x1), self._steel, STEEL_DARK)
+            paint(row & (u == x0), self._steel, STEEL_MID)
+            # Light rolls from the toe box onto the arched instep.
+            if 2 <= index <= 11:
+                light_left = x0 + max(1, (index - 4) // 2)
+                light_right = -10 - abs(index - 5)
+                paint(row & (u >= light_left) & (u <= light_right), self._steel, STEEL_MID)
+                if 3 <= index <= 7:
+                    lit = row & (u >= light_left + abs(index - 5) + 1) & (u <= light_right - 4)
+                    paint(lit, self._steel, STEEL_LIT)
+                if 4 <= index <= 5:
+                    paint(row & (u >= -22) & (u <= -19), self._steel, STEEL_HI)
+            if index >= last - 2:
+                paint(row, self._steel, STEEL_SHADE)
+
+            cuff = row & (u >= cuff_left) & (u <= cuff_right)
             if index == BOOT_BORDER_ROW:
-                paint(row, self._steel, STEEL_DARK)
-                continue
+                paint(cuff, self._steel, STEEL_DARK)
             if index < BOOT_CUFF_ROWS:
-                front = row & (u <= x0 + 0.5)
-                back = row & (u >= x1 - 0.5)
-                middle = row & ~front & ~back
-                paint(front, self._gold, GOLD_HI)
-                paint(middle, self._gold, GOLD_MID)
-                paint(back, self._gold, GOLD_SHADE)
-                continue
-            # instep/toe body rows: front specular, heel shadow, mid body
-            front = row & (u <= x0 + 0.5)
-            lit = row & (u > x0 + 0.5) & (u <= x0 + 1.5)
-            back = row & (u >= x1 - 0.5)
-            middle = row & ~front & ~lit & ~back
-            paint(front, self._steel, STEEL_HI)
-            paint(lit, self._steel, STEEL_LIT)
-            paint(middle, self._steel, STEEL_BODY)
-            instep_width = max(2, (x1 - x0) // 2)
-            if index <= BOOT_BORDER_ROW + 3:
-                paint(middle & (u <= x0 + instep_width), self._steel, STEEL_MID)
-            paint(back, self._steel, STEEL_SHADE)
+                paint(cuff, self._gold, GOLD_MID if index == 0 else GOLD_SHADE)
+                paint(cuff & (u <= cuff_left + 3), self._gold, GOLD_HI if index == 0 else GOLD_MID)
+                paint(cuff & (u >= cuff_right - 2), self._gold, GOLD_DEEP)
+            if 4 <= index <= 13:
+                strap_left = -13 + (index - 4) * 2 // 3
+                strap_width = 4 if index < 11 else 3
+                strap = row & (u >= strap_left) & (u < strap_left + strap_width) & (u < x1)
+                paint(strap, self._gold, GOLD_MID if index < 10 else GOLD_SHADE)
+                if index < 9:
+                    paint(strap & (u == strap_left + 1), self._gold, GOLD_HI)
 
         # hip tasset: curved guard under the belt with a gold trim edge
         tasset = np.zeros((logical, logical), bool)
         trim_rows = len(self._tasset_spans) - 2
+        top = hip[1] + config.get('tasset_top', 0)
         for dy, (x0, x1) in enumerate(self._tasset_spans):
-            y = hip[1] + dy
+            y = top + dy
             if not 0 <= y < logical:
                 continue
             row = (rows_grid == y) & (cols_grid >= hip[0] + x0) & (cols_grid <= hip[0] + x1)
@@ -668,7 +668,15 @@ class HeroRig:
         outline = dilate8(silhouette) & ~silhouette
         fills[outline] = (*OUTLINE, 255)
         fills[self.sole_row + 1:] = 0
-        return fills
+        # Measure the posed sabaton up to the cuff, including its outer
+        # outline where it does not join the greave.
+        boot_alpha = (boot | (outline & dilate8(boot))) & (rel >= 0) & (rows_grid <= self.sole_row)
+        ys, xs = np.nonzero(boot_alpha)
+        boot_size = (
+            (int(xs.max() - xs.min()) + 1) * self.block,
+            (int(ys.max() - ys.min()) + 1) * self.block,
+        )
+        return fills, boot_size
 
     # ---------------------------------------------------------- render ----
 
@@ -703,15 +711,27 @@ class HeroRig:
         block, logical = self.block, self.logical
         if animation == 'walk':
             stride = motion['stance_travel_px'] / 4
-            feet = walk_feet(index, motion['foot_center_x'], stride, motion['lift_px'])
+            feet = walk_feet(
+                index, motion['foot_center_x'], stride, motion['lift_px'],
+                motion.get('back_foot_offset_px', 0),
+            )
             pick = lambda key: motion[key][index]  # noqa: E731
         else:
             feet = tuple(FootPose(x, 0.0) for x in motion['idle_feet_x'])
             pick = lambda key: motion[f'idle_{key}'][index]  # noqa: E731
         body_dx, bob_y = 0, int(pick('body_y'))
-        body_dy = bob_y + motion.get('body_drop_px', 0) // block
+        body_drop = motion.get('body_drop_px', 0)
+        body_dy = bob_y + body_drop // block
         sword_dx, sword_dy = int(pick('sword_dx')), int(pick('sword_dy'))
+        sword_offset = (
+            body_dx + sword_dx,
+            bob_y + motion.get('sword_drop_px', body_drop) // block + sword_dy,
+        )
         shield_dx, shield_dy = int(pick('shield_dx')), int(pick('shield_dy'))
+        shield_offset = (
+            body_dx + shield_dx,
+            bob_y + motion.get('shield_drop_px', body_drop) // block + shield_dy,
+        )
         plume_wave = int(pick('plume_wave_dy'))
 
         canvas = np.zeros((logical, logical, 4), np.uint8)
@@ -729,13 +749,16 @@ class HeroRig:
         blit(self.parts['support'], body_dx, body_dy)
         hips = [self.joints['hip_front'], self.joints['hip_back']]
         foot_points = []
+        boot_sizes = {}
+        phase = ('planted', 'behind', 'mid', 'forward')[index % 4]
         for foot, hip, side in ((feet[1], hips[1], 'back'), (feet[0], hips[0], 'front')):
             foot_x = round(foot.x / block)
             lift = round(foot.lift / block)
-            leg = self._leg_layer(
+            pitch = self._pitch_deg[phase] if lift else 0
+            leg, boot_sizes[side] = self._leg_layer(
                 (hip[0] + body_dx, hip[1] + bob_y), foot_x, lift,
                 1 if side == 'back' else 0,
-                round(motion['foot_center_x'] / block),
+                pitch,
             )
             blit(leg, 0, 0)
             foot_points.append((foot_x * block, (self.sole_row - lift) * block + block - 1))
@@ -755,9 +778,9 @@ class HeroRig:
             plume[:, wave_col:] = merged
         blit(plume, body_dx, body_dy)
         blit(self.parts['body'], body_dx, body_dy)
-        blit(self.parts['shield'], body_dx + shield_dx, body_dy + shield_dy)
-        blit(self.parts['sword'], body_dx + sword_dx, body_dy + sword_dy)
-        tip_swept = self._strip_tip_strays(canvas, body_dx + shield_dx, body_dy + shield_dy)
+        blit(self.parts['shield'], *shield_offset)
+        blit(self.parts['sword'], *sword_offset)
+        tip_swept = self._strip_tip_strays(canvas, *shield_offset)
 
         image = Image.fromarray(canvas).resize((256, 256), Image.Resampling.NEAREST)
         image, removed = attached_body(image)
@@ -778,6 +801,7 @@ class HeroRig:
             foot_back=foot_points[1],
             foot_front_lift=feet[0].lift,
             foot_back_lift=feet[1].lift,
+            boot_sizes=boot_sizes,
             lowest_row=int(ys.max()),
             body_top=int(body_rows.min()) * block,
             bbox=(int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())),
@@ -786,8 +810,8 @@ class HeroRig:
             pelvis_x=pelvis_x * block,
             part_offsets={
                 'body': (body_dx, body_dy),
-                'shield': (body_dx + shield_dx, body_dy + shield_dy),
-                'sword': (body_dx + sword_dx, body_dy + sword_dy),
+                'shield': shield_offset,
+                'sword': sword_offset,
             },
         )
 
@@ -1085,6 +1109,8 @@ def metric_rows(frames: list[FrameInfo], rig: HeroRig) -> list[dict]:
     rows = []
     for index, frame in enumerate(frames):
         previous = frames[index - 1] if index else frames[-1]
+        sole_alpha = np.asarray(frame.image)[frame.lowest_row, :, 3] > 0
+        contacts = np.flatnonzero(np.diff(sole_alpha, prepend=False, append=False))
         rows.append({
             'frame': frame.index + 1,
             'front_foot_x': round(frame.foot_front[0], 2),
@@ -1094,6 +1120,8 @@ def metric_rows(frames: list[FrameInfo], rig: HeroRig) -> list[dict]:
             'front_lift': round(frame.foot_front_lift, 2),
             'back_lift': round(frame.foot_back_lift, 2),
             'lowest_opaque_row': frame.lowest_row,
+            'boot_sizes_px': {side: list(size) for side, size in frame.boot_sizes.items()},
+            'sole_run_widths_px': (contacts[1::2] - contacts[::2]).tolist(),
             'body_top_y': frame.body_top,
             'bbox': list(frame.bbox),
             'bbox_size': [frame.bbox[2] - frame.bbox[0] + 1, frame.bbox[3] - frame.bbox[1] + 1],
@@ -1128,7 +1156,7 @@ def write_report(
         f'- palette: {len(rig.palette)} unique RGB colors (<= {MAX_PALETTE})',
         f'- palette colors: {" ".join("#%02x%02x%02x" % tuple(c) for c in rig.palette)}',
         '- rigid parts: body, shield and sword translate by whole logical pixels only (zero rotation), so helmet visor, shield cross and blade pixels are pixel-identical across all idle and walk frames (validated per frame).',
-        '- legs: two-bone IK poses short thighs and tapered greaves. Each sabaton has a two-row gold cuff, dark trim, a highlighted steel instep, a projecting rounded toe and a flat dark sole. The lifted boot pitches with the stride and the planted boot rests on row 243. The far leg uses darker ramp stops for depth. Leg colors exclude silver and white blade texels.',
+        '- Two-bone IK poses short, thick thighs and greaves. Each rounded sabaton has a two-row gold cuff, a diagonal gold instep strap, dark trim, a steel highlight and a dark sole. The lifted boot pitches around the ankle. The far leg uses darker ramp stops.',
         '- shield cleanup: specular/steel texels clipped in from the belt/blade mask boundary are repainted to shield field colors (zero light texels in the shield cutout), every texel below the gold tip is stripped from the cutout, and the final frame cleanup sweeps the window below the placed shield tip (the "Tip swept" column reports how many stray island pixels it removed per frame).',
         '',
         'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0-765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
@@ -1159,9 +1187,24 @@ def write_report(
         )
     lines.extend([
         '',
+        '## Sabatons',
+        '',
+        'Boot sizes are posed width × height in source pixels from cuff to outlined sole, measured before overlap with the other leg and upper body. Sole runs are contiguous opaque widths on composited row 243, from left to right.',
+        '',
+        '| Pose | Front boot (px) | Back boot (px) | Sole runs (px) |',
+        '|---|---:|---:|---:|',
+    ])
+    for animation, rows in (('Idle', idle_rows), ('Walk', walk_rows)):
+        for row in rows:
+            front = '×'.join(map(str, row['boot_sizes_px']['front']))
+            back = '×'.join(map(str, row['boot_sizes_px']['back']))
+            runs = ', '.join(map(str, row['sole_run_widths_px']))
+            lines.append(f"| {animation} {row['frame']} | {front} | {back} | {runs} |")
+    lines.extend([
+        '',
         f'Walk seam energy (frame 8 -> 1): {seam_walk:.3f}.',
         '',
-        'The shield follows the torso plus an integer logical-pixel counter-shift; the sword uses the integer logical-pixel counter-shift listed in `heroes.json`; the plume trails with an integer logical-pixel column wave. Feet stay on the 243 baseline whenever their lift is zero (lowest opaque row 243 keeps HERO_SOLE = 244/256 exact).',
+        'The shield retains its Revision 8 placement. The torso and sword sit higher to expose the greaves. The shield, sword and torso offsets in `heroes.json` are whole logical pixels. The plume trails with an integer logical-pixel column wave. Planted feet stay on the row 243 baseline.',
         '',
         '## Grid comparison',
         '',
