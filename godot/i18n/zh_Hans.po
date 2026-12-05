@@ -1,0 +1,1319 @@
+# The Sleepy Knight (8bit Sleep) — Simplified Chinese (zh-Hans) catalog.
+# msgid is the English source string; never translate item ids,
+# save keys or API values (PLAN.md stage 2).
+#. NOTE: this zh-Hans translation is a development draft. Native-speaker
+#. proofreading is REQUIRED before release (PLAN.md, 'Проверка готовности').
+msgid ""
+msgstr ""
+"Project-Id-Version: The Sleepy Knight 0.1.0\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: godot/i18n/extract_strings.py\n"
+"X-Language-Note: Draft Simplified Chinese; native-speaker proofreading required before release.\n"
+
+#. key=appName screen=General source=src/ui/strings.ts:9
+#. key=home_title screen=Home source=src/ui/strings.ts:87
+msgid "The Sleepy Knight"
+msgstr "瞌睡骑士"
+
+#. key=onboarding_title screen=Onboarding source=src/ui/strings.ts:12
+msgid "Your hero needs sleep"
+msgstr "你的英雄需要睡眠"
+
+#. key=onboarding_intro_1 screen=Onboarding source=src/ui/strings.ts:13
+msgid "A pixel hero lives only while you sleep."
+msgstr "像素英雄只在你睡觉时活着。"
+
+#. key=onboarding_intro_2 screen=Onboarding source=src/ui/strings.ts:14
+msgid "Bad nights deal damage. 0 HP = death."
+msgstr "糟糕的夜晚会造成伤害。生命为 0 即死亡。"
+
+#. key=onboarding_intro_3 screen=Onboarding source=src/ui/strings.ts:15
+msgid "7 clean nights = level up + loot chest."
+msgstr "7 个良好夜晚 = 升级 + 战利品宝箱。"
+
+#. key=onboarding_bedtime screen=Onboarding source=src/ui/strings.ts:16
+#. key=sleep_plan_bedtime screen=Sleep plan source=src/ui/stringsExtra.ts:125
+msgid "Bedtime"
+msgstr "入睡时间"
+
+#. key=onboarding_wakeup screen=Onboarding context=time_field source=src/ui/strings.ts:17
+#. key=sleep_plan_waketime screen=Sleep plan context=time_field source=src/ui/stringsExtra.ts:126
+msgctxt "time_field"
+msgid "Wake up"
+msgstr "起床时间"
+
+#. key=onboarding_duration screen=Onboarding source=src/ui/strings.ts:18
+msgid "Duration"
+msgstr "时长"
+
+#. key=onboarding_begin screen=Onboarding source=src/ui/strings.ts:19
+msgid "Set window"
+msgstr "设定时段"
+
+#. key=onboarding_adjust_title screen=Onboarding source=src/ui/strings.ts:20
+msgid "Adjust your window"
+msgstr "调整你的时段"
+
+#. key=onboarding_adjust_body screen=Onboarding source=src/ui/strings.ts:21
+msgid "Choose times that feel realistic. This is a starting point, not a test."
+msgstr "选择你觉得现实的时间。这只是起点，不是考验。"
+
+#. key=onboarding_change_title screen=Onboarding source=src/ui/strings.ts:22
+msgid "Change sleep window"
+msgstr "更改睡眠时段"
+
+#. key=onboarding_change_body screen=Onboarding source=src/ui/strings.ts:23
+msgid "A new rhythm summons a new hero. You can change it once every 7 days."
+msgstr "新的节奏会召唤新的英雄。每 7 天可以更改一次。"
+
+#. key=onboarding_change_blocked screen=Onboarding source=src/ui/strings.ts:24
+msgid "Your window can only change once every 7 days."
+msgstr "睡眠时段每 7 天只能更改一次。"
+
+#. key=onboarding_save screen=Onboarding source=src/ui/strings.ts:25
+msgid "Save window"
+msgstr "保存时段"
+
+#. key=oracle_name screen=AI sleep oracle source=src/ui/strings.ts:28
+msgid "Luma"
+msgstr "露玛"
+
+#. key=oracle_role screen=AI sleep oracle source=src/ui/strings.ts:29
+#. key=sleep_plan_top_label screen=Sleep plan source=src/ui/stringsExtra.ts:115
+msgid "Sleep Oracle"
+msgstr "睡眠先知"
+
+#. key=oracle_top_label screen=AI sleep oracle source=src/ui/strings.ts:30
+msgid "The Hearthlight Tavern"
+msgstr "炉光酒馆"
+
+#. key=oracle_welcome_title screen=AI sleep oracle source=src/ui/strings.ts:31
+msgid "A lantern in the dark"
+msgstr "黑暗中的提灯"
+
+#. key=oracle_welcome_body screen=AI sleep oracle source=src/ui/strings.ts:32
+msgid "Sit a moment, traveler. Tell me of your days, and I will read the window of night that fits your life."
+msgstr "坐一会儿吧，旅人。跟我说说你的日子，我会读出适合你生活的夜晚时段。"
+
+#. key=oracle_start screen=AI sleep oracle source=src/ui/strings.ts:34
+msgid "Sit with Luma"
+msgstr "与露玛同坐"
+
+#. key=oracle_set_manually screen=AI sleep oracle source=src/ui/strings.ts:35
+msgid "Set it myself"
+msgstr "自己设定"
+
+#. key=oracle_skip screen=AI sleep oracle source=src/ui/strings.ts:36
+#. key=morning_chat_skip screen=Morning chat with Luma source=src/ui/stringsExtra.ts:107
+msgid "SKIP"
+msgstr "跳过"
+
+#. key=oracle_thinking screen=AI sleep oracle source=src/ui/strings.ts:37
+msgid "Luma reads the embers..."
+msgstr "露玛正在读取余烬……"
+
+#. key=oracle_you screen=AI sleep oracle source=src/ui/strings.ts:38
+msgid "You"
+msgstr "你"
+
+#. key=oracle_input_placeholder screen=AI sleep oracle source=src/ui/strings.ts:39
+msgid "Speak or type your answer..."
+msgstr "说出或输入你的回答……"
+
+#. key=oracle_listening screen=AI sleep oracle source=src/ui/strings.ts:40
+msgid "Listening..."
+msgstr "正在聆听……"
+
+#. key=oracle_send screen=AI sleep oracle source=src/ui/strings.ts:41
+msgid "Send"
+msgstr "发送"
+
+#. key=oracle_mic screen=AI sleep oracle source=src/ui/strings.ts:42
+msgid "Voice"
+msgstr "语音"
+
+#. key=oracle_mic_stop screen=AI sleep oracle source=src/ui/strings.ts:43
+msgid "Stop"
+msgstr "停止"
+
+#. key=oracle_result_title screen=AI sleep oracle source=src/ui/strings.ts:44
+msgid "Your starting window"
+msgstr "你的初始时段"
+
+#. key=oracle_window_strip screen=AI sleep oracle source=src/ui/strings.ts:45
+msgid "Your window"
+msgstr "你的时段"
+
+#. key=oracle_result_hint screen=AI sleep oracle source=src/ui/strings.ts:46
+msgid "A gentle target, not a test."
+msgstr "温柔的目标，不是考试。"
+
+#. key=oracle_change_later screen=AI sleep oracle source=src/ui/strings.ts:47
+msgid "You can change it later in Settings."
+msgstr "之后可以在设置中修改。"
+
+#. key=oracle_accept screen=AI sleep oracle source=src/ui/strings.ts:48
+msgid "Keep this window"
+msgstr "保留这个时段"
+
+#. key=oracle_adjust screen=AI sleep oracle source=src/ui/strings.ts:49
+msgid "Adjust times"
+msgstr "调整时间"
+
+#. key=oracle_error_title screen=AI sleep oracle source=src/ui/strings.ts:50
+#. key=sleep_plan_error_title screen=Sleep plan source=src/ui/stringsExtra.ts:118
+msgid "The stars went quiet"
+msgstr "星空沉寂了"
+
+#. key=oracle_error_body screen=AI sleep oracle source=src/ui/strings.ts:51
+msgid "No connection right now. You can retry or set the times yourself."
+msgstr "当前没有网络连接。可以重试，或自己设定时间。"
+
+#. key=oracle_retry screen=AI sleep oracle source=src/ui/strings.ts:52
+#. key=sleep_plan_retry screen=Sleep plan source=src/ui/stringsExtra.ts:123
+msgid "Try again"
+msgstr "重试"
+
+#. key=oracle_reading_message screen=AI sleep oracle source=src/ui/strings.ts:53
+msgid "The embers have spoken. This window was read from your own tale."
+msgstr "余烬已经开口。这个时段是从你的故事中读出的。"
+
+#. key=oracle_reading_reason screen=AI sleep oracle source=src/ui/strings.ts:54
+msgid "It follows the rhythm of the days you described, with a steady morning anchor."
+msgstr "它顺着你描述的日子节奏，并以稳定的早晨为锚点。"
+
+#. key=ceremony_summoning screen=Hero ceremony source=src/ui/strings.ts:58
+msgid "Summoning your hero..."
+msgstr "正在召唤你的英雄……"
+
+#. key=ceremony_awakens screen=Hero ceremony source=src/ui/strings.ts:59
+msgid "answers the call"
+msgstr "回应召唤"
+
+#. key=ceremony_flavor screen=Hero ceremony source=src/ui/strings.ts:60
+msgid "Your sleep rhythm summoned it. All heroes are equal, only looks differ."
+msgstr "你的睡眠节奏召唤了它。所有英雄实力相同，只是外貌不同。"
+
+#. key=ceremony_begin screen=Hero ceremony source=src/ui/strings.ts:61
+msgid "Begin"
+msgstr "开始"
+
+#. key=ceremony_rare_loot screen=Hero ceremony source=src/ui/strings.ts:62
+msgid "RARE LOOT"
+msgstr "稀有战利品"
+
+#. key=hero_monk screen=Heroes (display names) source=src/ui/strings.ts:65
+msgid "Monk"
+msgstr "武僧"
+
+#. key=hero_ranger screen=Heroes (display names) source=src/ui/strings.ts:66
+msgid "Ranger"
+msgstr "游侠"
+
+#. key=hero_druid screen=Heroes (display names) source=src/ui/strings.ts:67
+msgid "Druid"
+msgstr "德鲁伊"
+
+#. key=hero_rogue screen=Heroes (display names) source=src/ui/strings.ts:68
+msgid "Rogue"
+msgstr "盗贼"
+
+#. key=hero_knight screen=Heroes (display names) source=src/ui/strings.ts:69
+msgid "Knight"
+msgstr "骑士"
+
+#. key=hero_paladin screen=Heroes (display names) source=src/ui/strings.ts:70
+msgid "Paladin"
+msgstr "圣骑士"
+
+#. key=hero_ninja screen=Heroes (display names) source=src/ui/strings.ts:71
+msgid "Ninja"
+msgstr "忍者"
+
+#. key=hero_mage screen=Heroes (display names) source=src/ui/strings.ts:72
+msgid "Mage"
+msgstr "法师"
+
+#. key=hero_warlock screen=Heroes (display names) source=src/ui/strings.ts:73
+msgid "Warlock"
+msgstr "术士"
+
+#. key=heroes_title screen=Heroes gallery source=src/ui/strings.ts:76
+msgid "Heroes"
+msgstr "英雄"
+
+#. key=heroes_intro screen=Heroes gallery source=src/ui/strings.ts:77
+msgid "Your sleep window picks your hero. All heroes play the same, only looks differ."
+msgstr "你的睡眠时段决定你的英雄。所有英雄玩法相同，只是外貌不同。"
+
+#. key=heroes_early screen=Heroes gallery source=src/ui/strings.ts:78
+msgid "Lights out before 22:00"
+msgstr "22:00 前入睡"
+
+#. key=heroes_normal screen=Heroes gallery source=src/ui/strings.ts:79
+msgid "Lights out 22:00 - 23:59"
+msgstr "22:00–23:59 入睡"
+
+#. key=heroes_late screen=Heroes gallery source=src/ui/strings.ts:80
+msgid "Lights out 00:00 or later"
+msgstr "00:00 或更晚入睡"
+
+#. key=heroes_dur_short screen=Heroes gallery source=src/ui/strings.ts:81
+msgid "7-8 h in bed"
+msgstr "卧床 7–8 小时"
+
+#. key=heroes_dur_mid screen=Heroes gallery source=src/ui/strings.ts:82
+msgid "8-9 h in bed"
+msgstr "卧床 8–9 小时"
+
+#. key=heroes_dur_long screen=Heroes gallery source=src/ui/strings.ts:83
+msgid "9+ h in bed"
+msgstr "卧床 9 小时以上"
+
+#. key=heroes_current screen=Heroes gallery source=src/ui/strings.ts:84
+msgid "Yours"
+msgstr "你的"
+
+#. key=home_hearts screen=Home source=src/ui/strings.ts:88
+msgid "Hearts"
+msgstr "生命"
+
+#. key=home_streak screen=Home source=src/ui/strings.ts:89
+msgid "Perfect week"
+msgstr "完美一周"
+
+#. key=home_level screen=Home source=src/ui/strings.ts:90
+msgid "LV"
+msgstr "等级"
+
+#. key=home_lvl screen=Home source=src/ui/strings.ts:91
+msgid "LVL"
+msgstr "等级"
+
+#. key=home_window screen=Home source=src/ui/strings.ts:92
+#. key=settings_window screen=Settings source=src/ui/strings.ts:206
+msgid "Sleep window"
+msgstr "睡眠时段"
+
+#. key=home_sleep screen=Home source=src/ui/strings.ts:93
+msgid "Sleep"
+msgstr "睡觉"
+
+#. key=home_wakeup screen=Home context=action source=src/ui/strings.ts:94
+msgctxt "action"
+msgid "Wake up"
+msgstr "起床"
+
+#. key=home_sleeping_hint screen=Home source=src/ui/strings.ts:95
+msgid "Hero is asleep. Tap \"Wake up\" when you get up!"
+msgstr "英雄正在睡觉。起床后请点击“起床”！"
+
+#. key=home_no_hero screen=Home source=src/ui/strings.ts:96
+msgid "No hero yet. Complete the summoning first."
+msgstr "还没有英雄。请先完成召唤。"
+
+#. key=home_nav_mosaic screen=Home source=src/ui/strings.ts:97
+msgid "MOSAIC"
+msgstr "图鉴"
+
+#. key=home_nav_bag screen=Home source=src/ui/strings.ts:98
+msgid "BAG"
+msgstr "背包"
+
+#. key=home_nav_heroes screen=Home source=src/ui/strings.ts:99
+msgid "HEROES"
+msgstr "英雄"
+
+#. key=home_nav_settings screen=Home source=src/ui/strings.ts:100
+msgid "SETTINGS"
+msgstr "设置"
+
+#. key=home_sleep_plan screen=Home source=src/ui/strings.ts:101
+msgid "Sleep analysis"
+msgstr "睡眠分析"
+
+#. key=home_menu_tagline screen=Home source=src/ui/strings.ts:102
+msgid "THE NIGHTLY WATCH"
+msgstr "夜间守望"
+
+#. key=outcome_perfect screen=Night outcomes source=src/ui/strings.ts:105
+#. key=stat_perfect screen=Stat chips source=src/ui/strings.ts:123
+msgid "PERFECT"
+msgstr "完美"
+
+#. key=outcome_good screen=Night outcomes source=src/ui/strings.ts:106
+msgid "GOOD"
+msgstr "良好"
+
+#. key=outcome_bad screen=Night outcomes source=src/ui/strings.ts:107
+msgid "BAD"
+msgstr "糟糕"
+
+#. key=outcome_terrible screen=Night outcomes source=src/ui/strings.ts:108
+msgid "TERRIBLE"
+msgstr "极差"
+
+#. key=outcome_missed screen=Night outcomes source=src/ui/strings.ts:109
+msgid "MISSED"
+msgstr "未记录"
+
+#. key=banner_perfect_night screen=Banners (result headlines) source=src/ui/strings.ts:112
+msgid "PERFECT NIGHT"
+msgstr "完美之夜"
+
+#. key=banner_hero_fallen screen=Banners (result headlines) source=src/ui/strings.ts:113
+msgid "YOUR HERO HAS FALLEN"
+msgstr "你的英雄倒下了"
+
+#. key=banner_hero_awakens screen=Banners (result headlines) source=src/ui/strings.ts:114
+msgid "YOUR HERO AWAKENS"
+msgstr "你的英雄苏醒了"
+
+#. key=reward_hp screen=Reward rows source=src/ui/strings.ts:117
+msgid "+1 HP"
+msgstr "+1 生命"
+
+#. key=reward_xp screen=Reward rows source=src/ui/strings.ts:118
+msgid "+100 XP"
+msgstr "+100 经验"
+
+#. key=reward_gold_pixel screen=Reward rows source=src/ui/strings.ts:119
+msgid "GOLD PIXEL EARNED"
+msgstr "获得金色像素"
+
+#. key=stat_streak screen=Stat chips source=src/ui/strings.ts:122
+msgid "STREAK"
+msgstr "连续"
+
+#. key=morning_title screen=Morning scene source=src/ui/strings.ts:126
+msgid "Morning report"
+msgstr "晨间报告"
+
+#. key=morning_continue screen=Morning scene source=src/ui/strings.ts:127
+msgid "Continue"
+msgstr "继续"
+
+#. key=morning_missed screen=Morning scene source=src/ui/strings.ts:128
+msgid "No check-in. The night went unrecorded."
+msgstr "没有签到。这一夜未记录。"
+
+#. key=morning_line_perfect screen=Morning scene source=src/ui/strings.ts:129
+msgid "A perfect night! Your hero is glowing."
+msgstr "完美的夜晚！你的英雄容光焕发。"
+
+#. key=morning_line_good screen=Morning scene source=src/ui/strings.ts:130
+msgid "A solid night. The hero is content."
+msgstr "不错的一夜。英雄很满足。"
+
+#. key=morning_line_bad screen=Morning scene source=src/ui/strings.ts:131
+msgid "A rough night. The hero took damage."
+msgstr "艰难的一夜。英雄受伤了。"
+
+#. key=morning_line_terrible screen=Morning scene source=src/ui/strings.ts:132
+msgid "A disastrous night. The hero barely made it."
+msgstr "灾难般的一夜。英雄勉强撑了过来。"
+
+#. key=death_title screen=Death & resurrection source=src/ui/strings.ts:135
+msgid "You died"
+msgstr "你死了"
+
+#. key=death_body screen=Death & resurrection source=src/ui/strings.ts:136
+msgid "The hero falls. The hearts are empty."
+msgstr "英雄倒下了。生命之心已经空了。"
+
+#. key=death_resurrect_cta screen=Death & resurrection source=src/ui/strings.ts:137
+msgid "Attempt resurrection"
+msgstr "尝试复活"
+
+#. key=death_hint screen=Death & resurrection source=src/ui/strings.ts:138
+msgid "Soul Tether mini-game: tap when the cursor is in the golden zone."
+msgstr "「灵魂羁绊」小游戏：当光标进入金色区域时点击。"
+
+#. key=death_gone screen=Death & resurrection source=src/ui/strings.ts:139
+msgid "Your hero is gone."
+msgstr "你的英雄消失了。"
+
+#. key=death_new_hero screen=Death & resurrection source=src/ui/strings.ts:140
+msgid "Summon a new hero"
+msgstr "召唤新英雄"
+
+#. key=death_no_charge screen=Death & resurrection source=src/ui/strings.ts:141
+msgid "Soul Tether is recharging (1 use per 7 days)."
+msgstr "灵魂羁绊正在充能（每 7 天可使用 1 次）。"
+
+#. key=death_watch_ends screen=Death & resurrection source=src/ui/strings.ts:142
+msgid "0 HP - THE WATCH ENDS"
+msgstr "0 生命 - 守望结束"
+
+#. key=death_soul_tether screen=Death & resurrection source=src/ui/strings.ts:143
+msgid "SOUL TETHER"
+msgstr "灵魂羁绊"
+
+#. key=death_let_go screen=Death & resurrection source=src/ui/strings.ts:144
+msgid "LET GO"
+msgstr "放手"
+
+#. key=soul_title screen=Death & resurrection source=src/ui/strings.ts:146
+msgid "Soul Tether"
+msgstr "灵魂羁绊"
+
+#. key=soul_round screen=Death & resurrection source=src/ui/strings.ts:147
+msgid "Round"
+msgstr "回合"
+
+#. key=soul_instruction screen=Death & resurrection source=src/ui/strings.ts:148
+msgid "Tap anywhere when the cursor is inside the golden zone."
+msgstr "当光标位于金色区域内时，点击屏幕任意位置。"
+
+#. key=soul_goal screen=Death & resurrection source=src/ui/strings.ts:149
+msgid "Land 2 hits out of 3 to revive your hero."
+msgstr "3 次中命中 2 次即可复活你的英雄。"
+
+#. key=soul_tap screen=Death & resurrection source=src/ui/strings.ts:150
+msgid "Tap now!"
+msgstr "快点击！"
+
+#. key=soul_hit screen=Death & resurrection source=src/ui/strings.ts:151
+msgid "Hit!"
+msgstr "命中！"
+
+#. key=soul_miss screen=Death & resurrection source=src/ui/strings.ts:152
+msgid "Miss..."
+msgstr "未命中……"
+
+#. key=soul_success screen=Death & resurrection source=src/ui/strings.ts:153
+msgid "The tether holds. The hero returns."
+msgstr "羁绊稳固。英雄回来了。"
+
+#. key=soul_fail screen=Death & resurrection source=src/ui/strings.ts:154
+msgid "The tether breaks."
+msgstr "羁绊断裂。"
+
+#. key=mosaic_title screen=Mosaic source=src/ui/strings.ts:157
+msgid "Year mosaic"
+msgstr "年度图鉴"
+
+#. key=mosaic_level screen=Mosaic source=src/ui/strings.ts:158
+msgid "Level"
+msgstr "等级"
+
+#. key=mosaic_streak screen=Mosaic source=src/ui/strings.ts:159
+msgid "Streak"
+msgstr "连续"
+
+#. key=mosaic_perfect screen=Mosaic source=src/ui/strings.ts:160
+msgid "Perfect"
+msgstr "完美"
+
+#. key=mosaic_legend screen=Mosaic source=src/ui/strings.ts:161
+msgid "Gold = perfect · Gray = good/bad · Black = terrible"
+msgstr "金色 = 完美 · 灰色 = 良好/糟糕 · 黑色 = 极差"
+
+#. key=mosaic_empty screen=Mosaic source=src/ui/strings.ts:162
+msgid "No nights recorded yet. Sleep well tonight!"
+msgstr "还没有记录。今晚好好睡一觉吧！"
+
+#. key=chest_title screen=Chest source=src/ui/strings.ts:165
+msgid "Loot chest"
+msgstr "战利品宝箱"
+
+#. key=chest_tap screen=Chest source=src/ui/strings.ts:166
+msgid "Tap the chest to open it!"
+msgstr "点击宝箱打开它！"
+
+#. key=chest_none screen=Chest source=src/ui/strings.ts:167
+msgid "No chest yet. Earn one with a Perfect Week (7 clean nights)."
+msgstr "还没有宝箱。连续 7 个良好夜晚即可获得完美一周奖励。"
+
+#. key=chest_earned screen=Chest source=src/ui/strings.ts:168
+msgid "Cosmetic flair — not a bag item."
+msgstr "外观特效，不是背包物品。"
+
+#. key=chest_in_bag screen=Chest source=src/ui/strings.ts:169
+msgid "Added to your bag. Equip it from a slot."
+msgstr "已加入背包。可从槽位装备。"
+
+#. key=chest_take screen=Chest source=src/ui/strings.ts:170
+msgid "Take"
+msgstr "领取"
+
+#. key=rarity_common screen=Chest source=src/ui/strings.ts:171
+msgid "Common"
+msgstr "普通"
+
+#. key=rarity_rare screen=Chest source=src/ui/strings.ts:172
+msgid "Rare"
+msgstr "稀有"
+
+#. key=rarity_epic screen=Chest source=src/ui/strings.ts:173
+msgid "Epic"
+msgstr "史诗"
+
+#. key=inventory_title screen=Inventory source=src/ui/strings.ts:176
+msgid "Bag"
+msgstr "背包"
+
+#. key=inventory_hint screen=Inventory source=src/ui/strings.ts:177
+msgid "Tap a slot to equip or change gear."
+msgstr "点击槽位以装备或更换物品。"
+
+#. key=inventory_armor screen=Inventory source=src/ui/strings.ts:178
+msgid "Armor"
+msgstr "护甲"
+
+#. key=inventory_armor_desc screen=Inventory source=src/ui/strings.ts:179
+msgid "Armor slot — passive protection"
+msgstr "护甲槽 - 被动保护"
+
+#. key=inventory_utilities screen=Inventory source=src/ui/strings.ts:180
+msgid "Utilities"
+msgstr "工具"
+
+#. key=inventory_utilities_desc screen=Inventory source=src/ui/strings.ts:181
+msgid "Utilities slot — tools & buffs"
+msgstr "工具槽 - 道具与增益"
+
+#. key=inventory_charm screen=Inventory source=src/ui/strings.ts:182
+msgid "Charm"
+msgstr "饰品"
+
+#. key=inventory_charm_desc screen=Inventory source=src/ui/strings.ts:183
+msgid "Charm slot — cosmetics"
+msgstr "饰品槽 - 外观"
+
+#. key=inventory_slot_empty screen=Inventory source=src/ui/strings.ts:184
+msgid "Nothing equipped"
+msgstr "未装备任何物品"
+
+#. key=inventory_consumables screen=Inventory source=src/ui/strings.ts:185
+msgid "Items"
+msgstr "物品"
+
+#. key=inventory_empty screen=Inventory source=src/ui/strings.ts:186
+msgid "Nothing yet. Win chests with Perfect Weeks."
+msgstr "还没有物品。赢得完美一周即可获得宝箱。"
+
+#. key=inventory_equipped screen=Inventory source=src/ui/strings.ts:187
+msgid "Equipped"
+msgstr "已装备"
+
+#. key=inventory_to_armor screen=Inventory source=src/ui/strings.ts:188
+msgid "TO ARMOR"
+msgstr "移至护甲"
+
+#. key=inventory_to_charm screen=Inventory source=src/ui/strings.ts:189
+msgid "TO CHARM"
+msgstr "移至饰品"
+
+#. key=inventory_unequip screen=Inventory source=src/ui/strings.ts:190
+msgid "REMOVE"
+msgstr "卸下"
+
+#. key=inventory_use screen=Inventory source=src/ui/strings.ts:191
+msgid "USE"
+msgstr "使用"
+
+#. key=artifact_iron_armor screen=Artifact descriptions source=src/ui/strings.ts:194
+msgid "Absorbs one HP loss, then breaks. Works automatically."
+msgstr "吸收一次生命损失后损坏。自动生效。"
+
+#. key=artifact_phoenix_feather screen=Artifact descriptions source=src/ui/strings.ts:195
+msgid "On death, offer to rise from the ashes. One use."
+msgstr "死亡时可选择浴火重生。仅限一次。"
+
+#. key=artifact_hourglass screen=Artifact descriptions source=src/ui/strings.ts:196
+msgid "Upgrades one bad night from the last 24 h to GOOD."
+msgstr "把过去 24 小时内一个糟糕的夜晚提升为良好。"
+
+#. key=artifact_lucky_coin screen=Artifact descriptions source=src/ui/strings.ts:197
+msgid "Your next chest is guaranteed Rare or better."
+msgstr "下一个宝箱必定为稀有或更高品质。"
+
+#. key=artifact_second_wind screen=Artifact descriptions source=src/ui/strings.ts:198
+msgid "First TERRIBLE night each week: -1 HP instead of -2. Equip to activate."
+msgstr "每周第一个极差夜晚：只损失 1 点生命而非 2 点。装备后生效。"
+
+#. key=artifact_coffee_amulet screen=Artifact descriptions source=src/ui/strings.ts:199
+msgid "Bedtime tolerance +30 min for 7 days."
+msgstr "连续 7 天入睡宽限 +30 分钟。"
+
+#. key=artifact_alarm_bell screen=Artifact descriptions source=src/ui/strings.ts:200
+msgid "Wake-up tolerance +30 min for 7 days."
+msgstr "连续 7 天起床宽限 +30 分钟。"
+
+#. key=artifact_warm_blanket screen=Artifact descriptions source=src/ui/strings.ts:201
+msgid "No oversleep penalty while equipped."
+msgstr "装备期间没有睡过头惩罚。"
+
+#. key=artifact_night_watch screen=Artifact descriptions source=src/ui/strings.ts:202
+msgid "One missed check-in per week is auto-filled as GOOD. Equip to activate."
+msgstr "每周一次漏签会自动记为良好。装备后生效。"
+
+#. key=settings_title screen=Settings source=src/ui/strings.ts:205
+msgid "Settings"
+msgstr "设置"
+
+#. key=settings_change screen=Settings source=src/ui/strings.ts:207
+msgid "Change window"
+msgstr "更改时段"
+
+#. key=settings_notifications screen=Settings source=src/ui/strings.ts:208
+msgid "Notifications"
+msgstr "通知"
+
+#. key=settings_on screen=Settings source=src/ui/strings.ts:209
+msgid "ON"
+msgstr "开"
+
+#. key=settings_off screen=Settings source=src/ui/strings.ts:210
+msgid "OFF"
+msgstr "关"
+
+#. key=settings_eink screen=Settings source=src/ui/strings.ts:211
+msgid "E-ink device"
+msgstr "墨水屏设备"
+
+#. key=settings_scan_nfc screen=Settings source=src/ui/strings.ts:212
+msgid "Scan Quote (NFC)"
+msgstr "扫描 Quote（NFC）"
+
+#. key=settings_scanning screen=Settings source=src/ui/strings.ts:213
+msgid "Hold phone to Quote..."
+msgstr "将手机贴近 Quote……"
+
+#. key=settings_device_id screen=Settings source=src/ui/strings.ts:214
+msgid "Device ID"
+msgstr "设备 ID"
+
+#. key=settings_device_id_hint screen=Settings source=src/ui/strings.ts:215
+msgid "Tap Scan, then hold your phone to the Quote - the device ID is read and filled in for you."
+msgstr "点击“扫描”，然后把手机贴近 Quote，设备 ID 会自动读取并填入。"
+
+#. key=settings_api_key screen=Settings source=src/ui/strings.ts:217
+msgid "API key"
+msgstr "API 密钥"
+
+#. key=settings_api_key_hint screen=Settings source=src/ui/strings.ts:218
+msgid "Get a key once in the Dot app (Open Platform > API keys > Create), then paste the dot_app_... token here."
+msgstr "在 Dot 应用（Open Platform > API keys > Create）中获取一次密钥，然后把 dot_app_... 令牌粘贴到这里。"
+
+#. key=settings_customize screen=Settings source=src/ui/strings.ts:220
+msgid "Customize widgets!"
+msgstr "自定义小组件！"
+
+#. key=settings_reset screen=Settings source=src/ui/strings.ts:221
+msgid "Reset progress"
+msgstr "重置进度"
+
+#. key=settings_reset_confirm screen=Settings source=src/ui/strings.ts:222
+msgid "Reset ALL progress?"
+msgstr "重置所有进度？"
+
+#. key=settings_version screen=Settings source=src/ui/strings.ts:223
+msgid "v0.1.0"
+msgstr "v0.1.0"
+
+#. key=settings_demo_on screen=Settings source=src/ui/strings.ts:224
+msgid "DEMO MODE ACTIVE"
+msgstr "演示模式已开启"
+
+#. key=tutorial_title screen=Tutorial source=src/ui/strings.ts:227
+msgid "How to play"
+msgstr "玩法说明"
+
+#. key=tutorial_card1_title screen=Tutorial source=src/ui/strings.ts:228
+msgid "1. Tap Sleep at night"
+msgstr "1. 晚上点击“睡觉”"
+
+#. key=tutorial_card1_body screen=Tutorial source=src/ui/strings.ts:229
+msgid "Bedtime? One tap on Sleep and your hero sets off on a night adventure while you rest."
+msgstr "该睡觉了？轻轻一点“睡觉”，英雄就会在你休息时踏上夜间冒险。"
+
+#. key=tutorial_card2_title screen=Tutorial source=src/ui/strings.ts:231
+msgid "2. Wake up on time"
+msgstr "2. 按时起床"
+
+#. key=tutorial_card2_body screen=Tutorial source=src/ui/strings.ts:232
+msgid "Wake up near your window and the hero comes home with loot and XP. Short or late nights cost hearts."
+msgstr "在你的时段内起床，英雄就会带着战利品和经验归来。睡得太短或太晚会损失生命。"
+
+#. key=tutorial_card3_title screen=Tutorial source=src/ui/strings.ts:234
+msgid "3. Survive the week"
+msgstr "3. 撑过一周"
+
+#. key=tutorial_card3_body screen=Tutorial source=src/ui/strings.ts:235
+msgid "7 clean nights in a row: level up plus a loot chest. At 0 hearts your hero dies. One resurrection per 7 days."
+msgstr "连续 7 个良好夜晚：升级并获得一个战利品宝箱。生命为 0 时英雄死亡。每 7 天可复活一次。"
+
+#. key=tutorial_done screen=Tutorial source=src/ui/strings.ts:237
+msgid "Got it"
+msgstr "明白了"
+
+#. key=gallery_title screen=Tutorial source=src/ui/strings.ts:239
+msgid "Art Gallery"
+msgstr "美术图库"
+
+#. key=gallery_body screen=Tutorial source=src/ui/strings.ts:240
+msgid "QA wall: every pipeline asset, straight from assets/manifest.ts."
+msgstr "QA 墙：来自 assets/manifest.ts 的全部管线资源。"
+
+#. key=common_back screen=Common source=src/ui/strings.ts:242
+msgid "Back"
+msgstr "返回"
+
+#. key=common_confirm screen=Common source=src/ui/strings.ts:243
+msgid "Confirm"
+msgstr "确认"
+
+#. key=common_cancel screen=Common source=src/ui/strings.ts:244
+msgid "Cancel"
+msgstr "取消"
+
+#. key=onboarding_min_hours screen=Onboarding duration warnings source=src/ui/stringsExtra.ts:8
+msgid "Minimum 7 hours"
+msgstr "最少 7 小时"
+
+#. key=onboarding_max_hours screen=Onboarding duration warnings source=src/ui/stringsExtra.ts:9
+msgid "Maximum 12 hours"
+msgstr "最多 12 小时"
+
+#. key=journal_title screen=Sleep journal source=src/ui/stringsExtra.ts:12
+msgid "Sleep journal"
+msgstr "睡眠日志"
+
+#. key=journal_empty screen=Sleep journal source=src/ui/stringsExtra.ts:13
+msgid "No nights recorded yet. Your story starts tonight!"
+msgstr "还没有记录。你的故事从今晚开始！"
+
+#. key=journal_no_checkin screen=Sleep journal source=src/ui/stringsExtra.ts:14
+msgid "No check-in recorded"
+msgstr "没有签到记录"
+
+#. key=journal_score screen=Sleep journal source=src/ui/stringsExtra.ts:15
+msgid "Score"
+msgstr "评分"
+
+#. key=guide_title screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:18
+msgid "How it works"
+msgstr "玩法说明"
+
+#. key=guide_window_title screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:19
+msgid "Your sleep window"
+msgstr "你的睡眠时段"
+
+#. key=guide_window_body screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:20
+msgid "The bed and wake times your hero judges every night by. Stay close for a perfect score."
+msgstr "英雄每晚据此评判的入睡和起床时间。尽量贴近它，就能获得完美评分。"
+
+#. key=guide_scoring_title screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:22
+msgid "Night score"
+msgstr "夜间评分"
+
+#. key=guide_scoring_start screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:23
+msgid "Every night starts at 100 points."
+msgstr "每个夜晚都从 100 分开始。"
+
+#. key=guide_scoring_penalties screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:24
+msgid "Late or early bed/wake-up: up to -30 each. Short sleep: up to -40. Oversleeping the window by 2 h or more: -10."
+msgstr "入睡或起床过早/过晚：各最多 -30。睡眠不足：最多 -40。超过时段 2 小时或以上：-10。"
+
+#. key=guide_scoring_bands screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:26
+msgid "85+ PERFECT: +1 HP, 100 XP. 60+ GOOD: 60 XP. 40+ BAD: -1 HP, 25 XP. Below 40 TERRIBLE: -2 HP."
+msgstr "85+ 完美：+1 生命，100 经验。60+ 良好：60 经验。40+ 糟糕：-1 生命，25 经验。低于 40 极差：-2 生命。"
+
+#. key=guide_scoring_streak screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:28
+msgid "7 clean nights in a row: level up + loot chest. At 0 HP the hero dies."
+msgstr "连续 7 个良好夜晚：升级并获得宝箱。生命为 0 时英雄死亡。"
+
+#. key=guide_reminders_title screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:29
+msgid "Reminders"
+msgstr "提醒"
+
+#. key=guide_reminders_body screen=Guide ("How it works" memo) source=src/ui/stringsExtra.ts:30
+msgid "Bedtime push 1 h before your window. Wake reminder pinned in the shade while the hero sleeps. Morning summary 15 min after wake time. Toggle in Settings."
+msgstr "在时段开始前 1 小时推送入睡提醒。英雄睡觉时，起床提醒会固定在通知栏。起床后 15 分钟发送晨间总结。可在设置中开关。"
+
+#. key=mifit_title screen=Mi Fitness source=src/ui/stringsExtra.ts:34
+msgid "Mi Fitness"
+msgstr "小米运动健康"
+
+#. key=mifit_login screen=Mi Fitness source=src/ui/stringsExtra.ts:35
+msgid "Login to Xiaomi account"
+msgstr "登录小米账号"
+
+#. key=mifit_region screen=Mi Fitness source=src/ui/stringsExtra.ts:36
+msgid "Region"
+msgstr "地区"
+
+#. key=mifit_region_de screen=Mi Fitness source=src/ui/stringsExtra.ts:37
+msgid "de - Europe"
+msgstr "de - 欧洲"
+
+#. key=mifit_region_cn screen=Mi Fitness source=src/ui/stringsExtra.ts:38
+msgid "cn - China Mainland"
+msgstr "cn - 中国大陆"
+
+#. key=mifit_region_ru screen=Mi Fitness source=src/ui/stringsExtra.ts:39
+msgid "ru - Russia"
+msgstr "ru - 俄罗斯"
+
+#. key=mifit_region_i2 screen=Mi Fitness source=src/ui/stringsExtra.ts:40
+msgid "i2 - India"
+msgstr "i2 - 印度"
+
+#. key=mifit_region_sg screen=Mi Fitness source=src/ui/stringsExtra.ts:41
+msgid "sg - Singapore / international"
+msgstr "sg - 新加坡 / 国际"
+
+#. key=mifit_region_us screen=Mi Fitness source=src/ui/stringsExtra.ts:42
+msgid "us - United States"
+msgstr "us - 美国"
+
+#. key=mifit_region_help screen=Mi Fitness source=src/ui/stringsExtra.ts:43
+msgid "Use the region selected in your Mi Fitness profile, not necessarily your Xiaomi Account country. If unsure, check Mi Fitness > Profile > Settings > Region."
+msgstr "请使用 Mi Fitness 个人资料中选择的地区，而不一定是小米账号所在国家。如果不确定，请查看 Mi Fitness > 个人资料 > 设置 > 地区。"
+
+#. key=mifit_username screen=Mi Fitness source=src/ui/stringsExtra.ts:45
+msgid "Xiaomi login"
+msgstr "小米登录名"
+
+#. key=mifit_password screen=Mi Fitness source=src/ui/stringsExtra.ts:46
+msgid "Password"
+msgstr "密码"
+
+#. key=mifit_connect screen=Mi Fitness source=src/ui/stringsExtra.ts:47
+msgid "Connect"
+msgstr "连接"
+
+#. key=mifit_connecting screen=Mi Fitness source=src/ui/stringsExtra.ts:48
+msgid "Connecting..."
+msgstr "正在连接……"
+
+#. key=mifit_email_sent screen=Mi Fitness source=src/ui/stringsExtra.ts:49
+msgid "Xiaomi sent a one-time code to your account email."
+msgstr "小米已向你的账号邮箱发送一次性验证码。"
+
+#. key=mifit_email_code screen=Mi Fitness source=src/ui/stringsExtra.ts:50
+msgid "Email code"
+msgstr "邮箱验证码"
+
+#. key=mifit_verify screen=Mi Fitness source=src/ui/stringsExtra.ts:51
+msgid "Verify code"
+msgstr "验证验证码"
+
+#. key=mifit_verifying screen=Mi Fitness source=src/ui/stringsExtra.ts:52
+msgid "Verifying..."
+msgstr "正在验证……"
+
+#. key=mifit_security screen=Mi Fitness source=src/ui/stringsExtra.ts:53
+msgid "We never save your Xiaomi password or email code. After login, only an encrypted session token is stored on this device so you can stay connected."
+msgstr "我们绝不会保存你的小米密码或邮箱验证码。登录后，本设备只会保存加密的会话令牌，让你保持连接。"
+
+#. key=mifit_connected screen=Mi Fitness source=src/ui/stringsExtra.ts:55
+msgid "Mi Fitness connected"
+msgstr "小米运动健康已连接"
+
+#. key=mifit_saved_device screen=Mi Fitness source=src/ui/stringsExtra.ts:56
+msgid "Saved on this device"
+msgstr "已保存在本设备"
+
+#. key=mifit_disconnect screen=Mi Fitness source=src/ui/stringsExtra.ts:57
+msgid "Disconnect"
+msgstr "断开连接"
+
+#. key=mifit_error_generic screen=Mi Fitness source=src/ui/stringsExtra.ts:58
+msgid "Mi Fitness login failed."
+msgstr "小米运动健康登录失败。"
+
+#. key=settings_version_full screen=Settings (sprite redesign rows — split from strings.ts for line cap) source=src/ui/stringsExtra.ts:61
+msgid "Version 0.1.0"
+msgstr "版本 0.1.0"
+
+#. key=settings_not_linked screen=Settings (sprite redesign rows — split from strings.ts for line cap) source=src/ui/stringsExtra.ts:62
+msgid "Not linked"
+msgstr "未关联"
+
+#. key=settings_linked screen=Settings (sprite redesign rows — split from strings.ts for line cap) source=src/ui/stringsExtra.ts:63
+msgid "Linked"
+msgstr "已关联"
+
+#. key=settings_cooldown screen=Settings (sprite redesign rows — split from strings.ts for line cap) source=src/ui/stringsExtra.ts:64
+msgid "7-day cooldown"
+msgstr "7 天冷却"
+
+#. key=settings_mifit screen=Settings (sprite redesign rows — split from strings.ts for line cap) source=src/ui/stringsExtra.ts:65
+msgid "Mi Fit"
+msgstr "小米运动"
+
+#. key=settings_connected screen=Settings (sprite redesign rows — split from strings.ts for line cap) source=src/ui/stringsExtra.ts:66
+msgid "Connected"
+msgstr "已连接"
+
+#. key=debug_title screen=Debug (temporary, M0-M1) source=src/ui/stringsExtra.ts:69
+msgid "-- Debug (temporary) --"
+msgstr "-- 调试（临时） --"
+
+#. key=debug_presets screen=Debug (temporary, M0-M1) source=src/ui/stringsExtra.ts:70
+msgid "State presets"
+msgstr "状态预设"
+
+#. key=debug_empty screen=Debug (temporary, M0-M1) source=src/ui/stringsExtra.ts:71
+msgid "Empty"
+msgstr "空"
+
+#. key=debug_mid screen=Debug (temporary, M0-M1) source=src/ui/stringsExtra.ts:72
+msgid "Mid-game"
+msgstr "游戏中期"
+
+#. key=debug_death screen=Debug (temporary, M0-M1) source=src/ui/stringsExtra.ts:73
+msgid "Death"
+msgstr "死亡"
+
+#. key=inventory_badge_auto screen=Inventory badges (split from strings.ts for line cap) source=src/ui/stringsExtra.ts:76
+msgid "AUTO"
+msgstr "自动"
+
+#. key=inventory_badge_active screen=Inventory badges (split from strings.ts for line cap) source=src/ui/stringsExtra.ts:77
+msgid "ACTIVE"
+msgstr "生效中"
+
+#. key=inventory_badge_next_chest screen=Inventory badges (split from strings.ts for line cap) source=src/ui/stringsExtra.ts:78
+#. key=util_badge_next_chest screen=Utility feedback alerts source=src/ui/stringsExtra.ts:98
+msgid "NEXT CHEST"
+msgstr "下个宝箱"
+
+#. key=equip_current screen=Equip slot picker source=src/ui/stringsExtra.ts:81
+msgid "CURRENTLY EQUIPPED"
+msgstr "当前装备"
+
+#. key=equip_available screen=Equip slot picker source=src/ui/stringsExtra.ts:82
+msgid "AVAILABLE GEAR"
+msgstr "可用装备"
+
+#. key=equip_none screen=Equip slot picker source=src/ui/stringsExtra.ts:83
+msgid "No equipment in your bag yet."
+msgstr "背包里还没有装备。"
+
+#. key=equip_cta screen=Equip slot picker source=src/ui/stringsExtra.ts:84
+msgid "EQUIP"
+msgstr "装备"
+
+#. key=equip_in_other screen=Equip slot picker source=src/ui/stringsExtra.ts:85
+msgid "In"
+msgstr "在"
+
+#. key=equip_charm_empty screen=Equip slot picker source=src/ui/stringsExtra.ts:86
+msgid "No charms yet. Open chests to collect skins."
+msgstr "还没有饰品。打开宝箱收集外观吧。"
+
+#. key=util_section_equippable screen=Utility picker sections source=src/ui/stringsExtra.ts:89
+msgid "EQUIPPABLE GEAR"
+msgstr "可装备"
+
+#. key=util_section_tools screen=Utility picker sections source=src/ui/stringsExtra.ts:90
+msgid "TOOLS & ITEMS"
+msgstr "工具与物品"
+
+#. key=util_alert_hourglass_ok screen=Utility feedback alerts source=src/ui/stringsExtra.ts:93
+msgid "Night upgraded to GOOD!"
+msgstr "夜晚已提升为良好！"
+
+#. key=util_alert_hourglass_fail screen=Utility feedback alerts source=src/ui/stringsExtra.ts:94
+msgid "No recent rough night to rewrite."
+msgstr "最近没有可改写的糟糕夜晚。"
+
+#. key=util_alert_lucky_coin screen=Utility feedback alerts source=src/ui/stringsExtra.ts:95
+msgid "Lucky Coin will bless your next chest automatically."
+msgstr "幸运币会自动祝福你的下一个宝箱。"
+
+#. key=util_alert_phoenix screen=Utility feedback alerts source=src/ui/stringsExtra.ts:96
+msgid "The feather awakens only when the hero falls."
+msgstr "只有英雄倒下时，羽毛才会苏醒。"
+
+#. key=util_alert_timed_active screen=Utility feedback alerts source=src/ui/stringsExtra.ts:97
+msgid "Active — effect running."
+msgstr "生效中 - 效果正在运行。"
+
+#. key=util_badge_on_death screen=Utility feedback alerts source=src/ui/stringsExtra.ts:99
+msgid "ON DEATH"
+msgstr "死亡时"
+
+#. key=phoenix_offer screen=Phoenix / Death source=src/ui/stringsExtra.ts:102
+msgid "USE PHOENIX FEATHER"
+msgstr "使用凤凰羽毛"
+
+#. key=phoenix_rise screen=Phoenix / Death source=src/ui/stringsExtra.ts:103
+msgid "RISE FROM THE ASHES"
+msgstr "浴火重生"
+
+#. key=phoenix_gone screen=Phoenix / Death source=src/ui/stringsExtra.ts:104
+msgid "The phoenix has flown. No feather remains."
+msgstr "凤凰已经飞走，没有羽毛留下了。"
+
+#. key=morning_chat_done screen=Morning chat with Luma source=src/ui/stringsExtra.ts:108
+msgid "Continue your quest"
+msgstr "继续冒险"
+
+#. key=morning_chat_input_hint screen=Morning chat with Luma source=src/ui/stringsExtra.ts:109
+msgid "Write your answer..."
+msgstr "写下你的回答……"
+
+#. key=morning_chat_greeting_loading screen=Morning chat with Luma source=src/ui/stringsExtra.ts:110
+msgid "Luma stirs her morning tea..."
+msgstr "露玛正在煮晨茶……"
+
+#. key=morning_chat_error_title screen=Morning chat with Luma source=src/ui/stringsExtra.ts:111
+msgid "The morning mist is thick"
+msgstr "晨雾浓重"
+
+#. key=morning_chat_error_body screen=Morning chat with Luma source=src/ui/stringsExtra.ts:112
+msgid "Could not reach Luma. Skip or retry."
+msgstr "无法联系露玛。可以跳过或重试。"
+
+#. key=sleep_plan_button screen=Sleep plan source=src/ui/stringsExtra.ts:116
+msgid "Divine my sleep"
+msgstr "为我占卜睡眠"
+
+#. key=sleep_plan_loading screen=Sleep plan source=src/ui/stringsExtra.ts:117
+msgid "Luma reads the stars..."
+msgstr "露玛正在读取星辰……"
+
+#. key=sleep_plan_error_body screen=Sleep plan source=src/ui/stringsExtra.ts:119
+msgid "Could not reach the oracle. Try again later."
+msgstr "无法联系先知。请稍后再试。"
+
+#. key=sleep_plan_expired_title screen=Sleep plan source=src/ui/stringsExtra.ts:120
+msgid "The mirror has clouded"
+msgstr "镜像已蒙尘"
+
+#. key=sleep_plan_expired_body screen=Sleep plan source=src/ui/stringsExtra.ts:121
+msgid "Reconnect your Xiaomi account to read the stars again."
+msgstr "重新连接小米账号，才能再次读取星辰。"
+
+#. key=sleep_plan_reconnect screen=Sleep plan source=src/ui/stringsExtra.ts:122
+msgid "Reconnect"
+msgstr "重新连接"
+
+#. key=sleep_plan_done screen=Sleep plan source=src/ui/stringsExtra.ts:124
+msgid "Return to camp"
+msgstr "返回营地"
+
+#. key=sleep_plan_ritual_title screen=Sleep plan source=src/ui/stringsExtra.ts:127
+msgid "Pre-sleep ritual"
+msgstr "睡前仪式"
+
+#. key=sleep_plan_reason_title screen=Sleep plan source=src/ui/stringsExtra.ts:128
+msgid "Why this window"
+msgstr "为什么是这个时段"
+
+#. key=sleep_plan_stats_title screen=Sleep plan source=src/ui/stringsExtra.ts:129
+msgid "Your month"
+msgstr "你的本月"
+
+#. key=sleep_plan_nights screen=Sleep plan source=src/ui/stringsExtra.ts:130
+msgid "nights"
+msgstr "晚数"
+
+#. key=sleep_plan_avg_duration screen=Sleep plan source=src/ui/stringsExtra.ts:131
+msgid "avg duration"
+msgstr "平均时长"
+
+#. key=sleep_plan_consistency screen=Sleep plan source=src/ui/stringsExtra.ts:132
+msgid "consistency"
+msgstr "规律性"
+
+#. key=sleep_plan_expand screen=Sleep plan source=src/ui/stringsExtra.ts:133
+msgid "Show full plan"
+msgstr "显示完整计划"
+
+#. key=sleep_plan_collapse screen=Sleep plan source=src/ui/stringsExtra.ts:134
+msgid "Hide details"
+msgstr "隐藏详情"
+
+#. key=item_iron_armor screen=Items source=src/ui/artifactsMeta.ts:23
+msgid "Iron Armor"
+msgstr "铁甲"
+
+#. key=item_phoenix_feather screen=Items source=src/ui/artifactsMeta.ts:30
+msgid "Phoenix Feather"
+msgstr "凤凰羽毛"
+
+#. key=item_hourglass screen=Items source=src/ui/artifactsMeta.ts:37
+msgid "Hourglass"
+msgstr "沙漏"
+
+#. key=item_lucky_coin screen=Items source=src/ui/artifactsMeta.ts:44
+msgid "Lucky Coin"
+msgstr "幸运币"
+
+#. key=item_second_wind screen=Items source=src/ui/artifactsMeta.ts:51
+msgid "Second Wind"
+msgstr "二次呼吸"
+
+#. key=item_coffee_amulet screen=Items source=src/ui/artifactsMeta.ts:58
+msgid "Coffee Amulet"
+msgstr "咖啡护符"
+
+#. key=item_alarm_bell screen=Items source=src/ui/artifactsMeta.ts:65
+msgid "Alarm Bell"
+msgstr "闹铃"
+
+#. key=item_warm_blanket screen=Items source=src/ui/artifactsMeta.ts:72
+msgid "Warm Blanket"
+msgstr "暖毯"
+
+#. key=item_night_watch screen=Items source=src/ui/artifactsMeta.ts:79
+msgid "Night Watch"
+msgstr "守夜"
+
+#. key=item_cosmetic_ember screen=Cosmetics source=src/ui/artifactsMeta.ts:92
+msgid "Ember Glow"
+msgstr "余烬微光"
+
+#. key=item_cosmetic_hat screen=Cosmetics source=src/ui/artifactsMeta.ts:93
+msgid "Adventurer Hat"
+msgstr "冒险家帽子"
+
+#. key=item_cosmetic_aura screen=Cosmetics source=src/ui/artifactsMeta.ts:94
+msgid "Mystic Aura"
+msgstr "神秘光环"
+
+#. key=item_cosmetic_pet screen=Cosmetics source=src/ui/artifactsMeta.ts:95
+msgid "Pixel Pet"
+msgstr "像素宠物"
+
+#. key=item_cosmetic_frame screen=Cosmetics source=src/ui/artifactsMeta.ts:96
+msgid "Hero Frame"
+msgstr "英雄边框"
+
+#. key=item_cosmetic_gold screen=Cosmetics source=src/ui/artifactsMeta.ts:97
+msgid "Golden Skin"
+msgstr "黄金皮肤"
+
+#. key=onb_choice_early screen=Onboarding source=src/screens/OnboardingParts.tsx:15
+msgid "BEFORE 22:00"
+msgstr "22:00 前"
+
+#. key=onb_choice_normal screen=Onboarding source=src/screens/OnboardingParts.tsx:16
+msgid "22:00 - 00:00"
+msgstr "22:00 - 00:00"
+
+#. key=onb_choice_late screen=Onboarding source=src/screens/OnboardingParts.tsx:17
+msgid "AFTER MIDNIGHT"
+msgstr "午夜之后"
+
+#. key=onb_your_window screen=Onboarding source=src/screens/OnboardingParts.tsx:18
+msgid "YOUR WINDOW"
+msgstr "你的时段"
+
+#. key=onb_begin screen=Onboarding source=src/screens/OnboardingParts.tsx:19
+msgid "BEGIN"
+msgstr "开始"
+
+#. key=onb_min_hours screen=Onboarding source=src/screens/OnboardingParts.tsx:20
+msgid "MIN 7 HOURS"
+msgstr "最少 7 小时"
+
+#. key=onb_title screen=Onboarding source=src/screens/OnboardingParts.tsx:24
+#. NOTE: Two lines on purpose; see the source comment.
+msgid "THE SLEEPY\nKNIGHT"
+msgstr "瞌睡\n骑士"
+
+#. key=onb_question screen=Onboarding source=src/screens/OnboardingParts.tsx:25
+msgid "WHEN DO YOU USUALLY GO TO BED?"
+msgstr "你通常几点睡觉？"
+
+#. key=onb_proposal screen=Onboarding source=src/screens/OnboardingParts.tsx:26
+msgid "HERE IS YOUR SLEEP WINDOW, ADVENTURER."
+msgstr "冒险者，这是你的睡眠时段。"
+
+#. key=onb_accept screen=Onboarding source=src/screens/OnboardingParts.tsx:27
+msgid "ACCEPT"
+msgstr "接受"
+
+#. key=onb_adjust screen=Onboarding source=src/screens/OnboardingParts.tsx:28
+msgid "ADJUST"
+msgstr "调整"
+
+#. key=chest_caption screen=Chest source=src/screens/ChestParts.tsx:10
+msgid "One chest every week. One item inside."
+msgstr "每周一个宝箱，里面有一件物品。"
+
+#. key=dyn_soul_round screen=Soul Tether source=src/ui/SoulTetherSheet.tsx:195
+#. NOTE: Whole sentence: do not concatenate 'Round' + number + 'of'.
+msgid "ROUND {round} OF {total}"
+msgstr "第 {round} 回合，共 {total} 回合"
+
+#. key=dyn_soul_hint screen=Soul Tether source=src/ui/SoulTetherSheet.tsx:21
+msgid "TAP IN THE GOLD ZONE"
+msgstr "在金色区域内点击"
+
+#. key=dyn_duration_hm screen=Shared source=src/ui/window.ts:27
+#. NOTE: Used by settings, guide and journal durations.
+msgid "{hours}h {minutes}m"
+msgstr "{hours}小时{minutes}分"
+
+#. key=dyn_hp_delta screen=Journal source=src/screens/JournalScreen.tsx:71
+#. NOTE: delta is signed: +1, -2 or 0.
+msgid "{delta} HP"
+msgstr "{delta} 生命"
+
+#. key=dyn_times_duration screen=Journal / Guide source=src/screens/JournalScreen.tsx:67; src/screens/GuideScreen.tsx:25
+msgid "{bed} - {wake} · {duration}"
+msgstr "{bed} - {wake} · {duration}"
+
+#. key=dyn_window_range screen=Settings source=src/screens/SettingsScreen.tsx:95
+msgid "{bed} - {wake}"
+msgstr "{bed} - {wake}"
+
+#. key=dyn_oracle_window_strip screen=Oracle onboarding source=src/ui/LumaTavernOverlays.tsx:101
+msgid "Your window {bed} - {wake}"
+msgstr "你的时段 {bed} - {wake}"
+
+#. key=dyn_mosaic_level screen=Mosaic source=src/screens/MosaicParts.tsx:115
+msgid "★ LV {level} ★"
+msgstr "★ {level}级 ★"
+
+#. key=dyn_mosaic_streak screen=Mosaic source=src/screens/MosaicParts.tsx:116
+#. NOTE: Two lines: plaque label then value.
+msgid "STREAK\n{streak}"
+msgstr "连续\n{streak}"
+
+#. key=dyn_mosaic_perfect screen=Mosaic source=src/screens/MosaicParts.tsx:117
+#. NOTE: Two lines: plaque label then value.
+msgid "PERFECT\n{percent}%"
+msgstr "完美\n{percent}%"
+
+#. key=dyn_loot_artifact_armor screen=Chest source=src/screens/ChestReveal.tsx:46
+msgid "Artifact – Armor"
+msgstr "神器 - 护甲"
+
+#. key=dyn_loot_artifact_utilities screen=Chest source=src/screens/ChestReveal.tsx:46
+msgid "Artifact – Utilities"
+msgstr "神器 - 工具"
+
+#. key=dyn_loot_cosmetic_charm screen=Chest source=src/screens/ChestReveal.tsx:48
+msgid "Cosmetic – Charm"
+msgstr "外观 - 饰品"
+
+#. key=dyn_morning_streak screen=Morning source=src/screens/MorningSheet.tsx:86
+msgid "STREAK {streak}"
+msgstr "连续 {streak}"
+
+#. key=dyn_score_value screen=Journal source=src/screens/JournalScreen.tsx:57
+msgid "Score: {score}"
+msgstr "评分：{score}"
+
+#. key=dyn_mifit_region screen=Mi Fitness source=src/screens/MiFitnessParts.tsx:55
+msgid "Region: {region}"
+msgstr "地区：{region}"
+
+#. key=dyn_night_count screen=Shared (plural) source=PLAN.md stage 2 (plural forms); template for count strings
+#. NOTE: Plural example and reusable count phrase. Russian has three forms (1 ночь / 2 ночи / 5 ночей), Chinese one.
+msgid "{count} night"
+msgid_plural "{count} nights"
+msgstr[0] "{count} 晚"

@@ -18,6 +18,10 @@ boot_splash/bg_color=Color(0.133333, 0.0941176, 0.0705882, 1)
 boot_splash/image="res://branding/splash.png"
 config/icon="res://branding/icon.png"
 
+[autoload]
+
+Locale="*res://state/locale.gd"
+
 [display]
 
 window/handheld/orientation=1
@@ -29,6 +33,11 @@ window/size/viewport_width=360
 [input_devices]
 
 pointing/emulate_touch_from_mouse=true
+
+[internationalization]
+
+locale/fallback="en"
+locale/translations=PackedStringArray("res://i18n/en.po", "res://i18n/ru.po", "res://i18n/zh_Hans.po")
 
 [rendering]
 
