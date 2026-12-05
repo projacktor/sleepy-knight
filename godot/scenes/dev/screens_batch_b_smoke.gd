@@ -13,8 +13,8 @@ extends SceneTree
 ##     --script res://scenes/dev/screens_batch_b_smoke.gd \
 ##     -- capture /absolute/output/dir
 ##
-## The capture run writes chest_closed_ru.png, chest_reveal_zh_Hans.png,
-## death_ru.png and resurrection_ru.png and fails if any of them is blank.
+## The capture run writes chest closed/reveal, death and resurrection in all
+## three locales, and fails if any captured image is blank.
 
 const Types := preload("res://core/types.gd")
 const Hero := preload("res://core/hero.gd")
@@ -227,15 +227,18 @@ func _mount(path: String) -> Node:
 	return instance
 
 
-func _unmount(instance: Node) -> void:
+func _unmount(instance: Variant) -> void:
 	if instance == null or not is_instance_valid(instance):
 		return
-	if current_scene == instance:
+	var node: Node = instance as Node
+	if node == null:
+		return
+	if current_scene == node:
 		current_scene = null
 		_router.set("_current_path", "")
-	if instance.get_parent() != null:
-		instance.get_parent().remove_child(instance)
-	instance.free()
+	if node.get_parent() != null:
+		node.get_parent().remove_child(node)
+	node.free()
 	await process_frame
 
 
@@ -465,9 +468,6 @@ func _test_chest_reveal_locales() -> void:
 				locale, take.get_node("Label").text if take != null else "?",
 			]
 		)
-		if locale == "zh-Hans" and _capture_dir != "":
-			await _capture("chest_reveal_zh_Hans")
-
 	_set_locale("en")
 	await _unmount(chest)
 
@@ -504,19 +504,20 @@ func _test_take_item_navigation() -> void:
 			_check(not bool(_router.call("can_go_back")), "back() empties the history")
 			_check(reported == "back", "the screen reported the back() navigation")
 
-	# Without history: the screen dismisses to Home (not ported yet in Batch B,
-	# so the router logs and stays — the request itself is what we assert).
+	# Without history: the screen dismisses to the now-available Home route.
 	var survivor: Node = current_scene
 	if survivor != null and _press(survivor, "TakeButton"):
 		var requested: String = String(survivor.get("last_navigation"))
-		await _sleep_ms(60)
+		var home_done: bool = await _await_idle()
+		_check(home_done, "Take item completes the Home transition")
 		_check(
 			requested == Routes.scene_path(Routes.START_HOME),
 			"Take item without history dismisses to Home"
 		)
 		_check(
-			current_scene == survivor,
-			"the unported Home route leaves the screen in place"
+			current_scene != null
+			and current_scene.scene_file_path == Routes.scene_path(Routes.START_HOME),
+			"Take item lands on Home"
 		)
 	await _unmount(survivor)
 	_clear_history()
@@ -541,7 +542,8 @@ func _test_death_fallback() -> void:
 		)
 		if _press(fallback, "BackButton"):
 			var requested: String = String(death.get("last_navigation"))
-			await _sleep_ms(60)
+			var arrived: bool = await _await_idle()
+			_check(arrived, "Back completes its Home transition")
 			_check(
 				requested == Routes.scene_path(Routes.START_HOME),
 				"Back dismisses to Home"
@@ -574,7 +576,8 @@ func _test_death_phoenix_feather() -> void:
 		)
 		tether.pressed.emit()
 		var requested: String = String(death.get("last_navigation"))
-		await _sleep_ms(60)
+		var arrived: bool = await _await_idle()
+		_check(arrived, "phoenix revive completes its Home transition")
 		_check(int(_state.get("hp")) == 3, "the feather resurrects at RESURRECT_HP")
 		_check(
 			not (_game().get("artifacts", []) as Array).has("phoenix_feather"),
@@ -600,7 +603,8 @@ func _test_death_let_go() -> void:
 		_check(let_go.text == "LET GO", "wood plate reads LET GO (%s)" % let_go.text)
 		let_go.pressed.emit()
 		var requested: String = String(death.get("last_navigation"))
-		await _sleep_ms(60)
+		var arrived: bool = await _await_idle()
+		_check(arrived, "Let go completes its new-hero transition")
 		_check(_state.get("hero") != null, "Let go summons a new hero")
 		_check(int(_state.get("hp")) == 7, "the new hero starts at full HP")
 		var hero: Dictionary = _game().get("hero", {}) as Dictionary
@@ -611,13 +615,13 @@ func _test_death_let_go() -> void:
 				(_game().get("artifacts", []) as Array).size()
 			)
 		)
+		var ceremony: String = Routes.scene_path(Routes.HERO_CEREMONY)
+		_check(ResourceLoader.exists(ceremony), "HeroCeremony is available")
 		_check(
-			not ResourceLoader.exists(Routes.scene_path(Routes.HERO_CEREMONY)),
-			"HeroCeremony is not ported yet, so Home is the safe fallback"
-		)
-		_check(
-			requested == Routes.scene_path(Routes.START_HOME),
-			"Let go dismisses to the ceremony fallback"
+			requested == ceremony
+			and current_scene != null
+			and current_scene.scene_file_path == ceremony,
+			"Let go dismisses to HeroCeremony"
 		)
 	await _unmount(death)
 
@@ -719,7 +723,8 @@ func _test_resurrection_win() -> void:
 	)
 	screen.call("finish_for_tap")
 	var requested: String = String(screen.get("last_navigation"))
-	await _sleep_ms(60)
+	var arrived: bool = await _await_idle()
+	_check(arrived, "the win verdict completes its Home transition")
 	_check(
 		requested == Routes.scene_path(Routes.START_HOME),
 		"the win verdict dismisses to Home"
@@ -767,16 +772,20 @@ func _test_resurrection_loss() -> void:
 
 	screen.call("finish_for_tap")
 	var requested: String = String(screen.get("last_navigation"))
-	await _sleep_ms(60)
+	var arrived: bool = await _await_idle()
+	_check(arrived, "the loss verdict completes its new-hero transition")
 	_check(_state.get("hero") != null, "the verdict summons a new hero")
 	_check(int(_state.get("hp")) == 7, "the new hero starts at full HP")
 	_check(
 		(_game().get("artifacts", []) as Array).size() == 2,
 		"the new hero inherits the 50% artifact penalty"
 	)
+	var ceremony: String = Routes.scene_path(Routes.HERO_CEREMONY)
 	_check(
-		requested == Routes.scene_path(Routes.START_HOME),
-		"the loss verdict dismisses to the ceremony fallback"
+		requested == ceremony
+		and current_scene != null
+		and current_scene.scene_file_path == ceremony,
+		"the loss verdict dismisses to HeroCeremony"
 	)
 	await _unmount(screen)
 
@@ -862,31 +871,51 @@ func _capture_screens() -> void:
 	if _capture_dir.is_empty():
 		return
 	_clear_history()
-	_set_locale("ru")
-	_seed(_doc(7, [], true))
-	var chest: Node = await _mount(CHEST_SCENE)
-	await process_frame
-	await _capture("chest_closed_ru")
-	await _unmount(chest)
+	for locale: String in LOCALES:
+		_set_locale(locale)
+		_seed(_doc(7, [], true))
+		var chest: Node = await _mount(CHEST_SCENE)
+		await process_frame
+		await _capture("chest_closed_" + _locale_file_tag(locale))
+		await _unmount(chest)
 
-	_set_locale("ru")
-	_seed(_doc(0, [], false))
-	var death: Node = await _mount(DEATH_SCENE)
-	await process_frame
-	await _capture("death_ru")
-	await _unmount(death)
+	for locale: String in LOCALES:
+		_set_locale(locale)
+		_seed(_doc(7, ["lucky_coin"], true))
+		var chest: Node = await _mount(CHEST_SCENE)
+		var loot: Variant = _state.call(
+			"open_chest", func() -> float: return 0.0
+		)
+		chest.set("loot", loot)
+		chest.call("_show_reveal")
+		await _sleep_ms(450)
+		await _capture("chest_reveal_" + _locale_file_tag(locale))
+		await _unmount(chest)
 
-	_set_locale("ru")
-	_seed(_doc(0, [], false))
-	var tether: Node = await _mount(RESURRECTION_SCENE)
-	await _wait_until(func() -> bool: return _ready_for_tap(tether))
-	tether.call(
-		"force_zone_and_cursor_for_test", {"startPct": 40.0, "widthPct": 25.0}, 0.5
-	)
-	await process_frame
-	await _capture("resurrection_ru")
-	await _unmount(tether)
+	for locale: String in LOCALES:
+		_set_locale(locale)
+		_seed(_doc(0, [], false))
+		var death: Node = await _mount(DEATH_SCENE)
+		await process_frame
+		await _capture("death_" + _locale_file_tag(locale))
+		await _unmount(death)
+
+	for locale: String in LOCALES:
+		_set_locale(locale)
+		_seed(_doc(0, [], false))
+		var tether: Node = await _mount(RESURRECTION_SCENE)
+		await _wait_until(func() -> bool: return _ready_for_tap(tether))
+		tether.call(
+			"force_zone_and_cursor_for_test", {"startPct": 40.0, "widthPct": 25.0}, 0.5
+		)
+		await process_frame
+		await _capture("resurrection_" + _locale_file_tag(locale))
+		await _unmount(tether)
 	_set_locale("en")
+
+
+func _locale_file_tag(locale: String) -> String:
+	return locale.replace("-", "_")
 
 
 func _capture(file_stem: String) -> void:
