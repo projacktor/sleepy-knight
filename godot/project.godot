@@ -30,6 +30,7 @@ ApiClient="res://services/api_client.gd"
 AudioService="res://services/audio_service.gd"
 EinkService="res://services/eink_service.gd"
 EinkCardHost="res://ui/eink/EinkCard.tscn"
+NativeSync="*res://services/native_sync.gd"
 
 [display]
 

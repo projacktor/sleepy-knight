@@ -1380,3 +1380,56 @@ msgstr "The watch ends"
 msgid "HP"
 msgstr "HP"
 
+#. key=settings_language screen=Settings source=PLAN.md stage 2 (three-way picker)
+msgid "Language"
+msgstr "Language"
+
+#. key=settings_sound screen=Settings source=PLAN.md stage 4 (AudioService toggle)
+#. NOTE: Row label for the sound on/off toggle.
+msgid "Sound"
+msgstr "Sound"
+
+#. key=settings_alarm screen=Settings source=PLAN.md stage 6 (lock-screen alarm)
+msgid "Alarm"
+msgstr "Alarm"
+
+#. key=settings_alarm_wake screen=Settings source=PLAN.md stage 6 (wake picker)
+msgid "Wake time"
+msgstr "Wake time"
+
+#. key=settings_alarm_next screen=Settings source=PLAN.md stage 6 (next ring)
+msgid "Rings at {time}"
+msgstr "Rings at {time}"
+
+#. key=settings_alarm_security screen=Settings source=AGENTS.md (alarm invariants)
+#. NOTE: Explains that dismissing the ring is not a check-in.
+msgid "The alarm rings on the lock screen. Dismissing it does not mark a wake-up."
+msgstr "The alarm rings on the lock screen. Dismissing it does not mark a wake-up."
+
+#. key=settings_exact_alarm_hint screen=Settings source=PLAN.md stage 6 (Android 12+ check)
+msgid "Android can delay this alarm. Allow exact alarms so it rings on time."
+msgstr "Android can delay this alarm. Allow exact alarms so it rings on time."
+
+#. key=settings_exact_alarm_button screen=Settings source=PLAN.md stage 6 (system screen)
+msgid "Allow exact alarms"
+msgstr "Allow exact alarms"
+
+#. key=settings_notifications_blocked screen=Settings source=PLAN.md stage 6 (runtime permission)
+msgid "Notifications are off on this device."
+msgstr "Notifications are off on this device."
+
+#. key=settings_version_godot screen=Settings source=PLAN.md stage 4 (Godot build)
+msgid "v0.2.0"
+msgstr "v0.2.0"
+
+#. key=settings_plugin_dev screen=Settings source=res://scenes/dev/plugin_dev (demo-mode link)
+msgid "Plugin dev"
+msgstr "Plugin dev"
+
+#. key=home_sleep_plan_title screen=Settings / Sleep plan source=src/screens/SleepPlanScreen.tsx:104
+msgid "Sleep plan"
+msgstr "Sleep plan"
+
+#. key=sleep_plan_refresh screen=Sleep plan source=PLAN.md stage 5 (refetch a cached plan)
+msgid "Refresh"
+msgstr "Refresh"
