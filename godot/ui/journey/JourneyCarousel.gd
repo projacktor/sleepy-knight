@@ -150,6 +150,9 @@ func _layout() -> void:
 	var hero_top: float = size.y * STRIP_GROUND - hero_height * HERO_SOLE
 	if _hero != null:
 		_hero.scale = Vector2(hero_height / 256.0, hero_height / 256.0)
-		_hero.position = Vector2(size.x * 0.5, hero_top + hero_height * 0.5)
+		# Pixel art: land the sprite on whole pixels so the walk strip stays crisp.
+		_hero.position = Vector2(
+			roundf(size.x * 0.5), roundf(hero_top + hero_height * 0.5)
+		)
 	for tile: TextureRect in _tiles:
 		tile.size = Vector2(size.y, size.y)
