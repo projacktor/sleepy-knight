@@ -9,14 +9,14 @@ func run(t: RefCounted, mock: Node) -> void:
 	if not t.check(ResourceLoader.exists(SCENE), "off-screen card scene exists"): return
 	var packed := load(SCENE) as PackedScene
 	if not t.check(packed != null and packed.can_instantiate(), "card scene loads"): return
-	var svc_script: Script = t.script_at("res://services/eink_service.gd")
-	var service: Node = svc_script.new()
-	service.name = &"EinkService"
-	t.tree.root.add_child(service)
-	var host := packed.instantiate()
+	var service := t.tree.root.get_node_or_null("EinkService") as EinkService
+	if not t.check(service != null, "root capture service is available"): return
+	var host := t.tree.root.get_node_or_null("EinkCardHost") as EinkCardHost
+	if not t.check(host != null, "root card host is available"): return
 	var game := Demo.playable_game()
-	t.check(await host.render_card_png_base64(game) == "", "unmounted card returns empty without waiting for a frame")
-	t.tree.root.add_child(host)
+	var unmounted := packed.instantiate()
+	t.check(await unmounted.render_card_png_base64(game) == "", "unmounted card returns empty without waiting for a frame")
+	unmounted.free()
 	t.check(await host.render_card_png_base64({}) == "", "no hero has no image")
 	if DisplayServer.get_name() == "headless":
 		t.check(await host.render_card_png_base64(game) == "" and await host.render_icon_png_base64() == "", "dummy renderer fails closed without hanging")
@@ -24,8 +24,6 @@ func run(t: RefCounted, mock: Node) -> void:
 	else:
 		await _proofs(t, host, service, mock, game)
 	await t.tree.process_frame
-	host.free()
-	service.free()
 
 func _proofs(t: RefCounted, host: Node, service: Node, mock: Node, game: Dictionary) -> void:
 	var out := OS.get_environment("HOME").path_join(".cache/opencode-scratch/eink_preview")

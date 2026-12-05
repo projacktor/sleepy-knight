@@ -6,8 +6,8 @@ extends SceneTree
 ##
 ## Covers: go_to loads and swaps, a second go_to during the transition is
 ## ignored, params reach the target before it enters the tree, back() returns,
-## a missing route logs and stays put, and every sampled frame has exactly one
-## current scene.
+## dismiss_to clears history only for a valid, idle transition, a missing route
+## stays put, and every sampled frame has exactly one current scene.
 
 const SCENE_A: String = "res://scenes/dev/router_test_a.tscn"
 const SCENE_B: String = "res://scenes/dev/router_test_b.tscn"
@@ -54,6 +54,8 @@ func _run() -> void:
 	_router.go_to(SCENE_A, {"ignored": true})
 	_check(_router.is_transitioning(), "router is still transitioning after a second tap")
 	_check(_started.size() == 1, "a second go_to during the transition is ignored")
+	_router.dismiss_to(SCENE_A)
+	_check(_started.size() == 1 and _router.can_go_back(), "dismiss_to during a transition preserves history")
 
 	var first_finished: bool = await _await_transition()
 	_check(first_finished, "first transition finishes")
@@ -105,6 +107,16 @@ func _run() -> void:
 	_check(_started.size() == started_before_missing, "a missing route emits no transition_started")
 	_check(_changed.size() == changed_before_missing, "a missing route emits no scene_changed")
 
+	_router.go_to(SCENE_B)
+	_check(await _await_transition() and _router.can_go_back(), "dismiss_to starts with prior history")
+	_router.dismiss_to(MISSING)
+	_check(not _router.is_transitioning() and _router.can_go_back() and _router.current_path() == SCENE_B,
+		"dismiss_to a missing scene preserves the current scene and history")
+	_router.dismiss_to(SCENE_A, {"from": "dismiss"})
+	_check(await _await_transition() and _router.current_path() == SCENE_A, "dismiss_to swaps to the target")
+	_check(current_scene.get("received_params") == {"from": "dismiss"}, "dismiss_to passes params to the target")
+	_check(not _router.can_go_back(), "dismiss_to clears history without pushing the replaced scene")
+
 	# --- frame sampling happened at least once during each transition ---
 	_check(_samples > 10, "sampled the scene tree across the transitions (%d frames)" % _samples)
 
@@ -145,7 +157,12 @@ func _sample_tree() -> void:
 
 
 func _check_route_table() -> void:
-	_check(Routes.SCENES.size() == 14, "route table lists all 14 plan screens")
+	_check(Routes.SCENES.size() == 19, "route table lists all 19 screens")
+	_check(Routes.scene_path(Routes.ONBOARDING) == "res://scenes/onboarding/Onboarding.tscn", "Onboarding route resolves")
+	_check(Routes.scene_path(Routes.HERO_CEREMONY) == "res://scenes/ceremony/HeroCeremony.tscn", "HeroCeremony route resolves")
+	_check(Routes.scene_path(Routes.MORNING_CHAT) == "res://scenes/morning/MorningChat.tscn", "MorningChat route resolves")
+	_check(Routes.scene_path(Routes.GUIDE) == "res://scenes/guide/Guide.tscn", "Guide route resolves")
+	_check(Routes.scene_path(Routes.ART_GALLERY) == "res://scenes/art_gallery/ArtGallery.tscn", "ArtGallery route resolves")
 	_check(Routes.scene_path(Routes.JOURNEY) == "res://scenes/journey/JourneyStage.tscn", "Journey route resolves")
 	_check(Routes.scene_path(Routes.LUMA_TUTORIAL) == "res://scenes/tutorial/LumaTutorial.tscn", "LumaTutorial route resolves")
 	_check(Routes.scene_path(&"no_such_route").is_empty(), "an unknown route resolves to an empty path")

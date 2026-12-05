@@ -18,8 +18,9 @@ router hands params over before the target enters the tree.
 
 Asserts: `go_to` preloads and swaps; a second `go_to` during the transition is
 ignored; params reach the target before `add_child`; `back()` returns to the
-previous screen; a missing route logs one error and stays put; and every frame
-sampled during both transitions has exactly one current scene. Prints
+previous screen; `dismiss_to()` clears history unless the router is busy or
+its destination is missing; a missing route logs an error and stays put; and
+every sampled frame has exactly one current scene. Prints
 `router_smoke: PASS` and exits 0 on success, exits 1 on any failure.
 
 ### Frame-by-frame capture (no empty frame proof)

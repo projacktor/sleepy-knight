@@ -11,7 +11,7 @@ extends Node
 ## frame is ever drawn with no scene. The curtain (res://assets/backgrounds/
 ## cloud_curtain.png) is the only thing the player sees move.
 ##
-## Anything that navigates must go through go_to()/back(); in particular
+## Screens navigate through go_to(), back(), or dismiss_to(). In particular,
 ## change_scene_to_file() is not used for routed screens because it frees the
 ## old scene in its own frame and cannot preload.
 ##
@@ -86,6 +86,15 @@ func go_to(scene_path: String, params: Dictionary = {}, replace: bool = false) -
 		var entry: Dictionary = _current_entry()
 		if not entry.is_empty():
 			_history.push_back(entry)
+	_start_transition(scene_path, params, {})
+
+
+## Navigate to `scene_path` with `replace = true` and clear back-stack history
+## (mirrors expo-router's `dismissTo`).
+func dismiss_to(scene_path: String, params: Dictionary = {}) -> void:
+	if is_transitioning() or not _scene_exists(scene_path):
+		return
+	_history.clear()
 	_start_transition(scene_path, params, {})
 
 

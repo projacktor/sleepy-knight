@@ -24,10 +24,13 @@ const MOSAIC: StringName = &"mosaic"
 const HEROES: StringName = &"heroes"
 const SETTINGS: StringName = &"settings"
 const SLEEP_PLAN: StringName = &"sleep_plan"
+const ONBOARDING: StringName = &"onboarding"
+const HERO_CEREMONY: StringName = &"hero_ceremony"
+const MORNING_CHAT: StringName = &"morning_chat"
+const GUIDE: StringName = &"guide"
+const ART_GALLERY: StringName = &"art_gallery"
 
-## One entry per screen in the plan's stage 4 route list. Paths are provisional
-## until each screen's owner lands its scene; JourneyStage.tscn and
-## LumaTutorial.tscn follow the names already used by the porting branches.
+## Paths shared by the main screens and their sub-routes.
 const SCENES: Dictionary[StringName, String] = {
 	START_HOME: "res://scenes/home/Home.tscn",
 	JOURNEY: "res://scenes/journey/JourneyStage.tscn",
@@ -43,6 +46,11 @@ const SCENES: Dictionary[StringName, String] = {
 	HEROES: "res://scenes/heroes/Heroes.tscn",
 	SETTINGS: "res://scenes/settings/Settings.tscn",
 	SLEEP_PLAN: "res://scenes/sleep_plan/SleepPlan.tscn",
+	ONBOARDING: "res://scenes/onboarding/Onboarding.tscn",
+	HERO_CEREMONY: "res://scenes/ceremony/HeroCeremony.tscn",
+	MORNING_CHAT: "res://scenes/morning/MorningChat.tscn",
+	GUIDE: "res://scenes/guide/Guide.tscn",
+	ART_GALLERY: "res://scenes/art_gallery/ArtGallery.tscn",
 }
 
 

@@ -26,6 +26,10 @@ SecureStore="*res://state/secure_store.gd"
 GameState="*res://state/game_state.gd"
 MifitState="*res://state/mifit_state.gd"
 SceneRouter="*res://scenes/SceneRouter.tscn"
+ApiClient="res://services/api_client.gd"
+AudioService="res://services/audio_service.gd"
+EinkService="res://services/eink_service.gd"
+EinkCardHost="res://ui/eink/EinkCard.tscn"
 
 [display]
 

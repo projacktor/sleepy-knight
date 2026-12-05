@@ -13,10 +13,13 @@ covered, sweep out. Screens never load or free each other directly.
 func _ready() -> void:
     # Forward navigation: params are handed to the target's setup() before it
     # enters the tree. The screen you leave stays on the history stack.
-    SceneRouter.go_to(Routes.INVENTORY)
+    SceneRouter.go_to(Routes.scene_path(Routes.INVENTORY))
 
     # Replacing the stack entry, like expo-router's replace: no history entry.
-    SceneRouter.go_to(Routes.LUMA_TUTORIAL, {"step": 2}, true)
+    SceneRouter.go_to(Routes.scene_path(Routes.LUMA_TUTORIAL), {"step": 2}, true)
+
+    # Finish a flow by clearing the entire back stack.
+    SceneRouter.dismiss_to(Routes.scene_path(Routes.START_HOME))
 
     # Where the route table points, without navigating:
     var path: String = Routes.scene_path(Routes.CHEST)
@@ -37,7 +40,7 @@ func _ready() -> void:
     title = tr("Inventory")
     var chest := Button.new()
     chest.text = tr("Chest")
-    chest.pressed.connect(func() -> void: SceneRouter.go_to(Routes.CHEST, {"source": "inventory"}))
+    chest.pressed.connect(func() -> void: SceneRouter.go_to(Routes.scene_path(Routes.CHEST), {"source": "inventory"}))
     get_body().add_child(chest)
 ```
 
@@ -82,6 +85,11 @@ scene; navigate by constant so a path change touches one file.
 | `Routes.HEROES` | Heroes | `res://scenes/heroes/Heroes.tscn` |
 | `Routes.SETTINGS` | Settings | `res://scenes/settings/Settings.tscn` |
 | `Routes.SLEEP_PLAN` | Sleep plan | `res://scenes/sleep_plan/SleepPlan.tscn` |
+| `Routes.ONBOARDING` | Onboarding | `res://scenes/onboarding/Onboarding.tscn` |
+| `Routes.HERO_CEREMONY` | Hero ceremony | `res://scenes/ceremony/HeroCeremony.tscn` |
+| `Routes.MORNING_CHAT` | Morning chat | `res://scenes/morning/MorningChat.tscn` |
+| `Routes.GUIDE` | Guide | `res://scenes/guide/Guide.tscn` |
+| `Routes.ART_GALLERY` | Art gallery | `res://scenes/art_gallery/ArtGallery.tscn` |
 
 Navigating to a path that does not exist logs one `push_error` and leaves the
 current screen untouched. That is intentional while screens are still being
@@ -101,8 +109,9 @@ ported.
 4. The curtain holds fully opaque for **50 ms** so the new scene paints at least
    once, then reveals in **140 ms**. A typical transition is ~370 ms; a slow
    disk only extends the covered hold.
-5. `go_to()`/`back()` called while a transition is running are ignored (the
-   double-tap guard). `replace: true` does not push a history entry.
+5. The router ignores `go_to()`, `back()` and `dismiss_to()` during a transition.
+   `go_to()` with `replace = true` keeps existing history. `dismiss_to()` clears
+   history once it accepts the destination.
 
 ## Common screen chrome
 

@@ -23,6 +23,9 @@ func _isolate(node: Node) -> void:
 
 func _run() -> void:
 	var suite := Checks.new(self, directory)
+	suite.check(root.get_node_or_null("ApiClient") is ApiClient, "ApiClient mounted at its root path")
+	suite.check(root.get_node_or_null("AudioService") is AudioService, "AudioService mounted at its root path")
+	suite.stop_root_music()
 	await AudioCases.new().run(suite)
 	var mock := Loopback.new()
 	root.add_child(mock)

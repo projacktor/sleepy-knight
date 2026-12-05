@@ -16,6 +16,12 @@ func check(ok: bool, label: String) -> bool:
 		printerr("FAIL: ", label)
 	return ok
 
+func stop_root_music() -> void:
+	var audio := tree.root.get_node_or_null("AudioService") as AudioService
+	if audio != null:
+		audio.bind_game_state(null)
+		audio.stop_music()
+
 func script_at(path: String) -> Script:
 	if not check(ResourceLoader.exists(path), "service available: " + path): return null
 	var script := load(path) as Script

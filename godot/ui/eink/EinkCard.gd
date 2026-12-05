@@ -40,6 +40,11 @@ func _ready() -> void:
 	for i in 7: _cell_insides.append(_frame(Rect2i(171 + 17 * i, 116, 14, 14)))
 	var service := get_node_or_null(^"/root/EinkService")
 	if service != null: service.set_capture_providers(render_card_png_base64, render_icon_png_base64)
+	var game_state := get_node_or_null(^"/root/GameState")
+	if game_state != null:
+		game_state.changed.connect(func() -> void:
+			if service != null and service.has_config(): service.schedule_push(game_state.state.game)
+		)
 
 static func _ink_outline(texture: Texture2D) -> Texture2D:
 	# The empty heart strip is a white outline on transparent paper: its alpha, not its RGB, carries the outline.

@@ -9,6 +9,7 @@ func _init() -> void:
 
 func _run() -> void:
 	var suite := Checks.new(self, "")
+	suite.stop_root_music()
 	var mock := Loopback.new()
 	root.add_child(mock)
 	if suite.check(mock.start(), "bind preview loopback"):

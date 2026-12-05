@@ -26,9 +26,8 @@ func run(t: Checks, mock: Loopback) -> void:
 		["https://dot.mindreset.tech/clip/quote/0/2/ABC123/?x=1", "ABC123"], ["  7CE8B17A3FCC  ", "7CE8B17A3FCC"],
 		[" /clip/ABC////#hash?x=1 ", "ABC"], ["id?not-a-url", "id?not-a-url"], ["   ", ""], ["///?path=/x", ""], ["path/0", "0"]]:
 		t.check(script.parse_device_id(row[0]) == row[1], "parse_device_id: " + row[0])
-	var eink: Node = script.new()
-	eink.name = &"EinkService"
-	t.tree.root.add_child(eink)
+	var eink := t.tree.root.get_node_or_null("EinkService") as EinkService
+	if not t.check(eink != null, "EinkService mounted at its root path"): return
 	eink.set_api_base(mock.origin + "///")
 	var token := Crypto.new().generate_random_bytes(24).hex_encode()
 	var cfg := {"deviceId": "quote", "apiKey": token}
@@ -102,10 +101,9 @@ func run(t: Checks, mock: Loopback) -> void:
 	eink.set_capture_providers(_card, _icon)
 	locale._apply("en", true)
 	var state := t.tree.root.get_node("GameState")
-	state.complete_onboarding({"bedMin": 760, "wakeMin": 1210})
+	await _debounce(t, eink, mock, state)
 	await eink.customize_widgets()
 	t.check(_captures.back() == state.state.game, "customize uses real hero once onboarded")
-	await _debounce(t, eink, mock)
 	mock.answer(IMAGE, {}, 500)
 	t.check(await eink.customize_widgets() == {"ok": false, "image_ok": false, "text_ok": true}, "image 500 does not suppress text card")
 	mock.answer(TEXT, {}, 500)
@@ -118,7 +116,6 @@ func run(t: Checks, mock: Loopback) -> void:
 	t.check(not await eink.push_hero_card(state.state.game), "connection refusal is a silent false")
 	eink.clear_config()
 	await t.tree.process_frame
-	eink.free()
 
 func _outcomes(t: Checks, eink: Node, mock: Loopback) -> void:
 	var locale := t.tree.root.get_node("Locale")
@@ -133,20 +130,21 @@ func _outcomes(t: Checks, eink: Node, mock: Loopback) -> void:
 	var ok: bool = await eink.push_stats_card({"nights": []})
 	t.check(ok and mock.calls.back().body.message.begins_with("昨晚   —\n") and mock.calls.back().body.message.ends_with("0%") and mock.calls.back().body.signature == Time.get_date_string_from_system(true), "empty history renders placeholder, zero rate and UTC date")
 
-func _debounce(t: Checks, eink: Node, mock: Loopback) -> void:
+func _debounce(t: Checks, eink: Node, mock: Loopback, state: Node) -> void:
 	var count := mock.calls.size()
-	var game := DEMO.playable_game()
-	game.perfectWeekStreak = 1
-	eink.schedule_push(game)
+	var cfg: Dictionary = eink.get_config()
+	eink.clear_config()
+	state.complete_onboarding({"bedMin": 760, "wakeMin": 1210})
+	eink.set_config(cfg.deviceId, cfg.apiKey)
+	await t.tree.create_timer(5.2).timeout
+	t.check(mock.calls.size() == count, "an unconfigured state change does not queue a push")
+	state.toggle_demo_mode()
 	await t.tree.create_timer(1.1).timeout
-	game.perfectWeekStreak = 4
-	eink.schedule_push(game)
-	game.perfectWeekStreak = 5
-	eink.schedule_push(game)
+	state.toggle_demo_mode()
 	await t.tree.create_timer(4.1).timeout
-	t.check(mock.calls.size() == count, "trailing timer restarts on last trigger (no leading pair)")
+	t.check(mock.calls.size() == count, "trailing timer restarts on last state change (no leading pair)")
 	await t.tree.create_timer(1.2).timeout
-	t.check(mock.calls.size() == count + 2 and _captures.back().perfectWeekStreak == 5, "one pair after five seconds with latest snapshot")
+	t.check(mock.calls.size() == count + 2 and _captures.back() == state.state.game, "one pair after five seconds with the latest GameState snapshot")
 
 class CaptureGate extends Node:
 	signal capture_ready(image: String)
