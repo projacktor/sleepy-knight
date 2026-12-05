@@ -117,6 +117,10 @@ func current_path() -> String:
 	return _current_path
 
 
+func can_go_back() -> bool:
+	return not _history.is_empty()
+
+
 func _scene_exists(scene_path: String) -> bool:
 	if ResourceLoader.exists(scene_path):
 		return true

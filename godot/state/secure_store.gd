@@ -1,9 +1,9 @@
 extends Node
 
 const Files := preload("res://state/storage_file.gd")
+const Bridge := preload("res://services/android_bridge.gd")
 const MIFIT_SESSION_KEY := "8bit-sleep.mifit-session.v1"
 const DOT_API_KEY := "8bit-sleep.dot-api-key.v1"
-const PLUGIN := "SleepKeystore"
 const FILE := "session.bin"
 
 var base_path: String
@@ -17,8 +17,7 @@ func put(key: String, value: String) -> bool:
 	if key == MIFIT_SESSION_KEY and not _is_session_record(value):
 		return false
 	if OS.get_name() == "Android":
-		var native := _keystore()
-		return native != null and native.call("put", key, value) == true
+		return Bridge.new().secure_put(key, value)
 	var fields: Variant = _desktop_values()
 	if not fields is Dictionary: return false
 	fields[key] = value
@@ -30,23 +29,19 @@ func _get(property: StringName) -> Variant:
 	if key not in [MIFIT_SESSION_KEY, DOT_API_KEY]:
 		return null
 	if OS.get_name() == "Android":
-		var native := _keystore()
-		return native.call("get", key) if native != null else null
+		var value := Bridge.new().secure_get(key)
+		return value if not value.is_empty() else null
 	var fields: Variant = _desktop_values()
 	return fields.get(key) if fields is Dictionary else null
 
 func erase(key: String) -> bool:
 	if key not in [MIFIT_SESSION_KEY, DOT_API_KEY]: return false
 	if OS.get_name() == "Android":
-		var native := _keystore()
-		return native != null and native.call("erase", key) == true
+		return Bridge.new().secure_erase(key)
 	var fields: Variant = _desktop_values()
 	if not fields is Dictionary: return false
 	if not fields.erase(key): return true
 	return _write(fields)
-
-func _keystore() -> Object:
-	return Engine.get_singleton(PLUGIN) if Engine.has_singleton(PLUGIN) else null
 
 # WARNING: desktop obfuscation only. This application-known key cannot protect
 # against a local reader. src/systems/mifit.ts requires secure storage on mobile;

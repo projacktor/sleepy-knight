@@ -1,7 +1,6 @@
 # The Sleepy Knight (8bit Sleep) — English source catalog.
-# msgid is the English source string from src/ui/strings.ts and
-# src/ui/stringsExtra.ts (plus parameterised screen copy).
-# Maintained by godot/i18n/extract_strings.py; do not edit msgid by hand.
+# msgid is the English source string used by Godot screens.
+# Keep entries complete across all catalogs; check_catalogs.py validates them.
 msgid ""
 msgstr ""
 "Project-Id-Version: The Sleepy Knight 0.1.0\n"
@@ -10,7 +9,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: godot/i18n/extract_strings.py\n"
 
 #. key=appName screen=General source=src/ui/strings.ts:9
 #. key=home_title screen=Home source=src/ui/strings.ts:87
@@ -746,6 +744,9 @@ msgstr "3. Survive the week"
 #. key=tutorial_card3_body screen=Tutorial source=src/ui/strings.ts:235
 msgid "7 clean nights in a row: level up plus a loot chest. At 0 hearts your hero dies. One resurrection per 7 days."
 msgstr "7 clean nights in a row: level up plus a loot chest. At 0 hearts your hero dies. One resurrection per 7 days."
+
+msgid "Next"
+msgstr "Next"
 
 #. key=tutorial_done screen=Tutorial source=src/ui/strings.ts:237
 msgid "Got it"

@@ -15,6 +15,8 @@ extends Control
 signal finished(skipped: bool)
 
 const ART_SIZE := Vector2(1080, 1920)
+const FONT_LATIN_PATH := "res://ui/fonts/PixelifySans_700Bold.ttf"
+const FONT_CJK_PATH := "res://ui/fonts/fusion-pixel-12px-proportional-zh_hans.ttf"
 
 # Art-space rects: the nameplate plaque (text area inpainted in the exporter,
 # see tools/godot_export/export_luma.py), the parchment text-safe area and the
@@ -66,11 +68,21 @@ var _done := false
 
 
 func _ready() -> void:
+	var latin_font := load(FONT_LATIN_PATH) as FontFile
+	var cjk_font := load(FONT_CJK_PATH) as FontFile
+	if latin_font == null or cjk_font == null:
+		push_error("LumaTutorial: expected Pixelify and Fusion Pixel font resources")
+		return
+	var fallbacks: Array[Font] = [cjk_font]
+	latin_font.fallbacks = fallbacks
 	get_viewport().size_changed.connect(_fit_stage)
 	_fit_stage()
 	_next_button.pressed.connect(next_pressed)
 	_skip_button.pressed.connect(skip_pressed)
 	_body.reveal_finished.connect(_on_body_revealed)
+	var locale := get_node_or_null("/root/Locale")
+	if locale != null:
+		locale.connect(&"locale_changed", _refresh_locale)
 	_nameplate.text = _nameplate_text()
 	_fit_label(_nameplate, NAMEPLATE_RECT.size.x)
 	_skip_button.text = tr(&"SKIP")
@@ -139,6 +151,20 @@ func _on_body_revealed() -> void:
 func _finish(skipped: bool) -> void:
 	_done = true
 	finished.emit(skipped)
+	var router := get_node_or_null("/root/SceneRouter") as SceneRouterNode
+	if router == null or router.current_path() != Routes.scene_path(Routes.LUMA_TUTORIAL):
+		return
+	if router.can_go_back():
+		router.back()
+	else:
+		router.go_to(Routes.scene_path(Routes.START_HOME))
+
+
+func _refresh_locale(_locale: String) -> void:
+	_nameplate.text = _nameplate_text()
+	_skip_button.text = tr(&"SKIP")
+	_size_button_labels()
+	_show_step(_step)
 
 
 # The plaque nameplate: tr("Luma") + tr("Sleep Oracle") styled like the baked

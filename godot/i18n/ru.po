@@ -9,7 +9,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"X-Generator: godot/i18n/extract_strings.py\n"
 
 #. key=appName screen=General source=src/ui/strings.ts:9
 #. key=home_title screen=Home source=src/ui/strings.ts:87
@@ -745,6 +744,9 @@ msgstr "3. Переживите неделю"
 #. key=tutorial_card3_body screen=Tutorial source=src/ui/strings.ts:235
 msgid "7 clean nights in a row: level up plus a loot chest. At 0 hearts your hero dies. One resurrection per 7 days."
 msgstr "7 чистых ночей подряд: новый уровень и сундук с добычей. При 0 сердцах герой погибает. Одно воскрешение раз в 7 дней."
+
+msgid "Next"
+msgstr "Далее"
 
 #. key=tutorial_done screen=Tutorial source=src/ui/strings.ts:237
 msgid "Got it"

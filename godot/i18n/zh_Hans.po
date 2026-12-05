@@ -11,7 +11,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: godot/i18n/extract_strings.py\n"
 "X-Language-Note: Draft Simplified Chinese; native-speaker proofreading required before release.\n"
 
 #. key=appName screen=General source=src/ui/strings.ts:9
@@ -748,6 +747,9 @@ msgstr "3. 撑过一周"
 #. key=tutorial_card3_body screen=Tutorial source=src/ui/strings.ts:235
 msgid "7 clean nights in a row: level up plus a loot chest. At 0 hearts your hero dies. One resurrection per 7 days."
 msgstr "连续 7 个良好夜晚：升级并获得一个战利品宝箱。生命为 0 时英雄死亡。每 7 天可复活一次。"
+
+msgid "Next"
+msgstr "下一步"
 
 #. key=tutorial_done screen=Tutorial source=src/ui/strings.ts:237
 msgid "Got it"

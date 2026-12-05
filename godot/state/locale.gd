@@ -14,6 +14,8 @@ extends Node
 
 signal locale_changed(locale: String)
 
+const Bridge := preload("res://services/android_bridge.gd")
+
 enum Language {
 	SYSTEM = 0,
 	RUSSIAN = 1,
@@ -154,6 +156,8 @@ func _apply(target: String, emit_signal: bool) -> void:
 	# `zh-Hans` is our canonical id; Godot standardises it to `zh_Hans`
 	# internally, which is expected and must not leak into save data or APIs.
 	TranslationServer.set_locale(target)
+	if OS.get_name() == "Android":
+		Bridge.new().set_locale(target)
 	if changed and emit_signal:
 		locale_changed.emit(_current_locale)
 

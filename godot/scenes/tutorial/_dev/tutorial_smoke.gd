@@ -25,6 +25,8 @@ const QUESTION_TALK: SpriteFrames = preload("res://assets/luma/tavern_question/l
 const AMBIENT_FPS := 1.43 # env_* strips: one frame per 700 ms (scene.json)
 const SAMPLE_SECS := 0.2
 const DELTA_TOLERANCE := 1.5 # frames; wraps/restarts blow well past this
+const LANGUAGE_RUSSIAN := 1
+const LANGUAGE_CHINESE := 3
 
 # Expected shown text per step: title + "\n" + body, exactly the strings.ts
 # msgids (tr() returns the msgid untranslated in this catalog-less run).
@@ -133,8 +135,59 @@ func _run() -> void:
 	_check(absf(_advance_total[1] - wall_total * AMBIENT_FPS) <= 4.0,
 		"env_candle total advance matches the wall clock (%.1f vs %.1f frames)" % [_advance_total[1], wall_total * AMBIENT_FPS])
 
+	var locale := root.get_node(^"Locale")
+	var original_language := int(locale.call("get_language"))
+	var localized_run := TUTORIAL_SCENE.instantiate() as LumaTutorial
+	root.add_child(localized_run)
+	await process_frame
+	var localized_nameplate := localized_run.get_node(^"Stage/Nameplate") as Label
+	var localized_title := localized_run.get_node(^"Stage/SpeechTitle") as Label
+	var localized_body := localized_run.get_node(^"Stage/SpeechBody") as TypewriterLabel
+	var localized_next := localized_run.get_node(^"Stage/NextButton") as Button
+	var localized_skip := localized_run.get_node(^"Stage/SkipButton") as Button
+
+	locale.call("set_language", LANGUAGE_RUSSIAN)
+	await _wait_for_reveal(localized_run)
+	_check(localized_nameplate.text == "ЛУМА, ОРАКУЛ СНА", "Russian locale refreshes the nameplate")
+	_check(localized_title.text == "1. Нажмите «Спать» ночью", "Russian locale refreshes the step title")
+	_check(localized_body.text == "Пора спать? Одно нажатие на «Спать» — и герой отправится в ночное приключение, пока вы отдыхаете.",
+		"Russian locale refreshes the step body")
+	_check(localized_next.text == "Далее", "Russian locale translates Next")
+	_check(localized_skip.text == "ПРОПУСТИТЬ", "Russian locale translates Skip")
+
+	locale.call("set_language", LANGUAGE_CHINESE)
+	await _wait_for_reveal(localized_run)
+	_check(localized_nameplate.text == "露玛, 睡眠先知", "Chinese locale refreshes the nameplate")
+	_check(localized_title.text == "1. 晚上点击“睡觉”", "Chinese locale refreshes the step title")
+	_check(localized_body.text == "该睡觉了？轻轻一点“睡觉”，英雄就会在你休息时踏上夜间冒险。",
+		"Chinese locale refreshes the step body")
+	_check(localized_next.text == "下一步", "Chinese locale translates Next")
+	_check(localized_skip.text == "跳过", "Chinese locale translates Skip")
+
+	localized_run.next_pressed()
+	await _wait_for_reveal(localized_run)
+	localized_run.next_pressed()
+	await _wait_for_reveal(localized_run)
+	_check(localized_title.text == "3. 撑过一周", "Chinese locale refreshes the current step title")
+	_check(localized_body.text == "连续 7 个良好夜晚：升级并获得一个战利品宝箱。生命为 0 时英雄死亡。每 7 天可复活一次。",
+		"Chinese locale refreshes the current step body")
+	_check(localized_next.text == "明白了", "Chinese locale translates Got it")
+
+	locale.call("set_language", LANGUAGE_RUSSIAN)
+	await _wait_for_reveal(localized_run)
+	_check(localized_title.text == "3. Переживите неделю", "Russian locale refreshes the current step title")
+	_check(localized_body.text == "7 чистых ночей подряд: новый уровень и сундук с добычей. При 0 сердцах герой погибает. Одно воскрешение раз в 7 дней.",
+		"Russian locale refreshes the current step body")
+	_check(localized_next.text == "Понятно", "Russian locale translates Got it")
+	locale.call("set_language", original_language)
+
 	print("tutorial_smoke: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _wait_for_reveal(tutorial: LumaTutorial) -> void:
+	while tutorial.is_revealing():
+		await process_frame
 
 
 ## (a) between two samples around a step change the playback must step a small

@@ -11,6 +11,8 @@ extends SceneTree
 
 const DEV_SCENE: PackedScene = preload("res://scenes/tutorial/_dev/TutorialDev.tscn")
 const OUT_DIR := "/home/projacktor/Projects/hack/advx26/refs/godot_tutorial"
+const LANGUAGE_RUSSIAN := 1
+const LANGUAGE_CHINESE := 3
 
 var _shot := 0
 
@@ -50,6 +52,27 @@ func _run() -> void:
 	tutorial2.skip_pressed()
 	await create_timer(0.5).timeout
 	_save("final_skipped.png")
+
+	var locale := root.get_node(^"Locale")
+	var original_language := int(locale.call("get_language"))
+	locale.call("set_language", LANGUAGE_RUSSIAN)
+	var dev_ru := DEV_SCENE.instantiate()
+	root.add_child(dev_ru)
+	await process_frame
+	var tutorial_ru := dev_ru.get_node(^"Tutorial") as LumaTutorial
+	await _wait_revealed(tutorial_ru)
+	await create_timer(0.4).timeout
+	_save("step1_ru.png")
+
+	locale.call("set_language", LANGUAGE_CHINESE)
+	var dev_zh := DEV_SCENE.instantiate()
+	root.add_child(dev_zh)
+	await process_frame
+	var tutorial_zh := dev_zh.get_node(^"Tutorial") as LumaTutorial
+	await _wait_revealed(tutorial_zh)
+	await create_timer(0.4).timeout
+	_save("step1_zh_Hans.png")
+	locale.call("set_language", original_language)
 
 	print("capture_shots: wrote %d screenshots to %s" % [_shot, OUT_DIR])
 	quit()

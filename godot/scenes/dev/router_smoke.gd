@@ -75,6 +75,7 @@ func _run() -> void:
 		_check(int(received.get("hp", 0)) == 5, "numeric params reached the target")
 	_check(not is_instance_valid(first), "the outgoing scene was freed")
 	_check(_router.current_path() == SCENE_B, "router remembers the current path")
+	_check(_router.can_go_back(), "router exposes its available back history")
 
 	# --- back() pops the history entry, and does not grow the stack ---
 	var started_before_back: int = _started.size()
@@ -92,6 +93,7 @@ func _run() -> void:
 		var back_raw: Variant = back_scene.get("received_params")
 		var back_params: Dictionary = back_raw if back_raw is Dictionary else {}
 		_check(back_params.is_empty(), "scene A receives the params it was opened with")
+	_check(not _router.can_go_back(), "back() empties the router history")
 
 	# --- a missing route logs one error and leaves the screen alone ---
 	var before_missing: Node = current_scene
