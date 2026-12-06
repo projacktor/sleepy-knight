@@ -10,9 +10,9 @@ Output (godot_assets/journey/):
                                band; the wasted 3/4 of flat gradient below
                                is dropped and reproduced in-engine from the
                                `gradient` fill colors in the meta;
-  * tiles/tile_01..05.png    — only the 5 forest tiles the carousel actually
-                               loops (1,2,8,4,5), with the baked «AI生成»
-                               watermark scrubbed off each;
+  * tiles/tile_*.png         — five cuts of one cyclic forest (1,2,8,4,5),
+                               with registered turf, continuous soil and no
+                               baked «AI生成» watermark;
   * hud_top / hud_bottom     — panel art with pixel anchor boxes in the meta;
   * plate / plate_pressed    — the gold plate (SLEEP engraving inpainted away)
                                cut from the hud_bottom slot, so any label can
@@ -46,6 +46,10 @@ SPRITES = 'FOR_DEV/sprites'
 # Tiles 3, 6, 7 are never shown — they are not exported.
 TILE_ORDER = [1, 2, 8, 4, 5]
 TILE_SECONDS = 10
+TILE_SIZE = 1024
+GROUND_Y = 880
+GRASS_CREST_Y = 832
+OVERLAP = 256
 
 # The AI-generation watermark sits in this fixed box (px, on the 1024² tiles).
 WATERMARK_BOX = (0, 948, 135, 1012)
@@ -97,6 +101,89 @@ def strip_watermark(tile):
     return Image.fromarray(arr)
 
 
+def _terrain_rows(tile):
+    r, g, b, alpha = tile.transpose(2, 0, 1).astype(np.int16)
+    earth = (alpha > 128) & (r > g + 6) & (g >= b - 4) & (r > 25)
+    soil = int(np.flatnonzero(earth.mean(axis=1) > .35)[0])
+    crest = soil - 80 + int(np.median(g[soil - 80:soil - 10], axis=1).argmax())
+    return crest, soil
+
+
+def _register_turf(tile, crest, soil):
+    # Translate the trees intact; stretch only the thin turf between landmarks.
+    rows = np.interp(np.arange(GROUND_Y), [0, GRASS_CREST_Y, GROUND_Y],
+                     [crest - GRASS_CREST_Y, crest, soil]).round().astype(int)
+    aligned = tile[rows.clip(0, TILE_SIZE - 1)]
+    aligned[GRASS_CREST_Y:, :, 3] = 255
+    return aligned
+
+
+def _join_crowns(left, right):
+    """Cut through the most similar pixels of overlapping paintings (image quilting)."""
+    cell = 4
+
+    def features(image):
+        image = image.astype(np.float32)
+        image[..., :3] *= image[..., 3:] / 255
+        return image.reshape(GROUND_Y // cell, cell, OVERLAP // cell, cell, 4).mean((1, 3))
+
+    delta = np.abs(features(left) - features(right))
+    cost = delta[..., :3].mean(axis=2) + .5 * delta[..., 3]
+    # Keep the cut off both raw borders, especially where a tree was cropped.
+    cost[:, :3] = cost[:, -3:] = np.inf
+    cost += .025 * np.abs(np.arange(cost.shape[1]) - cost.shape[1] / 2)
+    back = np.zeros(cost.shape, dtype=int)
+    for y in range(1, len(cost)):
+        previous = np.pad(cost[y - 1], 1, constant_values=np.inf)
+        choices = np.stack((previous[:-2], previous[1:-1], previous[2:]))
+        back[y] = choices.argmin(axis=0) - 1
+        cost[y] += choices.min(axis=0)
+    path = np.empty(len(cost), dtype=int)
+    path[-1] = cost[-1].argmin()
+    for y in range(len(path) - 1, 0, -1):
+        path[y - 1] = path[y] + back[y, path[y]]
+
+    # Branches stay sharp. Only down in the opaque turf, interleave small
+    # clusters across the transition so neither grass palette ends at a line.
+    x = np.arange(OVERLAP)[None, :]
+    y = np.arange(GROUND_Y)[:, None]
+    cut = (cell * path + cell // 2).repeat(cell)[:, None]
+    turf = np.clip((y - (GRASS_CREST_Y - 40)) / 40, 0, 1)
+    grain = np.random.default_rng(85).uniform(-1, 1, (GROUND_Y // cell, OVERLAP // cell))
+    cut = cut + turf * grain.repeat(cell, 0).repeat(cell, 1) * np.minimum(cut, OVERLAP - cut)
+    return np.where((x < cut)[..., None], left, right)
+
+
+def forest_tiles():
+    sources = [np.asarray(strip_watermark(git(f'{CAROUSEL}/forest_frame_{i:02d}.png')))
+               for i in TILE_ORDER]
+    landmarks = [_terrain_rows(tile) for tile in sources]
+    # Each painting extends into its two neighbours; the PNG cuts go through
+    # the *interior* of these overlaps, including the last/first join.
+    width = TILE_SIZE + OVERLAP
+    columns = np.arange(width) * TILE_SIZE // width
+    crowns = [_register_turf(tile, *rows)[:, columns] for tile, rows in zip(sources, landmarks)]
+    joins = [_join_crowns(left[:, -OVERLAP:], right[:, :OVERLAP])
+             for left, right in zip(crowns, crowns[1:] + crowns[:1])]
+
+    # Four periods of reflected, mineral-rich tile 02 soil span the whole ring;
+    # the texture phase never resets at a tile edge.
+    half_period = TILE_SIZE * len(TILE_ORDER) // 8
+    donor = TILE_ORDER.index(2)
+    earth_y = landmarks[donor][1]
+    earth = Image.fromarray(sources[donor][earth_y:earth_y + 72, 192:192 + half_period, :3])
+    earth = np.asarray(earth.resize((half_period, TILE_SIZE - GROUND_Y), Image.Resampling.NEAREST))
+    period = np.concatenate((earth, earth[:, ::-1]), axis=1)
+    for i, crown in enumerate(crowns):
+        tile = np.empty((TILE_SIZE, TILE_SIZE, 4), dtype=np.uint8)
+        tile[:GROUND_Y] = np.concatenate((joins[i - 1][:, OVERLAP // 2:],
+                                          crown[:, OVERLAP:-OVERLAP],
+                                          joins[i][:, :OVERLAP // 2]), axis=1)
+        tile[GROUND_Y:, :, :3] = period[:, (i * TILE_SIZE + np.arange(TILE_SIZE)) % period.shape[1]]
+        tile[GROUND_Y:, :, 3] = 255
+        yield Image.fromarray(tile)
+
+
 def export_backdrop():
     sky = git(f'{CAROUSEL}/background.png', 'RGB')
     cropped = sky.crop((0, 0, sky.width, SKY_CROP_H))
@@ -108,8 +195,7 @@ def export_backdrop():
               'note': 'below the crop, fill with a vertical gradient',
               'gradient': {'from': list(top), 'to': list(bottom)}},
     )
-    for i in TILE_ORDER:
-        tile = strip_watermark(git(f'{CAROUSEL}/forest_frame_{i:02d}.png'))
+    for i, tile in zip(TILE_ORDER, forest_tiles()):
         core.save_static(
             'journey', 'journey/tiles', f'tile_{i:02d}', tile,
             meta={'loop_order': TILE_ORDER, 'seconds_per_tile': TILE_SECONDS},
@@ -179,5 +265,5 @@ def run():
 
 
 if __name__ == '__main__':
-    run()
-    core.write_manifest()
+    from godot_export import export_all
+    export_all.main(['--only', 'journey'])

@@ -189,6 +189,15 @@ class ExportAllTests(unittest.TestCase):
         )
         self.assertEqual(self.leftovers(), [])
 
+    def test_standalone_journey_keeps_the_rest_of_the_pack(self):
+        manifest = self.pack() / 'manifest.json'
+        before = json.loads(manifest.read_text(encoding='utf-8'))
+        _run(self.repo, 'python3', 'tools/godot_export/export_journey.py')
+        after = json.loads(manifest.read_text(encoding='utf-8'))
+        self.assertEqual({k: v for k, v in before.items() if k != 'journey'},
+                         {k: v for k, v in after.items() if k != 'journey'})
+        self.assertEqual(set(after['journey']), set(before['journey']))
+
     def test_only_rejects_unknown_and_empty_modules(self):
         for module in ('bogus', ''):
             with self.subTest(module=module):

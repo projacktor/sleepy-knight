@@ -53,9 +53,9 @@ import manifest_lib
 PROFILE_DIR = Path(__file__).with_name('profiles')
 BACKGROUND = (28, 31, 43)
 OUTLINE = (7, 18, 34)
-JOURNEY_TILE = Path('/home/projacktor/Projects/hack/advx26/advx2026-project/godot_assets/journey/tiles/tile_01.png')
+JOURNEY_TILE = REPO_ROOT / 'godot_assets/journey/tiles/tile_01.png'
 HERO_SCALE = 0.52
-STRIP_GROUND = 880 / 1024
+STRIP_GROUND = 848 / 1024
 HERO_SOLE = 244 / 256
 BLOCK_CANDIDATES = (2, 4)
 MAX_PALETTE = 32

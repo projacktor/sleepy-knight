@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://ui/journey/JourneyCarousel.gd" id="1"]
 
 [node name="JourneyCarousel" type="Control"]
+clip_contents = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

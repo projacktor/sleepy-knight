@@ -83,12 +83,12 @@ func _layout() -> void:
 	_top_hud.position = Vector2(SAFE_PADDING, SAFE_PADDING)
 	_top_hud.size = Vector2(panel_width, top_height)
 
-	var carousel_height: float = size.y - SAFE_PADDING * 2.0 - top_height - bottom_height + 4.0
+	var dock_y := roundf(size.y - SAFE_PADDING - bottom_height)
+	var forest_y := roundf(SAFE_PADDING + top_height - 2.0)
 	_carousel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_carousel.position = Vector2(SAFE_PADDING, SAFE_PADDING + top_height - 2.0)
-	_carousel.size = Vector2(panel_width, carousel_height)
+	_carousel.position = Vector2(0, forest_y)
+	_carousel.size = Vector2(size.x, dock_y + 2.0 - forest_y)
 
-	var dock_y: float = size.y - SAFE_PADDING - bottom_height
 	_dock.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_dock.position = Vector2(SAFE_PADDING, dock_y)
 	_dock.size = Vector2(panel_width, bottom_height)

@@ -1,10 +1,10 @@
 class_name JourneyCarousel
 extends Control
 
-const TILE_MS: float = 10000.0
-const LOOP_MS: float = 50000.0
+const LOOP_MS := 50000
 const HERO_SCALE: float = 0.52
-const STRIP_GROUND: float = 880.0 / 1024.0
+# Inside the turf, between its sunlit crest (832) and the first soil row (880).
+const STRIP_GROUND: float = 848.0 / 1024.0
 const HERO_SOLE: float = 244.0 / 256.0
 const TILE_PATHS: Array[String] = [
 	"res://assets/journey/tiles/tile_01.png",
@@ -25,10 +25,8 @@ const TILE_PATHS: Array[String] = [
 		if is_node_ready():
 			_set_walking()
 
-var _tile_textures: Array[Texture2D] = []
 var _tiles: Array[TextureRect] = []
 var _start_ticks_msec: int = 0
-var _last_phase: int = -1
 var _sky: TextureRect
 var _gradient: TextureRect
 var _hero: AnimatedSprite2D
@@ -44,19 +42,15 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	var elapsed_msec: int = Time.get_ticks_msec() - _start_ticks_msec
-	var strip_width: float = size.y * 5.0
-	var loop_fraction: float = float(elapsed_msec % int(LOOP_MS)) / LOOP_MS
-	var offset: float = -loop_fraction * strip_width
-	for copy_index: int in range(2):
-		var copy_x: float = offset + float(copy_index) * strip_width
-		for slot_index: int in range(5):
-			var tile_index: int = copy_index * 5 + slot_index
-			_tiles[tile_index].position = Vector2(copy_x + float(slot_index) * size.y, 0.0)
-	var phase: int = int(floor(float(elapsed_msec) / TILE_MS))
-	if phase != _last_phase:
-		_last_phase = phase
-		_update_tile_cycle(phase)
+	_scroll_to(Time.get_ticks_msec() - _start_ticks_msec)
+
+
+func _scroll_to(elapsed_msec: int) -> void:
+	var tile_width := ceilf(size.y)
+	var fraction := float(elapsed_msec % LOOP_MS) / LOOP_MS
+	var offset := floorf(-fraction * tile_width * TILE_PATHS.size())
+	for i: int in _tiles.size():
+		_tiles[i].position = Vector2(offset + i * tile_width, 0)
 
 
 func _build_background() -> void:
@@ -92,18 +86,15 @@ func _build_background() -> void:
 
 
 func _build_tiles() -> void:
-	for tile_path: String in TILE_PATHS:
-		_tile_textures.append(load(tile_path) as Texture2D)
-	for tile_index: int in range(10):
-		var tile: TextureRect = TextureRect.new()
-		tile.name = "Tile_%d" % tile_index
+	for i: int in range(TILE_PATHS.size() * 2):
+		var tile := TextureRect.new()
+		tile.name = "Tile_%d" % i
+		tile.texture = load(TILE_PATHS[i % TILE_PATHS.size()])
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tile.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tile.stretch_mode = TextureRect.STRETCH_SCALE
-		tile.size = Vector2(size.y, size.y)
 		add_child(tile)
 		_tiles.append(tile)
-	_update_tile_cycle(0)
 
 
 func _build_hero() -> void:
@@ -133,14 +124,6 @@ func _set_walking() -> void:
 		_hero.stop()
 
 
-func _update_tile_cycle(phase: int) -> void:
-	for copy_index: int in range(2):
-		for slot_index: int in range(5):
-			var cycle_index: int = posmod(phase + slot_index, 5)
-			_tiles[copy_index * 5 + slot_index].texture = _tile_textures[cycle_index]
-			_tiles[copy_index * 5 + slot_index].size = Vector2(size.y, size.y)
-
-
 func _layout() -> void:
 	if _sky != null:
 		_sky.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -155,4 +138,5 @@ func _layout() -> void:
 			roundf(size.x * 0.5), roundf(hero_top + hero_height * 0.5)
 		)
 	for tile: TextureRect in _tiles:
-		tile.size = Vector2(size.y, size.y)
+		tile.size = Vector2(ceilf(size.y), size.y)
+	_scroll_to(Time.get_ticks_msec() - _start_ticks_msec)

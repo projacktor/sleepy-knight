@@ -174,7 +174,11 @@ DISPLAY=:99 LIBGL_ALWAYS_SOFTWARE=1 ~/.local/bin/godot --path godot \
 kill "$xvfb_pid"
 ```
 
-The script accepts a hero type, HP, and absolute PNG path after `--`. Repeat its Godot
-command for other hero/HP combinations. This checks layout and software rendering only;
+The script renders `JourneyStage.tscn` directly. After the hero type, HP and absolute PNG
+path, pass an optional elapsed time in milliseconds to freeze both the forest and the walk
+cycle. For example, at `--resolution 360x800`, `-- ninja 5 /tmp/ninja.png 47000` shows
+the final-to-first tile join. `python3 tools/verify_journey_seams.py --output /tmp/joins`
+checks the source pixels and writes a native strip and a 2× ground detail for every join.
+This checks layout and software rendering only;
 status/navigation bar insets under Android target SDK 36, device GPU compatibility, and
 on-device performance still require a real Android device.
