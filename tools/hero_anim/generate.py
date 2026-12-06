@@ -5,15 +5,15 @@ Revision 7 renders every frame on a strict logical pixel grid (128x128 or
 64x64 inside the 256x256 frame) and upscales with NEAREST, so every
 block_size x block_size block in the output is 100% uniform. Rigid parts
 (body, shield, sword) only ever translate by whole logical pixels -- zero
-rotation, zero sub-block crawl. Legs are procedural shaded chibi armor
-(tapered thigh/shin, plump eight-row boot with a rounded toe, two-row gold
-ankle cuff and dark trim border, hip tasset) posed by two-bone IK and
-re-outlined with a 1-logical-pixel dark outline, so no source cutout
-corner can ever poke out between the legs at any hip/knee angle and no
-sword texel can ever leak into a leg. A lifted boot pitches with the
-stride around the ankle (toe down/back at kick-off, neutral at mid-swing,
-toe up on the forward reach) while the planted boot stays flat on the
-baseline.
+rotation, zero sub-block crawl. Legs are procedural shaded armor: a straight
+thick steel column (thigh and shin within one logical pixel of each other, a
+lighter knee plate) into a wide flat boot -- a bright toe cap over the front
+rows, a dark sole row grounded on the baseline, gold ankle cuff where the shin
+enters -- posed by two-bone IK and re-outlined with a 1-logical-pixel dark
+outline, so no source cutout corner can ever poke out between the legs at any
+hip/knee angle and no sword texel can ever leak into a leg. A lifted boot
+pitches gently with the stride around the ankle (toe down/back at kick-off,
+toe up on the forward reach) while the planted boot stays flat on the baseline.
 
 Revision 7 also scrubs the shield cutout: the shield polygon is one simple
 clockwise loop (no even-odd XOR holes), specular/steel texels clipped in
@@ -320,20 +320,19 @@ def axis_frame(
     return along, front
 
 
-# Plump chibi boot template, six logical rows tall (top -> bottom).  Rows 0-1
-# are the two-pixel gold ankle cuff, row 2 the dark trim border, rows 3-4 the
-# curved instep and rounded toe, row 5 the grounded sole.  Spans are local u
-# offsets from the ankle column: the instep slopes -5 -> -6 -> -8 so the toe
-# reaches 4-5 logical pixels past the tapered shin, the heel is rounded at
-# +2/+3, and the flat sole stays at -8..+3.  The whole boot rotates around
-# the ankle when the foot is lifted.
-BOOT_SPANS = (
-    (-4, 3), (-5, 4), (-5, 4), (-6, 4), (-7, 4), (-8, 4), (-8, 4), (-7, 3),
-)
-BOOT_TOP_V = 4       # logical rows from the ankle joint to the boot top row
-BOOT_CUFF_ROWS = 2   # gold cuff rows at the top of the boot
-BOOT_BORDER_ROW = 2  # dark trim row below the cuff
-DEFAULT_BOOT_PITCH = {'behind': -30.0, 'mid': -10.0, 'forward': 20.0}
+# Wide flat boot, taken from the front-view leg reference: a rectangular steel
+# plate that is `toe_reach` logical pixels wider than the shin in front and
+# `heel_reach` wider behind it, `rows` tall, standing flat on the baseline.
+# The top `cuff_rows` carry the gold ankle cuff where the shin enters, the next
+# `cap_rows` are the light toe cap, the last row is the dark sole.  The whole
+# boot rotates around the ankle when the foot is lifted.
+BOOT_ROWS = 13
+BOOT_TOE_REACH = 6
+BOOT_HEEL_REACH = 3
+BOOT_CUFF_ROWS = 2
+BOOT_CAP_ROWS = 3
+BOOT_TOP_V = -1      # logical rows from the ankle joint to the boot top row
+DEFAULT_BOOT_PITCH = {'behind': -12.0, 'mid': -4.0, 'forward': 12.0}
 
 # Hip tasset / mail skirt piece: rows relative to the hip, x spans relative
 # to the hip column.  The bottom two rows are the curved gold trim edge.
@@ -411,8 +410,12 @@ class HeroRig:
         for ramp in self._ramps:
             reject_blade_texels(list(ramp))
         boot = config['leg'].get('boot') or {}
-        self._boot_spans = tuple(tuple(span) for span in boot.get('spans', BOOT_SPANS))
+        self._boot_rows = int(boot.get('rows', BOOT_ROWS))
         self._boot_top = float(boot.get('top', BOOT_TOP_V))
+        self._toe_reach = int(boot.get('toe_reach', BOOT_TOE_REACH))
+        self._heel_reach = int(boot.get('heel_reach', BOOT_HEEL_REACH))
+        self._cuff_rows = int(boot.get('cuff_rows', BOOT_CUFF_ROWS))
+        self._cap_rows = int(boot.get('cap_rows', BOOT_CAP_ROWS))
         pitch = dict(DEFAULT_BOOT_PITCH)
         pitch.update(boot.get('pitch_deg') or {})
         self._pitch_deg = {key: float(value) for key, value in pitch.items()}
@@ -531,12 +534,13 @@ class HeroRig:
         dark: int,
         center_x: float,
     ) -> np.ndarray:
-        """Shaded chibi leg: tapered thigh/shin capsules, a plump eight-row
-        boot (two-row gold cuff, dark trim border, curved instep, rounded
-        toe towards -x, heel towards +x, dark sole row) that pitches with
-        the stride when lifted, and a hip tasset with gold trim -- all
-        painted on the logical grid and re-outlined with one logical pixel
-        of OUTLINE.  `dark` shifts every armor/gold ramp one step down for
+        """Shaded armored leg: a straight thick steel column (thigh and shin
+        within one logical pixel of each other, lighter knee plate) into a wide
+        flat boot (gold ankle cuff where the shin enters, light toe cap over the
+        front rows, heel in shadow, dark sole row flat on the baseline) that
+        pitches gently with the stride when lifted, and a hip tasset with gold
+        trim -- all painted on the logical grid and re-outlined with one logical
+        pixel of OUTLINE.  `dark` shifts every armor/gold ramp one step down for
         the far leg."""
         config = self.config['leg']
         logical = self.logical
@@ -566,9 +570,18 @@ class HeroRig:
             pitch_deg = self._pitch_deg['mid']
         pitch = math.radians(pitch_deg)
         cos_p, sin_p = math.cos(pitch), math.sin(pitch)
-        # Keep the shin glued to the rotated centre of the gold cuff.
-        cuff_v = self._boot_top + BOOT_CUFF_ROWS / 2.0
-        shin_end = (ankle[0] - cuff_v * sin_p, ankle[1] + cuff_v * cos_p)
+
+        # Column and boot geometry, all in logical pixels around the ankle
+        # column: the shin is `lower_radius` wide, the boot reaches
+        # `toe_reach` past it towards -x and `heel_reach` behind it, and sits
+        # `boot_top` rows under the ankle so its sole lands on the baseline.
+        shin_w = int(round(2 * config['lower_radius'] / self.block))
+        shin_x0 = ankle[0] - shin_w // 2
+        shin_x1 = shin_x0 + shin_w - 1
+        boot_top = ankle[1] + int(round(self._boot_top))
+        boot_bottom = boot_top + self._boot_rows - 1
+        u_min, u_max = shin_x0 - self._toe_reach - ankle[0], shin_x1 + self._heel_reach - ankle[0]
+        cuff_lo, cuff_hi = shin_x0 - ankle[0], shin_x1 - ankle[0]
 
         fills = np.zeros((logical, logical, 4), np.uint8)
 
@@ -597,48 +610,63 @@ class HeroRig:
             hip, knee, config['upper_radius'],
             ((2.0, STEEL_LIT), (3.5, STEEL_MID)),
         )
-        lower = shade_segment(
-            knee, shin_end, config['lower_radius'],
-            ((0.7, STEEL_HI), (1.6, STEEL_LIT), (2.5, STEEL_MID)),
-        )
 
-        # Solid boot mask in ankle-local (u, v) space, rotated by the stride
-        # pitch.  v >= boot_top selects the eight boot rows: two gold cuff
-        # rows, a dark trim border, two instep/toe rows and the sole.
-        boot = np.zeros((logical, logical), bool)
         rows_grid, cols_grid = np.mgrid[0:logical, 0:logical].astype(float)
-        dx = cols_grid - ankle[0]
-        dy = rows_grid - ankle[1]
-        u = dx * cos_p + dy * sin_p
-        v = -dx * sin_p + dy * cos_p
+
+        # Shin: a capsule of the same radius family as the thigh, so the two
+        # meet at the knee as one constant-width column instead of bulging or
+        # notching.  A lighter knee plate bands the top of it.
+        lower = shade_segment(
+            knee, ankle, config['lower_radius'],
+            ((1.0, STEEL_HI), (2.5, STEEL_LIT), (4.5, STEEL_MID)),
+        )
+        plate = (
+            (cols_grid >= shin_x0) & (cols_grid <= shin_x1)
+            & (rows_grid >= knee[1]) & (rows_grid <= knee[1] + 2) & lower
+        )
+        column_edge = cols_grid - shin_x0
+        paint(plate & (column_edge <= 0), self._steel, STEEL_HI)
+        paint(plate & (column_edge >= shin_w - 1), self._steel, STEEL_SHADE)
+        paint(plate & (column_edge > 0) & (column_edge < shin_w - 1), self._steel, STEEL_LIT)
+
+        # Wide flat boot, rotated around the ankle by the stride pitch: light
+        # toe cap over the front rows, heel in shadow, dark sole on the last row.
+        boot = np.zeros((logical, logical), bool)
+        du = cols_grid - ankle[0]
+        dv = rows_grid - ankle[1]
+        u = du * cos_p + dv * sin_p
+        v = -du * sin_p + dv * cos_p
         rel = v - self._boot_top
-        last = len(self._boot_spans) - 1
-        for index, (x0, x1) in enumerate(self._boot_spans):
-            row = (rel >= index) & (rel < index + 1) & (u >= x0) & (u <= x1)
+        for index in range(self._boot_rows):
+            row = (rel >= index) & (rel < index + 1) & (u >= u_min) & (u <= u_max)
             boot |= row
-            if index == last:
-                paint(row, self._steel, STEEL_SOLE)
-                continue
-            if index == BOOT_BORDER_ROW:
-                paint(row, self._steel, STEEL_DARK)
-                continue
-            if index < BOOT_CUFF_ROWS:
-                front = row & (u <= x0 + 0.5)
-                back = row & (u >= x1 - 0.5)
-                middle = row & ~front & ~back
-                paint(front, self._gold, GOLD_HI)
-                paint(middle, self._gold, GOLD_MID)
-                paint(back, self._gold, GOLD_SHADE)
-                continue
-            # instep/toe body rows: front specular, heel shadow, mid body
-            front = row & (u <= x0 + 0.5)
-            lit = row & (u > x0 + 0.5) & (u <= x0 + 1.5)
-            back = row & (u >= x1 - 0.5)
-            middle = row & ~front & ~lit & ~back
-            paint(front, self._steel, STEEL_HI)
-            paint(lit, self._steel, STEEL_LIT)
-            paint(middle, self._steel, STEEL_MID if index <= BOOT_BORDER_ROW + 1 else STEEL_BODY)
-            paint(back, self._steel, STEEL_SHADE)
+            toe = row & (u < cuff_lo)
+            heel = row & (u > cuff_hi)
+            middle = row & ~toe & ~heel
+            if index == self._boot_rows - 1:
+                paint(toe | middle, self._steel, STEEL_SOLE)
+                paint(heel, self._steel, STEEL_DARK)
+            elif index < self._cap_rows:
+                # light steel toe cap over the toe, fading back to the boot
+                # field and into heel shadow, as in the reference
+                paint(toe, self._steel, STEEL_HI)
+                paint(middle, self._steel, STEEL_MID)
+                paint(middle & (u <= cuff_lo + 1), self._steel, STEEL_LIT)
+                paint(heel, self._steel, STEEL_SHADE)
+            else:
+                paint(toe, self._steel, STEEL_LIT)
+                paint(heel, self._steel, STEEL_SHADE)
+                paint(middle, self._steel, STEEL_MID)
+                paint(middle & (u >= cuff_hi - 2), self._steel, STEEL_BODY)
+
+        # gold ankle cuff on the last rows of the shin, where it enters the boot
+        cuff = (
+            (cols_grid >= shin_x0) & (cols_grid <= shin_x1)
+            & (rows_grid >= boot_top - self._cuff_rows) & (rows_grid < boot_top) & lower
+        )
+        paint(cuff & (column_edge <= 0), self._gold, GOLD_HI)
+        paint(cuff & (column_edge >= shin_w - 1), self._gold, GOLD_SHADE)
+        paint(cuff & (column_edge > 0) & (column_edge < shin_w - 1), self._gold, GOLD_MID)
 
         # hip tasset: curved guard under the belt with a gold trim edge
         tasset = np.zeros((logical, logical), bool)
@@ -665,7 +693,13 @@ class HeroRig:
                     paint(row & (cols_grid == hip[0] + x1), self._steel, STEEL_SHADE)
                     paint(body_row, self._steel, STEEL_BODY)
 
-        silhouette = upper | lower | boot | tasset
+        # A hyperflexed knee on a lifted foot can push the thigh capsule below
+        # the boot it enters; drop anything under the sole that is not boot or
+        # tasset so the boot keeps one clean flat bottom edge.
+        painted = upper | lower | boot | cuff | tasset
+        silhouette = painted.copy()
+        silhouette[boot_bottom + 1:] &= (boot | cuff | tasset)[boot_bottom + 1:]
+        fills[~silhouette & painted] = 0
         outline = dilate8(silhouette) & ~silhouette
         fills[outline] = (*OUTLINE, 255)
         fills[self.sole_row + 1:] = 0

@@ -160,23 +160,18 @@
     },
     "leg": {
       "upper_radius": 17,
-      "lower_radius": 12,
+      "lower_radius": 15,
       "boot": {
-        "top": 4,
-        "spans": [
-          [-4, 3],
-          [-5, 4],
-          [-5, 4],
-          [-6, 4],
-          [-7, 4],
-          [-8, 4],
-          [-8, 4],
-          [-7, 3]
-        ],
+        "top": 0,
+        "rows": 12,
+        "toe_reach": 6,
+        "heel_reach": 3,
+        "cuff_rows": 2,
+        "cap_rows": 3,
         "pitch_deg": {
-          "behind": -30.0,
-          "mid": -10.0,
-          "forward": 20.0
+          "behind": -12.0,
+          "mid": -4.0,
+          "forward": 12.0
         }
       },
       "steel": [
