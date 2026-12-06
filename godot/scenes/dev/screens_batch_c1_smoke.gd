@@ -68,6 +68,11 @@ func _run() -> void:
 	await process_frame
 	get_root().size = Vector2i(int(VIEWPORT_SIZE.x), int(VIEWPORT_SIZE.y))
 	_original_locale = TranslationServer.get_locale()
+	# The Locale autoload applies the persisted user://locale.cfg choice during
+	# its own _ready, so the ambient locale here is whatever the last manual run
+	# left behind. Screens build their strings from it, so pin English before
+	# spawning anything; each test below still switches explicitly.
+	_set_locale("en")
 	_read_capture_arg()
 
 	await _test_inventory()
