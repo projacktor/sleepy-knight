@@ -44,6 +44,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import manifest_lib
 from pixellab_batch import one_bit, upscale  # noqa: E402
 from portraits import logical_frame, reduce_blocks  # noqa: E402
 
@@ -150,12 +151,9 @@ def derive_icon(colour: Image.Image, block: int, out_dir: Path, register: bool,
 
 def update_entry(section: str, name: str, entry: dict) -> None:
     """Rewrite one manifest entry, keeping the file's existing JSON style."""
-    data = json.loads(DATA_PATH.read_text(encoding='utf-8'))
-    known = name in data[section]
+    data = manifest_lib.load_data()
     data[section][name] = {**data[section].get(name, {}), **entry}
-    if not known:
-        data[section] = dict(sorted(data[section].items()))
-    DATA_PATH.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    manifest_lib.save_data(data)
 
 
 def from_profile(config: dict, fallback: str,
@@ -195,7 +193,7 @@ def main() -> None:
                         help='do not touch assets/manifest.data.json')
     args = parser.parse_args()
 
-    configs = json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
+    configs = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in (CONFIG_PATH.parent / 'profiles').glob('*.json')}
     out_dir = args.out or ONE_BIT_DIR
     register = not args.no_manifest
 

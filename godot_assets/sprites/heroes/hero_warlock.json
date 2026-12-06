@@ -4,7 +4,7 @@
   "texture": "sprites/heroes/hero_warlock.png",
   "frame_width": 256,
   "frame_height": 256,
-  "frames": 2,
+  "frames": 4,
   "fps": 2,
   "loop": true
 }

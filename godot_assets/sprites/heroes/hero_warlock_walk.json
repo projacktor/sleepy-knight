@@ -4,8 +4,8 @@
   "texture": "sprites/heroes/hero_warlock_walk.png",
   "frame_width": 256,
   "frame_height": 256,
-  "frames": 6,
-  "fps": 8,
+  "frames": 8,
+  "fps": 6.15,
   "loop": true,
   "meta": {
     "facing": "left",

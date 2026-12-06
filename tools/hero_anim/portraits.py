@@ -157,7 +157,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.hero or args.all:
-        configs = json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
+        configs = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in (CONFIG_PATH.parent / 'profiles').glob('*.json')}
         heroes = sorted(configs) if args.all else [args.hero]
         unknown = [hero for hero in heroes if hero not in configs]
         if unknown:

@@ -1,1979 +1,1984 @@
 {
-  "atmosphere": {
-    "big_tree_night": {
-      "frameHeight": 438,
-      "frameWidth": 358,
-      "frames": 1,
-      "height": 438,
-      "path": "pixellab/atmo/big_tree_night.png",
-      "width": 358
-    },
-    "cloud_a_day": {
-      "frameHeight": 96,
-      "frameWidth": 192,
-      "frames": 1,
-      "height": 96,
-      "path": "pixellab/atmo/cloud_a_day.png",
-      "width": 192
-    },
-    "cloud_a_evening": {
-      "frameHeight": 96,
-      "frameWidth": 192,
-      "frames": 1,
-      "height": 96,
-      "path": "pixellab/atmo/cloud_a_evening.png",
-      "width": 192
-    },
-    "cloud_a_morning": {
-      "frameHeight": 96,
-      "frameWidth": 192,
-      "frames": 1,
-      "height": 96,
-      "path": "pixellab/atmo/cloud_a_morning.png",
-      "width": 192
-    },
-    "cloud_a_night": {
-      "frameHeight": 96,
-      "frameWidth": 192,
-      "frames": 1,
-      "height": 96,
-      "path": "pixellab/atmo/cloud_a_night.png",
-      "width": 192
-    },
-    "cloud_b_day": {
-      "frameHeight": 64,
-      "frameWidth": 128,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/atmo/cloud_b_day.png",
-      "width": 128
-    },
-    "cloud_b_evening": {
-      "frameHeight": 64,
-      "frameWidth": 128,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/atmo/cloud_b_evening.png",
-      "width": 128
-    },
-    "cloud_b_morning": {
-      "frameHeight": 64,
-      "frameWidth": 128,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/atmo/cloud_b_morning.png",
-      "width": 128
-    },
-    "cloud_b_night": {
-      "frameHeight": 64,
-      "frameWidth": 128,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/atmo/cloud_b_night.png",
-      "width": 128
-    },
-    "cloud_night_a": {
-      "frameHeight": 34,
-      "frameWidth": 212,
-      "frames": 1,
-      "height": 34,
-      "path": "pixellab/atmo/cloud_night_a.png",
-      "width": 212
-    },
-    "cloud_night_b": {
-      "frameHeight": 52,
-      "frameWidth": 144,
-      "frames": 1,
-      "height": 52,
-      "path": "pixellab/atmo/cloud_night_b.png",
-      "width": 144
-    },
-    "grass_day": {
-      "frameHeight": 210,
-      "frameWidth": 384,
-      "frames": 1,
-      "height": 210,
-      "path": "pixellab/atmo/grass_day.png",
-      "width": 384
-    },
-    "grass_evening": {
-      "frameHeight": 210,
-      "frameWidth": 384,
-      "frames": 1,
-      "height": 210,
-      "path": "pixellab/atmo/grass_evening.png",
-      "width": 384
-    },
-    "grass_morning": {
-      "frameHeight": 210,
-      "frameWidth": 384,
-      "frames": 1,
-      "height": 210,
-      "path": "pixellab/atmo/grass_morning.png",
-      "width": 384
-    },
-    "grass_night": {
-      "frameHeight": 96,
-      "frameWidth": 384,
-      "frames": 1,
-      "height": 96,
-      "path": "pixellab/atmo/grass_night.png",
-      "width": 384
-    },
-    "leaf_a": {
-      "frameHeight": 38,
-      "frameWidth": 34,
-      "frames": 1,
-      "height": 38,
-      "path": "pixellab/atmo/leaf_a.png",
-      "width": 34
-    },
-    "leaf_b": {
-      "frameHeight": 50,
-      "frameWidth": 24,
-      "frames": 1,
-      "height": 50,
-      "path": "pixellab/atmo/leaf_b.png",
-      "width": 24
-    },
-    "moon_full": {
-      "frameHeight": 204,
-      "frameWidth": 204,
-      "frames": 1,
-      "height": 204,
-      "path": "pixellab/atmo/moon_full.png",
-      "width": 204
-    },
-    "moon_night": {
-      "frameHeight": 198,
-      "frameWidth": 200,
-      "frames": 1,
-      "height": 198,
-      "path": "pixellab/atmo/moon_night.png",
-      "width": 200
-    },
-    "mountains_night": {
-      "frameHeight": 121,
-      "frameWidth": 768,
-      "frames": 1,
-      "height": 121,
-      "path": "pixellab/atmo/mountains_night.png",
-      "width": 768
-    },
-    "pines_night": {
-      "frameHeight": 128,
-      "frameWidth": 768,
-      "frames": 1,
-      "height": 128,
-      "path": "pixellab/atmo/pines_night.png",
-      "width": 768
-    },
-    "prop_bush": {
-      "frameHeight": 84,
-      "frameWidth": 84,
-      "frames": 1,
-      "height": 84,
-      "path": "pixellab/atmo/prop_bush.png",
-      "width": 84
-    },
-    "prop_campfire": {
-      "frameHeight": 74,
-      "frameWidth": 80,
-      "frames": 1,
-      "height": 74,
-      "path": "pixellab/atmo/prop_campfire.png",
-      "width": 80
-    },
-    "prop_castle": {
-      "frameHeight": 258,
-      "frameWidth": 224,
-      "frames": 1,
-      "height": 258,
-      "path": "pixellab/atmo/prop_castle.png",
-      "width": 224
-    },
-    "prop_crystal": {
-      "frameHeight": 106,
-      "frameWidth": 106,
-      "frames": 1,
-      "height": 106,
-      "path": "pixellab/atmo/prop_crystal.png",
-      "width": 106
-    },
-    "prop_fence": {
-      "frameHeight": 70,
-      "frameWidth": 106,
-      "frames": 1,
-      "height": 70,
-      "path": "pixellab/atmo/prop_fence.png",
-      "width": 106
-    },
-    "prop_lantern": {
-      "frameHeight": 142,
-      "frameWidth": 48,
-      "frames": 1,
-      "height": 142,
-      "path": "pixellab/atmo/prop_lantern.png",
-      "width": 48
-    },
-    "prop_mushrooms": {
-      "frameHeight": 74,
-      "frameWidth": 80,
-      "frames": 1,
-      "height": 74,
-      "path": "pixellab/atmo/prop_mushrooms.png",
-      "width": 80
-    },
-    "prop_runestone": {
-      "frameHeight": 168,
-      "frameWidth": 124,
-      "frames": 1,
-      "height": 168,
-      "path": "pixellab/atmo/prop_runestone.png",
-      "width": 124
-    },
-    "prop_stump_owl": {
-      "frameHeight": 126,
-      "frameWidth": 88,
-      "frames": 1,
-      "height": 126,
-      "path": "pixellab/atmo/prop_stump_owl.png",
-      "width": 88
-    },
-    "prop_windmill": {
-      "frameHeight": 226,
-      "frameWidth": 192,
-      "frames": 1,
-      "height": 226,
-      "path": "pixellab/atmo/prop_windmill.png",
-      "width": 192
-    },
-    "sun_day": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 1,
-      "height": 256,
-      "path": "pixellab/atmo/sun_day.png",
-      "width": 256
-    },
-    "sun_evening": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 1,
-      "height": 256,
-      "path": "pixellab/atmo/sun_evening.png",
-      "width": 256
-    },
-    "sun_morning": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 1,
-      "height": 256,
-      "path": "pixellab/atmo/sun_morning.png",
-      "width": 256
-    }
+ "atmosphere": {
+  "big_tree_night": {
+   "frameHeight": 438,
+   "frameWidth": 358,
+   "frames": 1,
+   "height": 438,
+   "path": "pixellab/atmo/big_tree_night.png",
+   "width": 358
   },
-  "audio": {
-    "music_day": {
-      "durationSec": 14.4,
-      "loop": true,
-      "path": "audio/music_day_theme.mp3"
-    },
-    "music_night": {
-      "durationSec": 16.0,
-      "loop": true,
-      "path": "audio/music_night_theme.mp3"
-    },
-    "sfx_chest": {
-      "durationSec": 0.8,
-      "loop": false,
-      "path": "audio/sfx_chest.wav"
-    },
-    "sfx_damage": {
-      "durationSec": 0.24997732426303854,
-      "loop": false,
-      "path": "audio/sfx_damage.wav"
-    },
-    "sfx_death": {
-      "durationSec": 1.5,
-      "loop": false,
-      "path": "audio/sfx_death.wav"
-    },
-    "sfx_victory": {
-      "durationSec": 2.0,
-      "loop": false,
-      "path": "audio/sfx_victory.wav"
-    }
+  "cloud_a_day": {
+   "frameHeight": 96,
+   "frameWidth": 192,
+   "frames": 1,
+   "height": 96,
+   "path": "pixellab/atmo/cloud_a_day.png",
+   "width": 192
   },
-  "design": {
-    "bag_button_close": {
-      "frameHeight": 380,
-      "frameWidth": 1200,
-      "frames": 1,
-      "height": 380,
-      "path": "design/bag/gen/button_close.png",
-      "width": 1200
-    },
-    "bag_panel_consumables": {
-      "frameHeight": 1540,
-      "frameWidth": 1920,
-      "frames": 1,
-      "height": 1540,
-      "path": "design/bag/gen/panel_consumables.png",
-      "width": 1920
-    },
-    "bag_slot_empty": {
-      "frameHeight": 870,
-      "frameWidth": 840,
-      "frames": 1,
-      "height": 870,
-      "path": "design/bag/gen/slot_empty.png",
-      "width": 840
-    },
-    "bag_slot_frame": {
-      "frameHeight": 870,
-      "frameWidth": 840,
-      "frames": 1,
-      "height": 870,
-      "path": "design/bag/gen/slot_frame.png",
-      "width": 840
-    },
-    "bag_title": {
-      "frameHeight": 201,
-      "frameWidth": 1648,
-      "frames": 1,
-      "height": 201,
-      "path": "design/bag/gen/title.png",
-      "width": 1648
-    },
-    "chest_button_claim": {
-      "frameHeight": 186,
-      "frameWidth": 626,
-      "frames": 1,
-      "height": 186,
-      "path": "design/chest/30-button-claim.png",
-      "width": 626
-    },
-    "chest_candle_l": {
-      "frameHeight": 310,
-      "frameWidth": 110,
-      "frames": 1,
-      "height": 310,
-      "path": "design/chest/23-candle-l.png",
-      "width": 110
-    },
-    "chest_candle_r": {
-      "frameHeight": 310,
-      "frameWidth": 158,
-      "frames": 1,
-      "height": 310,
-      "path": "design/chest/24-candle-r.png",
-      "width": 158
-    },
-    "chest_card_frame": {
-      "frameHeight": 626,
-      "frameWidth": 522,
-      "frames": 1,
-      "height": 626,
-      "path": "design/chest/28-card-frame.png",
-      "width": 522
-    },
-    "chest_chest_gold": {
-      "frameHeight": 544,
-      "frameWidth": 626,
-      "frames": 1,
-      "height": 544,
-      "path": "design/chest/34-chest-gold.png",
-      "width": 626
-    },
-    "chest_chest_open_glow": {
-      "frameHeight": 486,
-      "frameWidth": 612,
-      "frames": 1,
-      "height": 486,
-      "path": "design/chest/29-chest-open-glow.png",
-      "width": 612
-    },
-    "chest_chest_steel": {
-      "frameHeight": 478,
-      "frameWidth": 626,
-      "frames": 1,
-      "height": 478,
-      "path": "design/chest/22-chest-steel.png",
-      "width": 626
-    },
-    "chest_plaque_ready": {
-      "frameHeight": 154,
-      "frameWidth": 582,
-      "frames": 1,
-      "height": 154,
-      "path": "design/chest/21-plaque-ready.png",
-      "width": 582
-    },
-    "chest_ribbon_lucky": {
-      "frameHeight": 90,
-      "frameWidth": 622,
-      "frames": 1,
-      "height": 90,
-      "path": "design/chest/35-ribbon-lucky.png",
-      "width": 622
-    },
-    "chest_ribbon_rare": {
-      "frameHeight": 146,
-      "frameWidth": 382,
-      "frames": 1,
-      "height": 146,
-      "path": "design/chest/27-ribbon-rare.png",
-      "width": 382
-    },
-    "chest_sparkle_1": {
-      "frameHeight": 42,
-      "frameWidth": 38,
-      "frames": 1,
-      "height": 42,
-      "path": "design/chest/31-sparkle-1.png",
-      "width": 38
-    },
-    "chest_title_weekly_chest": {
-      "frameHeight": 156,
-      "frameWidth": 622,
-      "frames": 1,
-      "height": 156,
-      "path": "design/chest/20-title-weekly-chest.png",
-      "width": 622
-    },
-    "chest_title_weekly_chest_gold": {
-      "frameHeight": 158,
-      "frameWidth": 612,
-      "frames": 1,
-      "height": 158,
-      "path": "design/chest/33-title-weekly-chest-gold.png",
-      "width": 612
-    },
-    "chest_title_weekly_loot": {
-      "frameHeight": 128,
-      "frameWidth": 612,
-      "frames": 1,
-      "height": 128,
-      "path": "design/chest/26-title-weekly-loot.png",
-      "width": 612
-    },
-    "gen_book_page_right_crop": {
-      "frameHeight": 233,
-      "frameWidth": 244,
-      "frames": 1,
-      "height": 233,
-      "path": "design/gen/book_page_right_crop.png",
-      "width": 244
-    },
-    "gen_booktransition_scene": {
-      "frameHeight": 352,
-      "frameWidth": 256,
-      "frames": 1,
-      "height": 352,
-      "path": "design/gen/booktransition_scene.png",
-      "width": 256
-    },
-    "gen_chest_open_scene": {
-      "frameHeight": 168,
-      "frameWidth": 200,
-      "frames": 1,
-      "height": 168,
-      "path": "design/gen/chest_open_scene.png",
-      "width": 200
-    },
-    "gen_heroes_bust_druid": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_druid.png",
-      "width": 64
-    },
-    "gen_heroes_bust_knight": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_knight.png",
-      "width": 64
-    },
-    "gen_heroes_bust_mage": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_mage.png",
-      "width": 64
-    },
-    "gen_heroes_bust_monk": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_monk.png",
-      "width": 64
-    },
-    "gen_heroes_bust_ninja": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_ninja.png",
-      "width": 64
-    },
-    "gen_heroes_bust_paladin": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_paladin.png",
-      "width": 64
-    },
-    "gen_heroes_bust_ranger": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_ranger.png",
-      "width": 64
-    },
-    "gen_heroes_bust_rogue": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_rogue.png",
-      "width": 64
-    },
-    "gen_heroes_bust_warlock": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "design/gen/heroes_bust_warlock.png",
-      "width": 64
-    },
-    "gen_tutorial_p1": {
-      "frameHeight": 160,
-      "frameWidth": 160,
-      "frames": 1,
-      "height": 160,
-      "path": "design/gen/tutorial_p1.png",
-      "width": 160
-    },
-    "gen_tutorial_p2": {
-      "frameHeight": 160,
-      "frameWidth": 160,
-      "frames": 1,
-      "height": 160,
-      "path": "design/gen/tutorial_p2.png",
-      "width": 160
-    },
-    "gen_tutorial_p3": {
-      "frameHeight": 160,
-      "frameWidth": 160,
-      "frames": 1,
-      "height": 160,
-      "path": "design/gen/tutorial_p3.png",
-      "width": 160
-    },
-    "onboarding_button_begin_plaque": {
-      "frameHeight": 452,
-      "frameWidth": 1558,
-      "frames": 1,
-      "height": 452,
-      "path": "design/onboarding/17-button-begin-plaque.png",
-      "width": 1558
-    },
-    "onboarding_caption_min_hours": {
-      "frameHeight": 70,
-      "frameWidth": 874,
-      "frames": 1,
-      "height": 70,
-      "path": "design/onboarding/18-caption-min-hours.png",
-      "width": 874
-    },
-    "onboarding_logo_text": {
-      "frameHeight": 774,
-      "frameWidth": 1508,
-      "frames": 1,
-      "height": 774,
-      "path": "design/onboarding/15-logo-text.png",
-      "width": 1508
-    },
-    "onboarding_panel_rules_card": {
-      "frameHeight": 1028,
-      "frameWidth": 1848,
-      "frames": 1,
-      "height": 1028,
-      "path": "design/onboarding/16-panel-rules-card.png",
-      "width": 1848
-    },
-    "onboarding_picker_window_bedtime": {
-      "frameHeight": 364,
-      "frameWidth": 282,
-      "frames": 1,
-      "height": 364,
-      "path": "design/onboarding/12-picker-window-bedtime.png",
-      "width": 282
-    },
-    "onboarding_picker_window_wakeup": {
-      "frameHeight": 364,
-      "frameWidth": 282,
-      "frames": 1,
-      "height": 364,
-      "path": "design/onboarding/13-picker-window-wakeup.png",
-      "width": 282
-    },
-    "onboarding_selection_arrow": {
-      "frameHeight": 40,
-      "frameWidth": 32,
-      "frames": 1,
-      "height": 40,
-      "path": "design/onboarding/14-selection-arrow.png",
-      "width": 32
-    },
-    "settings_dropdown_bottom": {
-      "frameHeight": 170,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 170,
-      "path": "design/settings/dropdown_bottom.png",
-      "width": 2026
-    },
-    "settings_dropdown_mid": {
-      "frameHeight": 100,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 100,
-      "path": "design/settings/dropdown_mid.png",
-      "width": 2026
-    },
-    "settings_dropdown_top": {
-      "frameHeight": 170,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 170,
-      "path": "design/settings/dropdown_top.png",
-      "width": 2026
-    },
-    "settings_header": {
-      "frameHeight": 340,
-      "frameWidth": 1960,
-      "frames": 1,
-      "height": 340,
-      "path": "design/settings/header.png",
-      "width": 1960
-    },
-    "settings_row_blank": {
-      "frameHeight": 440,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 440,
-      "path": "design/settings/row_blank.png",
-      "width": 2026
-    },
-    "settings_row_change": {
-      "frameHeight": 444,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 444,
-      "path": "design/settings/row_change.png",
-      "width": 2026
-    },
-    "settings_row_eink": {
-      "frameHeight": 442,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 442,
-      "path": "design/settings/row_eink.png",
-      "width": 2026
-    },
-    "settings_row_eink_off": {
-      "frameHeight": 442,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 442,
-      "path": "design/settings/row_eink_off.png",
-      "width": 2026
-    },
-    "settings_row_notif": {
-      "frameHeight": 444,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 444,
-      "path": "design/settings/row_notif.png",
-      "width": 2026
-    },
-    "settings_row_reset": {
-      "frameHeight": 454,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 454,
-      "path": "design/settings/row_reset.png",
-      "width": 2026
-    },
-    "settings_row_window": {
-      "frameHeight": 440,
-      "frameWidth": 2026,
-      "frames": 1,
-      "height": 440,
-      "path": "design/settings/row_window.png",
-      "width": 2026
-    },
-    "settings_toggle_knob": {
-      "frameHeight": 245,
-      "frameWidth": 295,
-      "frames": 1,
-      "height": 245,
-      "path": "design/settings/toggle_knob.png",
-      "width": 295
-    },
-    "settings_toggle_knob_blank": {
-      "frameHeight": 245,
-      "frameWidth": 295,
-      "frames": 1,
-      "height": 245,
-      "path": "design/settings/toggle_knob_blank.png",
-      "width": 295
-    },
-    "settings_toggle_track": {
-      "frameHeight": 216,
-      "frameWidth": 461,
-      "frames": 1,
-      "height": 216,
-      "path": "design/settings/toggle_track.png",
-      "width": 461
-    },
-    "settings_version": {
-      "frameHeight": 80,
-      "frameWidth": 610,
-      "frames": 1,
-      "height": 80,
-      "path": "design/settings/version.png",
-      "width": 610
-    }
+  "cloud_a_evening": {
+   "frameHeight": 96,
+   "frameWidth": 192,
+   "frames": 1,
+   "height": 96,
+   "path": "pixellab/atmo/cloud_a_evening.png",
+   "width": 192
   },
-  "icons": {
-    "app_icon": {
-      "frameHeight": 1024,
-      "frameWidth": 1024,
-      "frames": 1,
-      "height": 1024,
-      "path": "pixellab/icons/app_icon.png",
-      "width": 1024
-    },
-    "art_alarm_bell": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_alarm_bell.png",
-      "width": 64
-    },
-    "art_coffee_amulet": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_coffee_amulet.png",
-      "width": 64
-    },
-    "art_hourglass": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_hourglass.png",
-      "width": 64
-    },
-    "art_iron_armor": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_iron_armor.png",
-      "width": 64
-    },
-    "art_lucky_coin": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_lucky_coin.png",
-      "width": 64
-    },
-    "art_night_watch": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_night_watch.png",
-      "width": 64
-    },
-    "art_phoenix_feather": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_phoenix_feather.png",
-      "width": 64
-    },
-    "art_second_wind": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_second_wind.png",
-      "width": 64
-    },
-    "art_star_map": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_star_map.png",
-      "width": 64
-    },
-    "art_warm_blanket": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/art_warm_blanket.png",
-      "width": 64
-    },
-    "book_cover": {
-      "frameHeight": 416,
-      "frameWidth": 320,
-      "frames": 1,
-      "height": 416,
-      "path": "pixellab/icons/book_cover.png",
-      "width": 320
-    },
-    "book_open": {
-      "frameHeight": 352,
-      "frameWidth": 400,
-      "frames": 1,
-      "height": 352,
-      "path": "pixellab/icons/book_open.png",
-      "width": 400
-    },
-    "cos_aura": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/cos_aura.png",
-      "width": 64
-    },
-    "cos_crown": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/cos_crown.png",
-      "width": 64
-    },
-    "cos_frame": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/cos_frame.png",
-      "width": 64
-    },
-    "cos_hat": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/cos_hat.png",
-      "width": 64
-    },
-    "cos_mask": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/cos_mask.png",
-      "width": 64
-    },
-    "cos_pet": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/cos_pet.png",
-      "width": 64
-    },
-    "cos_plant": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/cos_plant.png",
-      "width": 64
-    },
-    "cos_scarf": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/cos_scarf.png",
-      "width": 64
-    },
-    "guide_moon_crest": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/guide_moon_crest.png",
-      "width": 64
-    },
-    "guide_sleep_book": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/guide_sleep_book.png",
-      "width": 64
-    },
-    "heart_armor": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/heart_armor.png",
-      "width": 64
-    },
-    "heart_empty": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/heart_empty.png",
-      "width": 64
-    },
-    "heart_full": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/icons/heart_full.png",
-      "width": 64
-    },
-    "logo": {
-      "frameHeight": 1024,
-      "frameWidth": 1024,
-      "frames": 1,
-      "height": 1024,
-      "path": "pixellab/icons/logo.png",
-      "width": 1024
-    },
-    "tether_bar": {
-      "frameHeight": 128,
-      "frameWidth": 1024,
-      "frames": 1,
-      "height": 128,
-      "path": "icons/tether_bar.png",
-      "width": 1024
-    },
-    "tether_cursor": {
-      "frameHeight": 128,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 128,
-      "path": "icons/tether_cursor.png",
-      "width": 64
-    },
-    "tether_zone": {
-      "frameHeight": 128,
-      "frameWidth": 1024,
-      "frames": 1,
-      "height": 128,
-      "path": "icons/tether_zone.png",
-      "width": 1024
-    },
-    "tile_black": {
-      "frameHeight": 32,
-      "frameWidth": 32,
-      "frames": 1,
-      "height": 32,
-      "path": "icons/tile_black.png",
-      "width": 32
-    },
-    "tile_gold": {
-      "frameHeight": 32,
-      "frameWidth": 32,
-      "frames": 1,
-      "height": 32,
-      "path": "icons/tile_gold.png",
-      "width": 32
-    },
-    "tile_gray": {
-      "frameHeight": 32,
-      "frameWidth": 32,
-      "frames": 1,
-      "height": 32,
-      "path": "icons/tile_gray.png",
-      "width": 32
-    }
+  "cloud_a_morning": {
+   "frameHeight": 96,
+   "frameWidth": 192,
+   "frames": 1,
+   "height": 96,
+   "path": "pixellab/atmo/cloud_a_morning.png",
+   "width": 192
   },
-  "journey": {
-    "btn_bag": {
-      "frameHeight": 245,
-      "frameWidth": 228,
-      "frames": 1,
-      "height": 245,
-      "path": "journey/gen/btn_bag.png",
-      "width": 228
-    },
-    "btn_bag_pressed": {
-      "frameHeight": 245,
-      "frameWidth": 228,
-      "frames": 1,
-      "height": 245,
-      "path": "journey/gen/btn_bag_pressed.png",
-      "width": 228
-    },
-    "btn_settings": {
-      "frameHeight": 240,
-      "frameWidth": 230,
-      "frames": 1,
-      "height": 240,
-      "path": "journey/gen/btn_settings.png",
-      "width": 230
-    },
-    "btn_settings_pressed": {
-      "frameHeight": 240,
-      "frameWidth": 230,
-      "frames": 1,
-      "height": 240,
-      "path": "journey/gen/btn_settings_pressed.png",
-      "width": 230
-    },
-    "forest_strip": {
-      "frameHeight": 512,
-      "frameWidth": 2560,
-      "frames": 1,
-      "height": 512,
-      "path": "journey/gen/forest_strip.png",
-      "width": 2560
-    },
-    "hud_bottom": {
-      "frameHeight": 475,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 475,
-      "path": "journey/gen/hud_bottom.png",
-      "width": 1080
-    },
-    "hud_top": {
-      "frameHeight": 410,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 410,
-      "path": "journey/gen/hud_top.png",
-      "width": 1080
-    },
-    "plate": {
-      "frameHeight": 285,
-      "frameWidth": 455,
-      "frames": 1,
-      "height": 285,
-      "path": "journey/gen/plate.png",
-      "width": 455
-    },
-    "plate_pressed": {
-      "frameHeight": 285,
-      "frameWidth": 455,
-      "frames": 1,
-      "height": 285,
-      "path": "journey/gen/plate_pressed.png",
-      "width": 455
-    },
-    "sky": {
-      "frameHeight": 1035,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1035,
-      "path": "journey/gen/sky.png",
-      "width": 1080
-    },
-    "xp_bar_1": {
-      "frameHeight": 60,
-      "frameWidth": 546,
-      "frames": 1,
-      "height": 60,
-      "path": "journey/gen/xp_bar_1.png",
-      "width": 546
-    },
-    "xp_bar_2": {
-      "frameHeight": 60,
-      "frameWidth": 546,
-      "frames": 1,
-      "height": 60,
-      "path": "journey/gen/xp_bar_2.png",
-      "width": 546
-    },
-    "xp_bar_3": {
-      "frameHeight": 60,
-      "frameWidth": 546,
-      "frames": 1,
-      "height": 60,
-      "path": "journey/gen/xp_bar_3.png",
-      "width": 546
-    },
-    "xp_bar_4": {
-      "frameHeight": 60,
-      "frameWidth": 546,
-      "frames": 1,
-      "height": 60,
-      "path": "journey/gen/xp_bar_4.png",
-      "width": 546
-    },
-    "xp_bar_5": {
-      "frameHeight": 60,
-      "frameWidth": 546,
-      "frames": 1,
-      "height": 60,
-      "path": "journey/gen/xp_bar_5.png",
-      "width": 546
-    },
-    "xp_bar_6": {
-      "frameHeight": 60,
-      "frameWidth": 546,
-      "frames": 1,
-      "height": 60,
-      "path": "journey/gen/xp_bar_6.png",
-      "width": 546
-    },
-    "xp_bar_7": {
-      "frameHeight": 60,
-      "frameWidth": 546,
-      "frames": 1,
-      "height": 60,
-      "path": "journey/gen/xp_bar_7.png",
-      "width": 546
-    }
+  "cloud_a_night": {
+   "frameHeight": 96,
+   "frameWidth": 192,
+   "frames": 1,
+   "height": 96,
+   "path": "pixellab/atmo/cloud_a_night.png",
+   "width": 192
   },
-  "luma": {
-    "btn_accept": {
-      "frameHeight": 162,
-      "frameWidth": 703,
-      "frames": 1,
-      "height": 162,
-      "path": "luma/btn_accept.png",
-      "width": 703
-    },
-    "btn_accept_down": {
-      "frameHeight": 162,
-      "frameWidth": 703,
-      "frames": 1,
-      "height": 162,
-      "path": "luma/btn_accept_down.png",
-      "width": 703
-    },
-    "btn_adjust": {
-      "frameHeight": 115,
-      "frameWidth": 424,
-      "frames": 1,
-      "height": 115,
-      "path": "luma/btn_adjust.png",
-      "width": 424
-    },
-    "btn_adjust_down": {
-      "frameHeight": 115,
-      "frameWidth": 424,
-      "frames": 1,
-      "height": 115,
-      "path": "luma/btn_adjust_down.png",
-      "width": 424
-    },
-    "btn_empty": {
-      "frameHeight": 129,
-      "frameWidth": 959,
-      "frames": 1,
-      "height": 129,
-      "path": "luma/btn_empty.png",
-      "width": 959
-    },
-    "btn_empty_down": {
-      "frameHeight": 129,
-      "frameWidth": 959,
-      "frames": 1,
-      "height": 129,
-      "path": "luma/btn_empty_down.png",
-      "width": 959
-    },
-    "morning_base": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/morning_base.png",
-      "width": 1080
-    },
-    "morning_blink": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/morning_blink.png",
-      "width": 1080
-    },
-    "morning_env2": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/morning_env2.png",
-      "width": 1080
-    },
-    "morning_env3": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/morning_env3.png",
-      "width": 1080
-    },
-    "morning_talk_half": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/morning_talk_half.png",
-      "width": 1080
-    },
-    "morning_talk_open": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/morning_talk_open.png",
-      "width": 1080
-    },
-    "s1_base": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_base.png",
-      "width": 1080
-    },
-    "s1_base_start": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_base_start.png",
-      "width": 1080
-    },
-    "s1_blink": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_blink.png",
-      "width": 1080
-    },
-    "s1_blink_start": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_blink_start.png",
-      "width": 1080
-    },
-    "s1_env2": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_env2.png",
-      "width": 1080
-    },
-    "s1_env2_start": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_env2_start.png",
-      "width": 1080
-    },
-    "s1_env3": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_env3.png",
-      "width": 1080
-    },
-    "s1_env3_start": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_env3_start.png",
-      "width": 1080
-    },
-    "s1_env4": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_env4.png",
-      "width": 1080
-    },
-    "s1_env4_start": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_env4_start.png",
-      "width": 1080
-    },
-    "s1_talk_half": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_talk_half.png",
-      "width": 1080
-    },
-    "s1_talk_half_start": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_talk_half_start.png",
-      "width": 1080
-    },
-    "s1_talk_open": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_talk_open.png",
-      "width": 1080
-    },
-    "s1_talk_open_start": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s1_talk_open_start.png",
-      "width": 1080
-    },
-    "s2_base": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s2_base.png",
-      "width": 1080
-    },
-    "s2_blink": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s2_blink.png",
-      "width": 1080
-    },
-    "s2_env2": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s2_env2.png",
-      "width": 1080
-    },
-    "s2_env3": {
-      "frameHeight": 1920,
-      "frameWidth": 1080,
-      "frames": 1,
-      "height": 1920,
-      "path": "luma/s2_env3.png",
-      "width": 1080
-    }
+  "cloud_b_day": {
+   "frameHeight": 64,
+   "frameWidth": 128,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/atmo/cloud_b_day.png",
+   "width": 128
   },
-  "scenes": {
-    "scene_bad": {
-      "frameHeight": 576,
-      "frameWidth": 1024,
-      "frames": 3,
-      "height": 576,
-      "path": "pixellab/scenes/scene_bad.png",
-      "width": 3072
-    },
-    "scene_death": {
-      "frameHeight": 576,
-      "frameWidth": 1024,
-      "frames": 3,
-      "height": 576,
-      "path": "pixellab/scenes/scene_death.png",
-      "width": 3072
-    },
-    "scene_good": {
-      "frameHeight": 576,
-      "frameWidth": 1024,
-      "frames": 3,
-      "height": 576,
-      "path": "pixellab/scenes/scene_good.png",
-      "width": 3072
-    },
-    "scene_perfect": {
-      "frameHeight": 576,
-      "frameWidth": 1024,
-      "frames": 3,
-      "height": 576,
-      "path": "pixellab/scenes/scene_perfect.png",
-      "width": 3072
-    },
-    "scene_resurrection": {
-      "frameHeight": 576,
-      "frameWidth": 1024,
-      "frames": 3,
-      "height": 576,
-      "path": "pixellab/scenes/scene_resurrection.png",
-      "width": 3072
-    },
-    "scene_terrible": {
-      "frameHeight": 576,
-      "frameWidth": 1024,
-      "frames": 3,
-      "height": 576,
-      "path": "pixellab/scenes/scene_terrible.png",
-      "width": 3072
-    },
-    "start_bag_pressed": {
-      "frameHeight": 170,
-      "frameWidth": 210,
-      "frames": 1,
-      "height": 170,
-      "path": "start_screen/bag_pressed.png",
-      "width": 210
-    },
-    "start_book_frame_1": {
-      "frameHeight": 3840,
-      "frameWidth": 2160,
-      "frames": 1,
-      "height": 3840,
-      "path": "start_screen/book_frame_1.png",
-      "width": 2160
-    },
-    "start_mosaic_pressed": {
-      "frameHeight": 170,
-      "frameWidth": 210,
-      "frames": 1,
-      "height": 170,
-      "path": "start_screen/mosaic_pressed.png",
-      "width": 210
-    },
-    "start_settings_pressed": {
-      "frameHeight": 170,
-      "frameWidth": 205,
-      "frames": 1,
-      "height": 170,
-      "path": "start_screen/settings_pressed.png",
-      "width": 205
-    },
-    "start_sleep_pressed": {
-      "frameHeight": 165,
-      "frameWidth": 595,
-      "frames": 1,
-      "height": 165,
-      "path": "start_screen/sleep_pressed.png",
-      "width": 595
-    }
+  "cloud_b_evening": {
+   "frameHeight": 64,
+   "frameWidth": 128,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/atmo/cloud_b_evening.png",
+   "width": 128
   },
-  "sprites": {
-    "chest": {
-      "frameHeight": 192,
-      "frameWidth": 192,
-      "frames": 3,
-      "height": 192,
-      "path": "pixellab/sprites/chest.png",
-      "width": 576
-    },
-    "gravestone": {
-      "frameHeight": 192,
-      "frameWidth": 192,
-      "frames": 1,
-      "height": 192,
-      "path": "pixellab/sprites/gravestone.png",
-      "width": 192
-    },
-    "guide_luma": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/guide_luma.png",
-      "width": 512
-    },
-    "hero_druid": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_druid.png",
-      "width": 512
-    },
-    "hero_druid_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_druid_gold.png",
-      "width": 512
-    },
-    "hero_druid_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_druid_gold_walk.png",
-      "width": 1536
-    },
-    "hero_druid_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_druid_walk.png",
-      "width": 1536
-    },
-    "hero_knight": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 4,
-      "height": 256,
-      "path": "pixellab/sprites/hero_knight.png",
-      "width": 1024
-    },
-    "hero_knight_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_knight_gold.png",
-      "width": 512
-    },
-    "hero_knight_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_knight_gold_walk.png",
-      "width": 1536
-    },
-    "hero_knight_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 8,
-      "height": 256,
-      "path": "pixellab/sprites/hero_knight_walk.png",
-      "width": 2048,
-      "fps": 6.15
-    },
-    "hero_mage": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_mage.png",
-      "width": 512
-    },
-    "hero_mage_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_mage_gold.png",
-      "width": 512
-    },
-    "hero_mage_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_mage_gold_walk.png",
-      "width": 1536
-    },
-    "hero_mage_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_mage_walk.png",
-      "width": 1536
-    },
-    "hero_monk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_monk.png",
-      "width": 512
-    },
-    "hero_monk_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_monk_gold.png",
-      "width": 512
-    },
-    "hero_monk_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_monk_gold_walk.png",
-      "width": 1536
-    },
-    "hero_monk_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_monk_walk.png",
-      "width": 1536
-    },
-    "hero_ninja": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_ninja.png",
-      "width": 512
-    },
-    "hero_ninja_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_ninja_gold.png",
-      "width": 512
-    },
-    "hero_ninja_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_ninja_gold_walk.png",
-      "width": 1536
-    },
-    "hero_ninja_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_ninja_walk.png",
-      "width": 1536
-    },
-    "hero_paladin": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_paladin.png",
-      "width": 512
-    },
-    "hero_paladin_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_paladin_gold.png",
-      "width": 512
-    },
-    "hero_paladin_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_paladin_gold_walk.png",
-      "width": 1536
-    },
-    "hero_paladin_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_paladin_walk.png",
-      "width": 1536
-    },
-    "hero_ranger": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_ranger.png",
-      "width": 512
-    },
-    "hero_ranger_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_ranger_gold.png",
-      "width": 512
-    },
-    "hero_ranger_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_ranger_gold_walk.png",
-      "width": 1536
-    },
-    "hero_ranger_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_ranger_walk.png",
-      "width": 1536
-    },
-    "hero_rogue": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_rogue.png",
-      "width": 512
-    },
-    "hero_rogue_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_rogue_gold.png",
-      "width": 512
-    },
-    "hero_rogue_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_rogue_gold_walk.png",
-      "width": 1536
-    },
-    "hero_rogue_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_rogue_walk.png",
-      "width": 1536
-    },
-    "hero_warlock": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_warlock.png",
-      "width": 512
-    },
-    "hero_warlock_gold": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/hero_warlock_gold.png",
-      "width": 512
-    },
-    "hero_warlock_gold_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_warlock_gold_walk.png",
-      "width": 1536
-    },
-    "hero_warlock_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/hero_warlock_walk.png",
-      "width": 1536
-    }
+  "cloud_b_morning": {
+   "frameHeight": 64,
+   "frameWidth": 128,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/atmo/cloud_b_morning.png",
+   "width": 128
   },
-  "sprites_1bit": {
-    "1bit_heart_empty": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/sprites/1bit/1bit_heart_empty.png",
-      "width": 64
-    },
-    "1bit_heart_full": {
-      "frameHeight": 64,
-      "frameWidth": 64,
-      "frames": 1,
-      "height": 64,
-      "path": "pixellab/sprites/1bit/1bit_heart_full.png",
-      "width": 64
-    },
-    "hero_druid": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_druid.png",
-      "width": 512
-    },
-    "hero_druid_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_druid_walk.png",
-      "width": 1536
-    },
-    "hero_icon_40": {
-      "frameHeight": 160,
-      "frameWidth": 160,
-      "frames": 1,
-      "height": 160,
-      "path": "pixellab/sprites/1bit/hero_icon_40.png",
-      "width": 160
-    },
-    "hero_knight": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 4,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_knight.png",
-      "width": 1024
-    },
-    "hero_knight_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_knight_walk.png",
-      "width": 1536
-    },
-    "hero_mage": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_mage.png",
-      "width": 512
-    },
-    "hero_mage_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_mage_walk.png",
-      "width": 1536
-    },
-    "hero_monk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_monk.png",
-      "width": 512
-    },
-    "hero_monk_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_monk_walk.png",
-      "width": 1536
-    },
-    "hero_ninja": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_ninja.png",
-      "width": 512
-    },
-    "hero_ninja_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_ninja_walk.png",
-      "width": 1536
-    },
-    "hero_paladin": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_paladin.png",
-      "width": 512
-    },
-    "hero_paladin_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_paladin_walk.png",
-      "width": 1536
-    },
-    "hero_ranger": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_ranger.png",
-      "width": 512
-    },
-    "hero_ranger_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_ranger_walk.png",
-      "width": 1536
-    },
-    "hero_rogue": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_rogue.png",
-      "width": 512
-    },
-    "hero_rogue_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_rogue_walk.png",
-      "width": 1536
-    },
-    "hero_warlock": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 2,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_warlock.png",
-      "width": 512
-    },
-    "hero_warlock_walk": {
-      "frameHeight": 256,
-      "frameWidth": 256,
-      "frames": 6,
-      "height": 256,
-      "path": "pixellab/sprites/1bit/hero_warlock_walk.png",
-      "width": 1536
-    }
+  "cloud_b_night": {
+   "frameHeight": 64,
+   "frameWidth": 128,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/atmo/cloud_b_night.png",
+   "width": 128
+  },
+  "cloud_night_a": {
+   "frameHeight": 34,
+   "frameWidth": 212,
+   "frames": 1,
+   "height": 34,
+   "path": "pixellab/atmo/cloud_night_a.png",
+   "width": 212
+  },
+  "cloud_night_b": {
+   "frameHeight": 52,
+   "frameWidth": 144,
+   "frames": 1,
+   "height": 52,
+   "path": "pixellab/atmo/cloud_night_b.png",
+   "width": 144
+  },
+  "grass_day": {
+   "frameHeight": 210,
+   "frameWidth": 384,
+   "frames": 1,
+   "height": 210,
+   "path": "pixellab/atmo/grass_day.png",
+   "width": 384
+  },
+  "grass_evening": {
+   "frameHeight": 210,
+   "frameWidth": 384,
+   "frames": 1,
+   "height": 210,
+   "path": "pixellab/atmo/grass_evening.png",
+   "width": 384
+  },
+  "grass_morning": {
+   "frameHeight": 210,
+   "frameWidth": 384,
+   "frames": 1,
+   "height": 210,
+   "path": "pixellab/atmo/grass_morning.png",
+   "width": 384
+  },
+  "grass_night": {
+   "frameHeight": 96,
+   "frameWidth": 384,
+   "frames": 1,
+   "height": 96,
+   "path": "pixellab/atmo/grass_night.png",
+   "width": 384
+  },
+  "leaf_a": {
+   "frameHeight": 38,
+   "frameWidth": 34,
+   "frames": 1,
+   "height": 38,
+   "path": "pixellab/atmo/leaf_a.png",
+   "width": 34
+  },
+  "leaf_b": {
+   "frameHeight": 50,
+   "frameWidth": 24,
+   "frames": 1,
+   "height": 50,
+   "path": "pixellab/atmo/leaf_b.png",
+   "width": 24
+  },
+  "moon_full": {
+   "frameHeight": 204,
+   "frameWidth": 204,
+   "frames": 1,
+   "height": 204,
+   "path": "pixellab/atmo/moon_full.png",
+   "width": 204
+  },
+  "moon_night": {
+   "frameHeight": 198,
+   "frameWidth": 200,
+   "frames": 1,
+   "height": 198,
+   "path": "pixellab/atmo/moon_night.png",
+   "width": 200
+  },
+  "mountains_night": {
+   "frameHeight": 121,
+   "frameWidth": 768,
+   "frames": 1,
+   "height": 121,
+   "path": "pixellab/atmo/mountains_night.png",
+   "width": 768
+  },
+  "pines_night": {
+   "frameHeight": 128,
+   "frameWidth": 768,
+   "frames": 1,
+   "height": 128,
+   "path": "pixellab/atmo/pines_night.png",
+   "width": 768
+  },
+  "prop_bush": {
+   "frameHeight": 84,
+   "frameWidth": 84,
+   "frames": 1,
+   "height": 84,
+   "path": "pixellab/atmo/prop_bush.png",
+   "width": 84
+  },
+  "prop_campfire": {
+   "frameHeight": 74,
+   "frameWidth": 80,
+   "frames": 1,
+   "height": 74,
+   "path": "pixellab/atmo/prop_campfire.png",
+   "width": 80
+  },
+  "prop_castle": {
+   "frameHeight": 258,
+   "frameWidth": 224,
+   "frames": 1,
+   "height": 258,
+   "path": "pixellab/atmo/prop_castle.png",
+   "width": 224
+  },
+  "prop_crystal": {
+   "frameHeight": 106,
+   "frameWidth": 106,
+   "frames": 1,
+   "height": 106,
+   "path": "pixellab/atmo/prop_crystal.png",
+   "width": 106
+  },
+  "prop_fence": {
+   "frameHeight": 70,
+   "frameWidth": 106,
+   "frames": 1,
+   "height": 70,
+   "path": "pixellab/atmo/prop_fence.png",
+   "width": 106
+  },
+  "prop_lantern": {
+   "frameHeight": 142,
+   "frameWidth": 48,
+   "frames": 1,
+   "height": 142,
+   "path": "pixellab/atmo/prop_lantern.png",
+   "width": 48
+  },
+  "prop_mushrooms": {
+   "frameHeight": 74,
+   "frameWidth": 80,
+   "frames": 1,
+   "height": 74,
+   "path": "pixellab/atmo/prop_mushrooms.png",
+   "width": 80
+  },
+  "prop_runestone": {
+   "frameHeight": 168,
+   "frameWidth": 124,
+   "frames": 1,
+   "height": 168,
+   "path": "pixellab/atmo/prop_runestone.png",
+   "width": 124
+  },
+  "prop_stump_owl": {
+   "frameHeight": 126,
+   "frameWidth": 88,
+   "frames": 1,
+   "height": 126,
+   "path": "pixellab/atmo/prop_stump_owl.png",
+   "width": 88
+  },
+  "prop_windmill": {
+   "frameHeight": 226,
+   "frameWidth": 192,
+   "frames": 1,
+   "height": 226,
+   "path": "pixellab/atmo/prop_windmill.png",
+   "width": 192
+  },
+  "sun_day": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 1,
+   "height": 256,
+   "path": "pixellab/atmo/sun_day.png",
+   "width": 256
+  },
+  "sun_evening": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 1,
+   "height": 256,
+   "path": "pixellab/atmo/sun_evening.png",
+   "width": 256
+  },
+  "sun_morning": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 1,
+   "height": 256,
+   "path": "pixellab/atmo/sun_morning.png",
+   "width": 256
   }
+ },
+ "audio": {
+  "music_day": {
+   "durationSec": 14.4,
+   "loop": true,
+   "path": "audio/music_day_theme.mp3"
+  },
+  "music_night": {
+   "durationSec": 16.0,
+   "loop": true,
+   "path": "audio/music_night_theme.mp3"
+  },
+  "sfx_chest": {
+   "durationSec": 0.8,
+   "loop": false,
+   "path": "audio/sfx_chest.wav"
+  },
+  "sfx_damage": {
+   "durationSec": 0.24997732426303854,
+   "loop": false,
+   "path": "audio/sfx_damage.wav"
+  },
+  "sfx_death": {
+   "durationSec": 1.5,
+   "loop": false,
+   "path": "audio/sfx_death.wav"
+  },
+  "sfx_victory": {
+   "durationSec": 2.0,
+   "loop": false,
+   "path": "audio/sfx_victory.wav"
+  }
+ },
+ "design": {
+  "bag_button_close": {
+   "frameHeight": 380,
+   "frameWidth": 1200,
+   "frames": 1,
+   "height": 380,
+   "path": "design/bag/gen/button_close.png",
+   "width": 1200
+  },
+  "bag_panel_consumables": {
+   "frameHeight": 1540,
+   "frameWidth": 1920,
+   "frames": 1,
+   "height": 1540,
+   "path": "design/bag/gen/panel_consumables.png",
+   "width": 1920
+  },
+  "bag_slot_empty": {
+   "frameHeight": 870,
+   "frameWidth": 840,
+   "frames": 1,
+   "height": 870,
+   "path": "design/bag/gen/slot_empty.png",
+   "width": 840
+  },
+  "bag_slot_frame": {
+   "frameHeight": 870,
+   "frameWidth": 840,
+   "frames": 1,
+   "height": 870,
+   "path": "design/bag/gen/slot_frame.png",
+   "width": 840
+  },
+  "bag_title": {
+   "frameHeight": 201,
+   "frameWidth": 1648,
+   "frames": 1,
+   "height": 201,
+   "path": "design/bag/gen/title.png",
+   "width": 1648
+  },
+  "chest_button_claim": {
+   "frameHeight": 186,
+   "frameWidth": 626,
+   "frames": 1,
+   "height": 186,
+   "path": "design/chest/30-button-claim.png",
+   "width": 626
+  },
+  "chest_candle_l": {
+   "frameHeight": 310,
+   "frameWidth": 110,
+   "frames": 1,
+   "height": 310,
+   "path": "design/chest/23-candle-l.png",
+   "width": 110
+  },
+  "chest_candle_r": {
+   "frameHeight": 310,
+   "frameWidth": 158,
+   "frames": 1,
+   "height": 310,
+   "path": "design/chest/24-candle-r.png",
+   "width": 158
+  },
+  "chest_card_frame": {
+   "frameHeight": 626,
+   "frameWidth": 522,
+   "frames": 1,
+   "height": 626,
+   "path": "design/chest/28-card-frame.png",
+   "width": 522
+  },
+  "chest_chest_gold": {
+   "frameHeight": 544,
+   "frameWidth": 626,
+   "frames": 1,
+   "height": 544,
+   "path": "design/chest/34-chest-gold.png",
+   "width": 626
+  },
+  "chest_chest_open_glow": {
+   "frameHeight": 486,
+   "frameWidth": 612,
+   "frames": 1,
+   "height": 486,
+   "path": "design/chest/29-chest-open-glow.png",
+   "width": 612
+  },
+  "chest_chest_steel": {
+   "frameHeight": 478,
+   "frameWidth": 626,
+   "frames": 1,
+   "height": 478,
+   "path": "design/chest/22-chest-steel.png",
+   "width": 626
+  },
+  "chest_plaque_ready": {
+   "frameHeight": 154,
+   "frameWidth": 582,
+   "frames": 1,
+   "height": 154,
+   "path": "design/chest/21-plaque-ready.png",
+   "width": 582
+  },
+  "chest_ribbon_lucky": {
+   "frameHeight": 90,
+   "frameWidth": 622,
+   "frames": 1,
+   "height": 90,
+   "path": "design/chest/35-ribbon-lucky.png",
+   "width": 622
+  },
+  "chest_ribbon_rare": {
+   "frameHeight": 146,
+   "frameWidth": 382,
+   "frames": 1,
+   "height": 146,
+   "path": "design/chest/27-ribbon-rare.png",
+   "width": 382
+  },
+  "chest_sparkle_1": {
+   "frameHeight": 42,
+   "frameWidth": 38,
+   "frames": 1,
+   "height": 42,
+   "path": "design/chest/31-sparkle-1.png",
+   "width": 38
+  },
+  "chest_title_weekly_chest": {
+   "frameHeight": 156,
+   "frameWidth": 622,
+   "frames": 1,
+   "height": 156,
+   "path": "design/chest/20-title-weekly-chest.png",
+   "width": 622
+  },
+  "chest_title_weekly_chest_gold": {
+   "frameHeight": 158,
+   "frameWidth": 612,
+   "frames": 1,
+   "height": 158,
+   "path": "design/chest/33-title-weekly-chest-gold.png",
+   "width": 612
+  },
+  "chest_title_weekly_loot": {
+   "frameHeight": 128,
+   "frameWidth": 612,
+   "frames": 1,
+   "height": 128,
+   "path": "design/chest/26-title-weekly-loot.png",
+   "width": 612
+  },
+  "gen_book_page_right_crop": {
+   "frameHeight": 233,
+   "frameWidth": 244,
+   "frames": 1,
+   "height": 233,
+   "path": "design/gen/book_page_right_crop.png",
+   "width": 244
+  },
+  "gen_booktransition_scene": {
+   "frameHeight": 352,
+   "frameWidth": 256,
+   "frames": 1,
+   "height": 352,
+   "path": "design/gen/booktransition_scene.png",
+   "width": 256
+  },
+  "gen_chest_open_scene": {
+   "frameHeight": 168,
+   "frameWidth": 200,
+   "frames": 1,
+   "height": 168,
+   "path": "design/gen/chest_open_scene.png",
+   "width": 200
+  },
+  "gen_heroes_bust_druid": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_druid.png",
+   "width": 64
+  },
+  "gen_heroes_bust_knight": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_knight.png",
+   "width": 64
+  },
+  "gen_heroes_bust_mage": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_mage.png",
+   "width": 64
+  },
+  "gen_heroes_bust_monk": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_monk.png",
+   "width": 64
+  },
+  "gen_heroes_bust_ninja": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_ninja.png",
+   "width": 64
+  },
+  "gen_heroes_bust_paladin": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_paladin.png",
+   "width": 64
+  },
+  "gen_heroes_bust_ranger": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_ranger.png",
+   "width": 64
+  },
+  "gen_heroes_bust_rogue": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_rogue.png",
+   "width": 64
+  },
+  "gen_heroes_bust_warlock": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "design/gen/heroes_bust_warlock.png",
+   "width": 64
+  },
+  "gen_tutorial_p1": {
+   "frameHeight": 160,
+   "frameWidth": 160,
+   "frames": 1,
+   "height": 160,
+   "path": "design/gen/tutorial_p1.png",
+   "width": 160
+  },
+  "gen_tutorial_p2": {
+   "frameHeight": 160,
+   "frameWidth": 160,
+   "frames": 1,
+   "height": 160,
+   "path": "design/gen/tutorial_p2.png",
+   "width": 160
+  },
+  "gen_tutorial_p3": {
+   "frameHeight": 160,
+   "frameWidth": 160,
+   "frames": 1,
+   "height": 160,
+   "path": "design/gen/tutorial_p3.png",
+   "width": 160
+  },
+  "onboarding_button_begin_plaque": {
+   "frameHeight": 452,
+   "frameWidth": 1558,
+   "frames": 1,
+   "height": 452,
+   "path": "design/onboarding/17-button-begin-plaque.png",
+   "width": 1558
+  },
+  "onboarding_caption_min_hours": {
+   "frameHeight": 70,
+   "frameWidth": 874,
+   "frames": 1,
+   "height": 70,
+   "path": "design/onboarding/18-caption-min-hours.png",
+   "width": 874
+  },
+  "onboarding_logo_text": {
+   "frameHeight": 774,
+   "frameWidth": 1508,
+   "frames": 1,
+   "height": 774,
+   "path": "design/onboarding/15-logo-text.png",
+   "width": 1508
+  },
+  "onboarding_panel_rules_card": {
+   "frameHeight": 1028,
+   "frameWidth": 1848,
+   "frames": 1,
+   "height": 1028,
+   "path": "design/onboarding/16-panel-rules-card.png",
+   "width": 1848
+  },
+  "onboarding_picker_window_bedtime": {
+   "frameHeight": 364,
+   "frameWidth": 282,
+   "frames": 1,
+   "height": 364,
+   "path": "design/onboarding/12-picker-window-bedtime.png",
+   "width": 282
+  },
+  "onboarding_picker_window_wakeup": {
+   "frameHeight": 364,
+   "frameWidth": 282,
+   "frames": 1,
+   "height": 364,
+   "path": "design/onboarding/13-picker-window-wakeup.png",
+   "width": 282
+  },
+  "onboarding_selection_arrow": {
+   "frameHeight": 40,
+   "frameWidth": 32,
+   "frames": 1,
+   "height": 40,
+   "path": "design/onboarding/14-selection-arrow.png",
+   "width": 32
+  },
+  "settings_dropdown_bottom": {
+   "frameHeight": 170,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 170,
+   "path": "design/settings/dropdown_bottom.png",
+   "width": 2026
+  },
+  "settings_dropdown_mid": {
+   "frameHeight": 100,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 100,
+   "path": "design/settings/dropdown_mid.png",
+   "width": 2026
+  },
+  "settings_dropdown_top": {
+   "frameHeight": 170,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 170,
+   "path": "design/settings/dropdown_top.png",
+   "width": 2026
+  },
+  "settings_header": {
+   "frameHeight": 340,
+   "frameWidth": 1960,
+   "frames": 1,
+   "height": 340,
+   "path": "design/settings/header.png",
+   "width": 1960
+  },
+  "settings_row_blank": {
+   "frameHeight": 440,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 440,
+   "path": "design/settings/row_blank.png",
+   "width": 2026
+  },
+  "settings_row_change": {
+   "frameHeight": 444,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 444,
+   "path": "design/settings/row_change.png",
+   "width": 2026
+  },
+  "settings_row_eink": {
+   "frameHeight": 442,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 442,
+   "path": "design/settings/row_eink.png",
+   "width": 2026
+  },
+  "settings_row_eink_off": {
+   "frameHeight": 442,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 442,
+   "path": "design/settings/row_eink_off.png",
+   "width": 2026
+  },
+  "settings_row_notif": {
+   "frameHeight": 444,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 444,
+   "path": "design/settings/row_notif.png",
+   "width": 2026
+  },
+  "settings_row_reset": {
+   "frameHeight": 454,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 454,
+   "path": "design/settings/row_reset.png",
+   "width": 2026
+  },
+  "settings_row_window": {
+   "frameHeight": 440,
+   "frameWidth": 2026,
+   "frames": 1,
+   "height": 440,
+   "path": "design/settings/row_window.png",
+   "width": 2026
+  },
+  "settings_toggle_knob": {
+   "frameHeight": 245,
+   "frameWidth": 295,
+   "frames": 1,
+   "height": 245,
+   "path": "design/settings/toggle_knob.png",
+   "width": 295
+  },
+  "settings_toggle_knob_blank": {
+   "frameHeight": 245,
+   "frameWidth": 295,
+   "frames": 1,
+   "height": 245,
+   "path": "design/settings/toggle_knob_blank.png",
+   "width": 295
+  },
+  "settings_toggle_track": {
+   "frameHeight": 216,
+   "frameWidth": 461,
+   "frames": 1,
+   "height": 216,
+   "path": "design/settings/toggle_track.png",
+   "width": 461
+  },
+  "settings_version": {
+   "frameHeight": 80,
+   "frameWidth": 610,
+   "frames": 1,
+   "height": 80,
+   "path": "design/settings/version.png",
+   "width": 610
+  }
+ },
+ "icons": {
+  "app_icon": {
+   "frameHeight": 1024,
+   "frameWidth": 1024,
+   "frames": 1,
+   "height": 1024,
+   "path": "pixellab/icons/app_icon.png",
+   "width": 1024
+  },
+  "art_alarm_bell": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_alarm_bell.png",
+   "width": 64
+  },
+  "art_coffee_amulet": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_coffee_amulet.png",
+   "width": 64
+  },
+  "art_hourglass": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_hourglass.png",
+   "width": 64
+  },
+  "art_iron_armor": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_iron_armor.png",
+   "width": 64
+  },
+  "art_lucky_coin": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_lucky_coin.png",
+   "width": 64
+  },
+  "art_night_watch": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_night_watch.png",
+   "width": 64
+  },
+  "art_phoenix_feather": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_phoenix_feather.png",
+   "width": 64
+  },
+  "art_second_wind": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_second_wind.png",
+   "width": 64
+  },
+  "art_star_map": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_star_map.png",
+   "width": 64
+  },
+  "art_warm_blanket": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/art_warm_blanket.png",
+   "width": 64
+  },
+  "book_cover": {
+   "frameHeight": 416,
+   "frameWidth": 320,
+   "frames": 1,
+   "height": 416,
+   "path": "pixellab/icons/book_cover.png",
+   "width": 320
+  },
+  "book_open": {
+   "frameHeight": 352,
+   "frameWidth": 400,
+   "frames": 1,
+   "height": 352,
+   "path": "pixellab/icons/book_open.png",
+   "width": 400
+  },
+  "cos_aura": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/cos_aura.png",
+   "width": 64
+  },
+  "cos_crown": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/cos_crown.png",
+   "width": 64
+  },
+  "cos_frame": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/cos_frame.png",
+   "width": 64
+  },
+  "cos_hat": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/cos_hat.png",
+   "width": 64
+  },
+  "cos_mask": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/cos_mask.png",
+   "width": 64
+  },
+  "cos_pet": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/cos_pet.png",
+   "width": 64
+  },
+  "cos_plant": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/cos_plant.png",
+   "width": 64
+  },
+  "cos_scarf": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/cos_scarf.png",
+   "width": 64
+  },
+  "guide_moon_crest": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/guide_moon_crest.png",
+   "width": 64
+  },
+  "guide_sleep_book": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/guide_sleep_book.png",
+   "width": 64
+  },
+  "heart_armor": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/heart_armor.png",
+   "width": 64
+  },
+  "heart_empty": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/heart_empty.png",
+   "width": 64
+  },
+  "heart_full": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/icons/heart_full.png",
+   "width": 64
+  },
+  "logo": {
+   "frameHeight": 1024,
+   "frameWidth": 1024,
+   "frames": 1,
+   "height": 1024,
+   "path": "pixellab/icons/logo.png",
+   "width": 1024
+  },
+  "tether_bar": {
+   "frameHeight": 128,
+   "frameWidth": 1024,
+   "frames": 1,
+   "height": 128,
+   "path": "icons/tether_bar.png",
+   "width": 1024
+  },
+  "tether_cursor": {
+   "frameHeight": 128,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 128,
+   "path": "icons/tether_cursor.png",
+   "width": 64
+  },
+  "tether_zone": {
+   "frameHeight": 128,
+   "frameWidth": 1024,
+   "frames": 1,
+   "height": 128,
+   "path": "icons/tether_zone.png",
+   "width": 1024
+  },
+  "tile_black": {
+   "frameHeight": 32,
+   "frameWidth": 32,
+   "frames": 1,
+   "height": 32,
+   "path": "icons/tile_black.png",
+   "width": 32
+  },
+  "tile_gold": {
+   "frameHeight": 32,
+   "frameWidth": 32,
+   "frames": 1,
+   "height": 32,
+   "path": "icons/tile_gold.png",
+   "width": 32
+  },
+  "tile_gray": {
+   "frameHeight": 32,
+   "frameWidth": 32,
+   "frames": 1,
+   "height": 32,
+   "path": "icons/tile_gray.png",
+   "width": 32
+  }
+ },
+ "journey": {
+  "btn_bag": {
+   "frameHeight": 245,
+   "frameWidth": 228,
+   "frames": 1,
+   "height": 245,
+   "path": "journey/gen/btn_bag.png",
+   "width": 228
+  },
+  "btn_bag_pressed": {
+   "frameHeight": 245,
+   "frameWidth": 228,
+   "frames": 1,
+   "height": 245,
+   "path": "journey/gen/btn_bag_pressed.png",
+   "width": 228
+  },
+  "btn_settings": {
+   "frameHeight": 240,
+   "frameWidth": 230,
+   "frames": 1,
+   "height": 240,
+   "path": "journey/gen/btn_settings.png",
+   "width": 230
+  },
+  "btn_settings_pressed": {
+   "frameHeight": 240,
+   "frameWidth": 230,
+   "frames": 1,
+   "height": 240,
+   "path": "journey/gen/btn_settings_pressed.png",
+   "width": 230
+  },
+  "forest_strip": {
+   "frameHeight": 512,
+   "frameWidth": 2560,
+   "frames": 1,
+   "height": 512,
+   "path": "journey/gen/forest_strip.png",
+   "width": 2560
+  },
+  "hud_bottom": {
+   "frameHeight": 475,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 475,
+   "path": "journey/gen/hud_bottom.png",
+   "width": 1080
+  },
+  "hud_top": {
+   "frameHeight": 410,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 410,
+   "path": "journey/gen/hud_top.png",
+   "width": 1080
+  },
+  "plate": {
+   "frameHeight": 285,
+   "frameWidth": 455,
+   "frames": 1,
+   "height": 285,
+   "path": "journey/gen/plate.png",
+   "width": 455
+  },
+  "plate_pressed": {
+   "frameHeight": 285,
+   "frameWidth": 455,
+   "frames": 1,
+   "height": 285,
+   "path": "journey/gen/plate_pressed.png",
+   "width": 455
+  },
+  "sky": {
+   "frameHeight": 1035,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1035,
+   "path": "journey/gen/sky.png",
+   "width": 1080
+  },
+  "xp_bar_1": {
+   "frameHeight": 60,
+   "frameWidth": 546,
+   "frames": 1,
+   "height": 60,
+   "path": "journey/gen/xp_bar_1.png",
+   "width": 546
+  },
+  "xp_bar_2": {
+   "frameHeight": 60,
+   "frameWidth": 546,
+   "frames": 1,
+   "height": 60,
+   "path": "journey/gen/xp_bar_2.png",
+   "width": 546
+  },
+  "xp_bar_3": {
+   "frameHeight": 60,
+   "frameWidth": 546,
+   "frames": 1,
+   "height": 60,
+   "path": "journey/gen/xp_bar_3.png",
+   "width": 546
+  },
+  "xp_bar_4": {
+   "frameHeight": 60,
+   "frameWidth": 546,
+   "frames": 1,
+   "height": 60,
+   "path": "journey/gen/xp_bar_4.png",
+   "width": 546
+  },
+  "xp_bar_5": {
+   "frameHeight": 60,
+   "frameWidth": 546,
+   "frames": 1,
+   "height": 60,
+   "path": "journey/gen/xp_bar_5.png",
+   "width": 546
+  },
+  "xp_bar_6": {
+   "frameHeight": 60,
+   "frameWidth": 546,
+   "frames": 1,
+   "height": 60,
+   "path": "journey/gen/xp_bar_6.png",
+   "width": 546
+  },
+  "xp_bar_7": {
+   "frameHeight": 60,
+   "frameWidth": 546,
+   "frames": 1,
+   "height": 60,
+   "path": "journey/gen/xp_bar_7.png",
+   "width": 546
+  }
+ },
+ "luma": {
+  "btn_accept": {
+   "frameHeight": 162,
+   "frameWidth": 703,
+   "frames": 1,
+   "height": 162,
+   "path": "luma/btn_accept.png",
+   "width": 703
+  },
+  "btn_accept_down": {
+   "frameHeight": 162,
+   "frameWidth": 703,
+   "frames": 1,
+   "height": 162,
+   "path": "luma/btn_accept_down.png",
+   "width": 703
+  },
+  "btn_adjust": {
+   "frameHeight": 115,
+   "frameWidth": 424,
+   "frames": 1,
+   "height": 115,
+   "path": "luma/btn_adjust.png",
+   "width": 424
+  },
+  "btn_adjust_down": {
+   "frameHeight": 115,
+   "frameWidth": 424,
+   "frames": 1,
+   "height": 115,
+   "path": "luma/btn_adjust_down.png",
+   "width": 424
+  },
+  "btn_empty": {
+   "frameHeight": 129,
+   "frameWidth": 959,
+   "frames": 1,
+   "height": 129,
+   "path": "luma/btn_empty.png",
+   "width": 959
+  },
+  "btn_empty_down": {
+   "frameHeight": 129,
+   "frameWidth": 959,
+   "frames": 1,
+   "height": 129,
+   "path": "luma/btn_empty_down.png",
+   "width": 959
+  },
+  "morning_base": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/morning_base.png",
+   "width": 1080
+  },
+  "morning_blink": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/morning_blink.png",
+   "width": 1080
+  },
+  "morning_env2": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/morning_env2.png",
+   "width": 1080
+  },
+  "morning_env3": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/morning_env3.png",
+   "width": 1080
+  },
+  "morning_talk_half": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/morning_talk_half.png",
+   "width": 1080
+  },
+  "morning_talk_open": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/morning_talk_open.png",
+   "width": 1080
+  },
+  "s1_base": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_base.png",
+   "width": 1080
+  },
+  "s1_base_start": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_base_start.png",
+   "width": 1080
+  },
+  "s1_blink": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_blink.png",
+   "width": 1080
+  },
+  "s1_blink_start": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_blink_start.png",
+   "width": 1080
+  },
+  "s1_env2": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_env2.png",
+   "width": 1080
+  },
+  "s1_env2_start": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_env2_start.png",
+   "width": 1080
+  },
+  "s1_env3": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_env3.png",
+   "width": 1080
+  },
+  "s1_env3_start": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_env3_start.png",
+   "width": 1080
+  },
+  "s1_env4": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_env4.png",
+   "width": 1080
+  },
+  "s1_env4_start": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_env4_start.png",
+   "width": 1080
+  },
+  "s1_talk_half": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_talk_half.png",
+   "width": 1080
+  },
+  "s1_talk_half_start": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_talk_half_start.png",
+   "width": 1080
+  },
+  "s1_talk_open": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_talk_open.png",
+   "width": 1080
+  },
+  "s1_talk_open_start": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s1_talk_open_start.png",
+   "width": 1080
+  },
+  "s2_base": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s2_base.png",
+   "width": 1080
+  },
+  "s2_blink": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s2_blink.png",
+   "width": 1080
+  },
+  "s2_env2": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s2_env2.png",
+   "width": 1080
+  },
+  "s2_env3": {
+   "frameHeight": 1920,
+   "frameWidth": 1080,
+   "frames": 1,
+   "height": 1920,
+   "path": "luma/s2_env3.png",
+   "width": 1080
+  }
+ },
+ "scenes": {
+  "scene_bad": {
+   "frameHeight": 576,
+   "frameWidth": 1024,
+   "frames": 3,
+   "height": 576,
+   "path": "pixellab/scenes/scene_bad.png",
+   "width": 3072
+  },
+  "scene_death": {
+   "frameHeight": 576,
+   "frameWidth": 1024,
+   "frames": 3,
+   "height": 576,
+   "path": "pixellab/scenes/scene_death.png",
+   "width": 3072
+  },
+  "scene_good": {
+   "frameHeight": 576,
+   "frameWidth": 1024,
+   "frames": 3,
+   "height": 576,
+   "path": "pixellab/scenes/scene_good.png",
+   "width": 3072
+  },
+  "scene_perfect": {
+   "frameHeight": 576,
+   "frameWidth": 1024,
+   "frames": 3,
+   "height": 576,
+   "path": "pixellab/scenes/scene_perfect.png",
+   "width": 3072
+  },
+  "scene_resurrection": {
+   "frameHeight": 576,
+   "frameWidth": 1024,
+   "frames": 3,
+   "height": 576,
+   "path": "pixellab/scenes/scene_resurrection.png",
+   "width": 3072
+  },
+  "scene_terrible": {
+   "frameHeight": 576,
+   "frameWidth": 1024,
+   "frames": 3,
+   "height": 576,
+   "path": "pixellab/scenes/scene_terrible.png",
+   "width": 3072
+  },
+  "start_bag_pressed": {
+   "frameHeight": 170,
+   "frameWidth": 210,
+   "frames": 1,
+   "height": 170,
+   "path": "start_screen/bag_pressed.png",
+   "width": 210
+  },
+  "start_book_frame_1": {
+   "frameHeight": 3840,
+   "frameWidth": 2160,
+   "frames": 1,
+   "height": 3840,
+   "path": "start_screen/book_frame_1.png",
+   "width": 2160
+  },
+  "start_mosaic_pressed": {
+   "frameHeight": 170,
+   "frameWidth": 210,
+   "frames": 1,
+   "height": 170,
+   "path": "start_screen/mosaic_pressed.png",
+   "width": 210
+  },
+  "start_settings_pressed": {
+   "frameHeight": 170,
+   "frameWidth": 205,
+   "frames": 1,
+   "height": 170,
+   "path": "start_screen/settings_pressed.png",
+   "width": 205
+  },
+  "start_sleep_pressed": {
+   "frameHeight": 165,
+   "frameWidth": 595,
+   "frames": 1,
+   "height": 165,
+   "path": "start_screen/sleep_pressed.png",
+   "width": 595
+  }
+ },
+ "sprites": {
+  "chest": {
+   "frameHeight": 192,
+   "frameWidth": 192,
+   "frames": 3,
+   "height": 192,
+   "path": "pixellab/sprites/chest.png",
+   "width": 576
+  },
+  "gravestone": {
+   "frameHeight": 192,
+   "frameWidth": 192,
+   "frames": 1,
+   "height": 192,
+   "path": "pixellab/sprites/gravestone.png",
+   "width": 192
+  },
+  "guide_luma": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/guide_luma.png",
+   "width": 512
+  },
+  "hero_druid": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_druid.png",
+   "width": 512
+  },
+  "hero_druid_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_druid_gold.png",
+   "width": 512
+  },
+  "hero_druid_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_druid_gold_walk.png",
+   "width": 1536
+  },
+  "hero_druid_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_druid_walk.png",
+   "width": 1536
+  },
+  "hero_knight": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/hero_knight.png",
+   "width": 1024
+  },
+  "hero_knight_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_knight_gold.png",
+   "width": 512
+  },
+  "hero_knight_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_knight_gold_walk.png",
+   "width": 1536
+  },
+  "hero_knight_walk": {
+   "fps": 6.15,
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 8,
+   "height": 256,
+   "path": "pixellab/sprites/hero_knight_walk.png",
+   "width": 2048
+  },
+  "hero_mage": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/hero_mage.png",
+   "width": 1024
+  },
+  "hero_mage_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_mage_gold.png",
+   "width": 512
+  },
+  "hero_mage_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_mage_gold_walk.png",
+   "width": 1536
+  },
+  "hero_mage_walk": {
+   "fps": 6.15,
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 8,
+   "height": 256,
+   "path": "pixellab/sprites/hero_mage_walk.png",
+   "width": 2048
+  },
+  "hero_monk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_monk.png",
+   "width": 512
+  },
+  "hero_monk_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_monk_gold.png",
+   "width": 512
+  },
+  "hero_monk_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_monk_gold_walk.png",
+   "width": 1536
+  },
+  "hero_monk_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_monk_walk.png",
+   "width": 1536
+  },
+  "hero_ninja": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_ninja.png",
+   "width": 512
+  },
+  "hero_ninja_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_ninja_gold.png",
+   "width": 512
+  },
+  "hero_ninja_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_ninja_gold_walk.png",
+   "width": 1536
+  },
+  "hero_ninja_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_ninja_walk.png",
+   "width": 1536
+  },
+  "hero_paladin": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/hero_paladin.png",
+   "width": 1024
+  },
+  "hero_paladin_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_paladin_gold.png",
+   "width": 512
+  },
+  "hero_paladin_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_paladin_gold_walk.png",
+   "width": 1536
+  },
+  "hero_paladin_walk": {
+   "fps": 6.15,
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 8,
+   "height": 256,
+   "path": "pixellab/sprites/hero_paladin_walk.png",
+   "width": 2048
+  },
+  "hero_ranger": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/hero_ranger.png",
+   "width": 1024
+  },
+  "hero_ranger_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_ranger_gold.png",
+   "width": 512
+  },
+  "hero_ranger_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_ranger_gold_walk.png",
+   "width": 1536
+  },
+  "hero_ranger_walk": {
+   "fps": 6.15,
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 8,
+   "height": 256,
+   "path": "pixellab/sprites/hero_ranger_walk.png",
+   "width": 2048
+  },
+  "hero_rogue": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/hero_rogue.png",
+   "width": 1024
+  },
+  "hero_rogue_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_rogue_gold.png",
+   "width": 512
+  },
+  "hero_rogue_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_rogue_gold_walk.png",
+   "width": 1536
+  },
+  "hero_rogue_walk": {
+   "fps": 6.15,
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 8,
+   "height": 256,
+   "path": "pixellab/sprites/hero_rogue_walk.png",
+   "width": 2048
+  },
+  "hero_warlock": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/hero_warlock.png",
+   "width": 1024
+  },
+  "hero_warlock_gold": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/hero_warlock_gold.png",
+   "width": 512
+  },
+  "hero_warlock_gold_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/hero_warlock_gold_walk.png",
+   "width": 1536
+  },
+  "hero_warlock_walk": {
+   "fps": 6.15,
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 8,
+   "height": 256,
+   "path": "pixellab/sprites/hero_warlock_walk.png",
+   "width": 2048
+  }
+ },
+ "sprites_1bit": {
+  "1bit_heart_empty": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/sprites/1bit/1bit_heart_empty.png",
+   "width": 64
+  },
+  "1bit_heart_full": {
+   "frameHeight": 64,
+   "frameWidth": 64,
+   "frames": 1,
+   "height": 64,
+   "path": "pixellab/sprites/1bit/1bit_heart_full.png",
+   "width": 64
+  },
+  "hero_druid": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_druid.png",
+   "width": 512
+  },
+  "hero_druid_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_druid_walk.png",
+   "width": 1536
+  },
+  "hero_icon_40": {
+   "frameHeight": 160,
+   "frameWidth": 160,
+   "frames": 1,
+   "height": 160,
+   "path": "pixellab/sprites/1bit/hero_icon_40.png",
+   "width": 160
+  },
+  "hero_knight": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_knight.png",
+   "width": 1024
+  },
+  "hero_knight_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_knight_walk.png",
+   "width": 1536
+  },
+  "hero_mage": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_mage.png",
+   "width": 1024
+  },
+  "hero_mage_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_mage_walk.png",
+   "width": 1536
+  },
+  "hero_monk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_monk.png",
+   "width": 512
+  },
+  "hero_monk_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_monk_walk.png",
+   "width": 1536
+  },
+  "hero_ninja": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 2,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_ninja.png",
+   "width": 512
+  },
+  "hero_ninja_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_ninja_walk.png",
+   "width": 1536
+  },
+  "hero_paladin": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_paladin.png",
+   "width": 1024
+  },
+  "hero_paladin_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_paladin_walk.png",
+   "width": 1536
+  },
+  "hero_ranger": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_ranger.png",
+   "width": 1024
+  },
+  "hero_ranger_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_ranger_walk.png",
+   "width": 1536
+  },
+  "hero_rogue": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_rogue.png",
+   "width": 1024
+  },
+  "hero_rogue_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_rogue_walk.png",
+   "width": 1536
+  },
+  "hero_warlock": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 4,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_warlock.png",
+   "width": 1024
+  },
+  "hero_warlock_walk": {
+   "frameHeight": 256,
+   "frameWidth": 256,
+   "frames": 6,
+   "height": 256,
+   "path": "pixellab/sprites/1bit/hero_warlock_walk.png",
+   "width": 1536
+  }
+ }
 }

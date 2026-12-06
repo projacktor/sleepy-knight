@@ -1586,7 +1586,18 @@ def main() -> None:
     if args.all:
         if not args.update_manifest:
             parser.error('--all requires --update-manifest')
-        configs = {path.stem: json.loads(path.read_text(encoding='utf-8')) for path in PROFILE_DIR.glob('*.json')}
+        configs = {}
+        for path in PROFILE_DIR.glob('*.json'):
+            config = json.loads(path.read_text(encoding='utf-8'))
+            idle_path = REPO_ROOT / 'assets' / 'pixellab' / 'sprites' / f'hero_{path.stem}.png'
+            walk_path = idle_path.with_name(f'hero_{path.stem}_walk.png')
+            if not idle_path.exists() or not walk_path.exists():
+                continue
+            with Image.open(idle_path) as idle_image, Image.open(walk_path) as walk_image:
+                if idle_image.size != (1024, 256) or walk_image.size != (256 * config['motion']['walk_frames'], 256):
+                    print(f'skipping {path.stem}: strips do not match profile')
+                    continue
+            configs[path.stem] = config
         update_manifest(REPO_ROOT, configs)
         return
     config = json.loads((PROFILE_DIR / f'{args.hero}.json').read_text(encoding='utf-8'))
