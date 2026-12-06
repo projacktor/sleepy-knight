@@ -1,6 +1,6 @@
 # Hero animation rig
 
-The Pillow and NumPy generator builds four idle and eight walk frames from one 256×256 source frame. It draws the approved two-bone legs on a 2-pixel logical grid and upscales with nearest-neighbour sampling. Walk is 6.15 fps; the idle preview is 8 fps and the Godot pack uses the knight's 2 fps idle cadence.
+The Pillow and NumPy generator builds four idle and eight walk frames from one 256×256 source frame. It draws the approved two-bone legs on a 2-pixel logical grid and upscales with nearest-neighbour sampling. Walk is 6.15 fps; idle is 2.0 fps in both previews and the Godot pack.
 
 ## Parallel hero recipe
 

@@ -518,7 +518,6 @@
   "motion": {
     "walk_frames": 8,
     "walk_fps": 6.15,
-    "idle_fps": 8,
     "ground_px_per_second": 49.2,
     "foot_center_x": 124,
     "stance_travel_px": 32,

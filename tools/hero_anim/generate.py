@@ -35,6 +35,7 @@ import math
 import os
 import re
 import tempfile
+import sys
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
@@ -46,6 +47,9 @@ from silhouette import attached_body, components, count_components8
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v5_preview')
+sys.path.insert(0, str(REPO_ROOT / 'tools'))
+import manifest_lib
+
 PROFILE_DIR = Path(__file__).with_name('profiles')
 BACKGROUND = (28, 31, 43)
 OUTLINE = (7, 18, 34)
@@ -1554,8 +1558,7 @@ def write_report(
 
 def update_manifest(repo_root: Path, configs: dict[str, dict]) -> None:
     """Refresh only the specified heroes' colour-strip entries."""
-    source_path = repo_root / 'assets' / 'manifest.data.json'
-    data = json.loads(source_path.read_text(encoding='utf-8'))
+    data = manifest_lib.load_data()
     for hero, config in configs.items():
         for suffix, frames in [('', 4), ('_walk', config['motion']['walk_frames'])]:
             key = f'hero_{hero}{suffix}'
@@ -1564,7 +1567,7 @@ def update_manifest(repo_root: Path, configs: dict[str, dict]) -> None:
                          frames=frames, path=f'pixellab/sprites/{key}.png')
             if suffix:
                 entry['fps'] = config['motion']['walk_fps']
-    source_path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
+    manifest_lib.save_data(data)
 
 
 def main() -> None:
@@ -1607,7 +1610,7 @@ def main() -> None:
     contact_sheet(idle, walk, args.preview_dir / 'contact_sheet.png')
     frames_sheet(idle + walk, args.preview_dir / 'frames_1x.png')
     legs_sheet(idle + walk, args.preview_dir / 'legs_3x.png')
-    animated_gif(idle, args.preview_dir / 'idle.gif', config['motion']['idle_fps'])
+    animated_gif(idle, args.preview_dir / 'idle.gif', 2.0)
     animated_gif(walk, args.preview_dir / 'walk.gif', config['motion']['walk_fps'])
     animated_gif(walk, args.preview_dir / 'walk_right.gif', config['motion']['walk_fps'], flip=True)
     walk_in_game_strip(walk, args.preview_dir / 'walk_in_game_right_3x.png')
