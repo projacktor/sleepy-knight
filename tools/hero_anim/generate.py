@@ -28,6 +28,7 @@ match idle frame 0 in every frame at the placed offset.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import math
 import os
@@ -43,7 +44,7 @@ from silhouette import attached_body, count_components8
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v5_preview')
-CONFIG_PATH = Path(__file__).with_name('heroes.json')
+PROFILE_DIR = Path(__file__).with_name('profiles')
 BACKGROUND = (28, 31, 43)
 OUTLINE = (7, 18, 34)
 JOURNEY_TILE = Path('/home/projacktor/Projects/hack/advx26/advx2026-project/godot_assets/journey/tiles/tile_01.png')
@@ -52,7 +53,7 @@ STRIP_GROUND = 880 / 1024
 HERO_SOLE = 244 / 256
 BLOCK_CANDIDATES = (2, 4)
 MAX_PALETTE = 32
-MAX_FRAME_COLORS = 36
+MAX_FRAME_COLORS = 32
 
 # Armor ramp stops (steel) and trim ramp stops (gold), bright to dark.  The
 # far leg paints every stop one index darker for depth.
@@ -408,7 +409,21 @@ class HeroRig:
     def __init__(self, config: dict, source_path: Path, block: int):
         if 256 % block != 0:
             raise ValueError(f'block size {block} does not divide 256')
+        config = copy.deepcopy(config)
+        for neutral, legacy in [('headgear_accent', 'plume'), ('front_prop', 'shield'), ('weapon', 'sword'), ('weapon_widen', 'sword_widen'), ('front_prop_clear', 'shield_arch_clear')]:
+            if neutral in config['parts']:
+                config['parts'][legacy] = config['parts'][neutral]
+        for neutral, legacy in [('weapon', 'sword'), ('front_prop', 'shield'), ('headgear_accent', 'plume')]:
+            for suffix in ('dx', 'dy', 'wave_dy', 'wave_col'):
+                for prefix in ('', 'idle_'):
+                    key = f'{prefix}{neutral}_{suffix}'
+                    if key in config['motion']:
+                        config['motion'][f'{prefix}{legacy}_{suffix}'] = config['motion'][key]
+        for neutral, legacy in [('front_prop', 'shield'), ('weapon', 'sword')]:
+            if neutral in config.get('anchors', {}):
+                config['anchors'][legacy] = config['anchors'].pop(neutral)
         self.config = config
+        self.outline = tuple(config.get('outline', OUTLINE))
         self.block = block
         self.logical = 256 // block
         self.size = tuple(config['frame_size'])
@@ -455,8 +470,11 @@ class HeroRig:
         texel connected to the blade, so zero blade pixels can leak into the
         body or the legs."""
         polygons = self.config['parts']
+        if not polygons.get('sword'):
+            empty = np.zeros((self.size[1], self.size[0]), dtype=bool)
+            return empty, empty
         sword_poly = np.asarray(polygon_mask(self.size, [polygons['sword']])) > 0
-        widen = np.asarray(polygon_mask(self.size, [polygons['sword_widen']])) > 0
+        widen = np.asarray(polygon_mask(self.size, [polygons['sword_widen']])) > 0 if polygons.get('sword_widen') else np.zeros_like(sword_poly)
         window = widen | dilate8(sword_poly)
         texels = blade_texel_mask(self.source)
         allowed = window & (texels | sword_poly)
@@ -467,8 +485,9 @@ class HeroRig:
     def _build_parts(self) -> dict[str, np.ndarray]:
         polygons = self.config['parts']
         size = self.size
-        plume = cutout(self.source, [polygons['plume']])
-        if self.config.get('plume_color'):
+        empty = Image.new('RGBA', size)
+        plume = cutout(self.source, [polygons['plume']]) if polygons.get('plume') else empty.copy()
+        if polygons.get('plume') and self.config.get('plume_color'):
             source_array = np.asarray(self.source)
             red = (
                 (source_array[:, :, 0] > 45)
@@ -482,29 +501,29 @@ class HeroRig:
             plume_array = np.asarray(plume).copy()
             plume_array[:, :, 3] = np.minimum(plume_array[:, :, 3], np.asarray(plume_mask))
             plume = Image.fromarray(plume_array)
-        shield = cutout(self.source, [polygons['shield']])
+        shield = cutout(self.source, [polygons['shield']]) if polygons.get('shield') else empty.copy()
         shield_array = np.asarray(shield).copy()
-        shield_array, self.shield_scrubbed = scrub_specular(shield_array)
-        shield_array, self.shield_tip_stripped = strip_below_gold_tip(shield_array)
+        self.shield_scrubbed = self.shield_tip_stripped = 0
+        if polygons.get('shield') and self.config.get('shield_cleanup', False):
+            shield_array, self.shield_scrubbed = scrub_specular(shield_array)
+            shield_array, self.shield_tip_stripped = strip_below_gold_tip(shield_array)
         shield = Image.fromarray(shield_array)
         sword_mask, sword_exclusion = self._sword_masks()
         sword = cutout(self.source, mask=Image.fromarray(sword_mask.astype(np.uint8) * 255))
-        leg_clear = polygon_mask(size, [polygons['legs_clear']])
+        leg_clear = polygon_mask(size, [polygons['legs_clear']]) if polygons.get('legs_clear') else Image.new('L', size)
         plume_alpha = Image.fromarray(((np.asarray(plume)[:, :, 3] > 0) * 255).astype(np.uint8))
         part_exclusions = combined_mask(size, [
             plume_alpha,
-            polygon_mask(size, [polygons['shield']]),
+            polygon_mask(size, [polygons['shield']]) if polygons.get('shield') else Image.new('L', size),
             Image.fromarray(sword_exclusion.astype(np.uint8) * 255),
         ])
-        arch_clear = polygon_mask(size, [polygons['shield_arch_clear']])
+        arch_clear = polygon_mask(size, [polygons['shield_arch_clear']]) if polygons.get('shield_arch_clear') else Image.new('L', size)
         body_exclusions = combined_mask(size, [part_exclusions, leg_clear, arch_clear])
         full_frame = [[[0, 0], [size[0] - 1, 0], [size[0] - 1, size[1] - 1], [0, size[1] - 1]]]
         body = cutout(self.source, full_frame, body_exclusions)
-        support_mask = polygon_mask(size, [
-            polygons['torso_support'], polygons['head_support'], polygons['pelvis_support'],
-        ])
+        support_mask = polygon_mask(size, [polygons[name] for name in ('torso_support', 'head_support', 'pelvis_support') if polygons.get(name)])
         support = Image.new('RGBA', size, (0, 0, 0, 0))
-        support.paste(Image.new('RGBA', size, (*OUTLINE, 255)), mask=support_mask)
+        support.paste(Image.new('RGBA', size, (*self.outline, 255)), mask=support_mask)
         parts = {
             name: pixelate(part, self.block)
             for name, part in {
@@ -515,10 +534,10 @@ class HeroRig:
         # Replace the exposed topmost texel of each column with a crisp outline.
         # Restrict this to the upper rim so the shield's point stays untouched.
         shield_logical = parts['shield']
-        for x in range(shield_logical.shape[1]):
+        for x in range(shield_logical.shape[1] if self.config.get('shield_cleanup', False) else 0):
             ys = np.flatnonzero(shield_logical[:, x, 3])
             if len(ys) and ys[0] < 145 // self.block:
-                shield_logical[ys[0], x] = (*OUTLINE, 255)
+                shield_logical[ys[0], x] = (*self.outline, 255)
         return parts
 
     def _build_palette(self) -> np.ndarray:
@@ -526,7 +545,7 @@ class HeroRig:
             layer[:, :, :3].reshape(-1, 3)[layer[:, :, 3].reshape(-1) > 0]
             for layer in self.parts.values()
         ])
-        forced = [OUTLINE, *self._steel, *self._gold]
+        forced = [self.outline, *self._steel, *self._gold]
         forced = list(dict.fromkeys(forced))
         # `palette_extra` keeps the colours the rigid parts already snap to even
         # after the leg ramps stop using them, so re-quantising the legs cannot
@@ -753,7 +772,7 @@ class HeroRig:
         silhouette[boot_bottom + 1:] &= (boot | tasset)[boot_bottom + 1:]
         fills[~silhouette & painted] = 0
         outline = dilate8(silhouette) & ~silhouette
-        fills[outline] = (*OUTLINE, 255)
+        fills[outline] = (*self.outline, 255)
         fills[self.sole_row + 1:] = 0
         return fills
 
@@ -830,7 +849,8 @@ class HeroRig:
                     round(motion['foot_center_x'] / block),
                     legacy=True,
                 )
-                leg[:LEG_ZONE_TOP] = frozen[:LEG_ZONE_TOP]
+                if self.config.get('legacy_upper_leg', True):
+                    leg[:LEG_ZONE_TOP] = frozen[:LEG_ZONE_TOP]
             blit(leg, 0, 0)
             foot_points.append((foot_x * block, (self.sole_row - lift) * block + block - 1))
 
@@ -847,11 +867,17 @@ class HeroRig:
             moved = shifted[:, :, 3] > 0
             merged[moved] = shifted[moved]
             plume[:, wave_col:] = merged
-        blit(plume, body_dx, body_dy)
-        blit(self.parts['body'], body_dx, body_dy)
-        blit(self.parts['shield'], body_dx + shield_dx, body_dy + shield_dy)
-        blit(self.parts['sword'], body_dx + sword_dx, body_dy + sword_dy)
-        tip_swept = self._strip_tip_strays(canvas, body_dx + shield_dx, body_dy + shield_dy)
+        layers = {
+            'headgear_accent': (plume, body_dx, body_dy),
+            'body': (self.parts['body'], body_dx, body_dy),
+            'front_prop': (self.parts['shield'], body_dx + shield_dx, body_dy + shield_dy),
+            'weapon': (self.parts['sword'], body_dx + sword_dx, body_dy + sword_dy),
+        }
+        for name in self.config.get('blit_order', ['headgear_accent', 'body', 'front_prop', 'weapon']):
+            blit(*layers[name])
+        tip_swept = 0
+        if self.config['parts'].get('shield') and self.config.get('shield_cleanup', False):
+            tip_swept = self._strip_tip_strays(canvas, body_dx + shield_dx, body_dy + shield_dy)
 
         image = Image.fromarray(canvas).resize((256, 256), Image.Resampling.NEAREST)
         image, removed = attached_body(image)
@@ -1092,6 +1118,8 @@ def shield_crop(frame: FrameInfo, rig: HeroRig) -> tuple[np.ndarray, np.ndarray]
 def validate_shield(idle: list[FrameInfo], walk: list[FrameInfo], rig: HeroRig) -> None:
     """The shield must be one simple loop (no even-odd XOR holes) and its
     composited pixels must be identical across frames at the placed offset."""
+    if not rig.config['parts'].get('shield') or not rig.config.get('shield_cleanup', False):
+        return
     holes = interior_hole_pixels(rig.parts['shield'][:, :, 3] > 0)
     if holes:
         raise ValueError(f'shield alpha has {holes} interior hole pixels (self-intersecting polygon)')
@@ -1141,7 +1169,7 @@ def validate(frames: list[FrameInfo], rig: HeroRig) -> dict:
                 placed = frame.logical[y0 + offset[1]:y1 + offset[1], x0 + offset[0]:x1 + offset[0]]
                 if not (placed[mask] == base[mask]).all():
                     raise ValueError(f'{where}: {name} pixels swim inside anchor {box}')
-        tip_strays = shield_tip_strays(frame, rig)
+        tip_strays = shield_tip_strays(frame, rig) if rig.config['parts'].get('shield') and rig.config.get('shield_cleanup', False) else 0
         if tip_strays:
             raise ValueError(f'{where}: {tip_strays} stray pixels below the shield gold tip')
         summary[where] = {
@@ -1264,17 +1292,18 @@ def write_report(
     (preview_dir / 'METRICS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
 
-def update_manifest(repo_root: Path, walk_frames: int, walk_fps: float) -> None:
-    """Refresh the knight walk entry in assets/manifest.data.json only.
-
-    The TypeScript sidecar is deliberately not touched: the Godot
-    integration tree has no TS/JS sources left, so the animation tool must
-    run without assets/manifest.ts ever existing.
-    """
+def update_manifest(repo_root: Path, configs: dict[str, dict]) -> None:
+    """Refresh only the specified heroes' colour-strip entries."""
     source_path = repo_root / 'assets' / 'manifest.data.json'
     data = json.loads(source_path.read_text(encoding='utf-8'))
-    entry = data['sprites']['hero_knight_walk']
-    entry.update(width=walk_frames * entry['frameWidth'], frames=walk_frames, fps=walk_fps)
+    for hero, config in configs.items():
+        for suffix, frames in [('', 4), ('_walk', config['motion']['walk_frames'])]:
+            key = f'hero_{hero}{suffix}'
+            entry = data['sprites'].setdefault(key, {})
+            entry.update(frameWidth=256, frameHeight=256, width=256 * frames, height=256,
+                         frames=frames, path=f'pixellab/sprites/{key}.png')
+            if suffix:
+                entry['fps'] = config['motion']['walk_fps']
     source_path.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8')
 
 
@@ -1286,10 +1315,16 @@ def main() -> None:
     parser.add_argument('--preview-dir', type=Path, default=DEFAULT_PREVIEW)
     parser.add_argument('--block-size', type=int, choices=BLOCK_CANDIDATES)
     parser.add_argument('--update-manifest', action='store_true')
+    parser.add_argument('--all', action='store_true', help='update manifest entries for all profiles')
     args = parser.parse_args()
 
-    configs = json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
-    config = configs[args.hero]
+    if args.all:
+        if not args.update_manifest:
+            parser.error('--all requires --update-manifest')
+        configs = {path.stem: json.loads(path.read_text(encoding='utf-8')) for path in PROFILE_DIR.glob('*.json')}
+        update_manifest(REPO_ROOT, configs)
+        return
+    config = json.loads((PROFILE_DIR / f'{args.hero}.json').read_text(encoding='utf-8'))
     source = args.source or Path(config['canonical_source'])
     block = args.block_size or config.get('block_size', 2)
     rig = HeroRig(config, source, block)
@@ -1348,7 +1383,7 @@ def main() -> None:
     (args.preview_dir / 'metrics.json').write_text(json.dumps(metrics, indent=2) + '\n', encoding='utf-8')
     write_report(args.hero, args.preview_dir, rig, idle_rows, walk_rows, seam_idle, seam_walk)
     if args.update_manifest:
-        update_manifest(REPO_ROOT, len(walk), config['motion']['walk_fps'])
+        update_manifest(REPO_ROOT, {args.hero: config})
     print(f'wrote {idle_path}')
     print(f'wrote {walk_path}')
     print(f'previews and metrics: {args.preview_dir}')
