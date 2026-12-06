@@ -25,11 +25,13 @@ const QUESTION_TALK: SpriteFrames = preload("res://assets/luma/tavern_question/l
 const AMBIENT_FPS := 1.43 # env_* strips: one frame per 700 ms (scene.json)
 const SAMPLE_SECS := 0.2
 const DELTA_TOLERANCE := 1.5 # frames; wraps/restarts blow well past this
+# Language enum of the Locale autoload (godot/state/locale.gd).
 const LANGUAGE_RUSSIAN := 1
+const LANGUAGE_ENGLISH := 2
 const LANGUAGE_CHINESE := 3
 
 # Expected shown text per step: title + "\n" + body, exactly the strings.ts
-# msgids (tr() returns the msgid untranslated in this catalog-less run).
+# msgids (the English pin in _run keeps tr() on those msgids).
 const STEP_TEXTS: Array[String] = [
 	"1. Tap Sleep at night\nBedtime? One tap on Sleep and your hero sets off on a night adventure while you rest.",
 	"2. Wake up on time\nWake up near your window and the hero comes home with loot and XP. Short or late nights cost hearts.",
@@ -38,6 +40,7 @@ const STEP_TEXTS: Array[String] = [
 
 var _checks := 0
 var _failures := 0
+var _original_language := 0
 var _wall_start_msec := 0
 var _wall_prev_msec := 0
 var _last_pos := [-1.0, -1.0] # frame + frame_progress per ambient (0=fire, 1=candle)
@@ -51,6 +54,17 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
+	# The Locale autoload applies the persisted user://locale.cfg choice during
+	# its own _ready, so the ambient language here is whatever the last manual
+	# run left behind and the English assertions below failed whenever the file
+	# held ru or zh-Hans. Pin English before spawning anything, like
+	# screens_batch_c1_smoke.gd does — but through the Locale node itself, not
+	# just TranslationServer, because the locale checks below switch with
+	# set_language() and only real changes emit the locale_changed signal that
+	# LumaTutorial refreshes on. The ambient choice is restored at the end.
+	var locale := root.get_node(^"Locale")
+	_original_language = int(locale.call("get_language"))
+	locale.call("set_language", LANGUAGE_ENGLISH)
 	var tutorial := TUTORIAL_SCENE.instantiate() as LumaTutorial
 	root.add_child(tutorial)
 	await process_frame
@@ -135,8 +149,6 @@ func _run() -> void:
 	_check(absf(_advance_total[1] - wall_total * AMBIENT_FPS) <= 4.0,
 		"env_candle total advance matches the wall clock (%.1f vs %.1f frames)" % [_advance_total[1], wall_total * AMBIENT_FPS])
 
-	var locale := root.get_node(^"Locale")
-	var original_language := int(locale.call("get_language"))
 	var localized_run := TUTORIAL_SCENE.instantiate() as LumaTutorial
 	root.add_child(localized_run)
 	await process_frame
@@ -179,7 +191,7 @@ func _run() -> void:
 	_check(localized_body.text == "7 чистых ночей подряд: новый уровень и сундук с добычей. При 0 сердцах герой погибает. Одно воскрешение раз в 7 дней.",
 		"Russian locale refreshes the current step body")
 	_check(localized_next.text == "Понятно", "Russian locale translates Got it")
-	locale.call("set_language", original_language)
+	locale.call("set_language", _original_language)
 
 	var router := root.get_node(^"SceneRouter") as SceneRouterNode
 	router.go_to(Routes.scene_path(Routes.JOURNEY))

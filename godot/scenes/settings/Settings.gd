@@ -446,6 +446,12 @@ func _build_eink_row() -> void:
 
 
 func _build_navigation_rows() -> void:
+	var heroes := _plank("HeroesRow", "Heroes")
+	heroes.pressed.connect(func() -> void: _goto(Routes.HEROES))
+	_rows.add_child(heroes)
+	var journal := _plank("JournalRow", "Sleep journal")
+	journal.pressed.connect(func() -> void: _goto(Routes.JOURNAL))
+	_rows.add_child(journal)
 	var guide := _plank("GuideRow", "How it works")
 	guide.pressed.connect(func() -> void: _goto(Routes.GUIDE))
 	_rows.add_child(guide)
