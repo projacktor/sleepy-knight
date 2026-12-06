@@ -24,8 +24,17 @@ func _capture() -> void:
 	for frame_index: int in range(10):
 		await process_frame
 
-	var launcher: Main = current_scene as Main
-	var stage: JourneyStage = launcher.get_node("JourneyStage") as JourneyStage
+	var launcher: Node = current_scene
+	
+	if launcher == null:
+		push_error("Journey screenshot unavailable: the main scene routed away (a clean profile opens the Oracle).")
+		quit(1)
+		return
+	var stage: JourneyStage = launcher.get_node_or_null("JourneyStage") as JourneyStage
+	if stage == null:
+		push_error("Journey screenshot unavailable: the main scene has no JourneyStage; a clean profile routes to the Oracle.")
+		quit(1)
+		return
 	stage.hero_type = hero_type
 	stage.hp = hp
 	launcher.get_node("DevRow").visible = false
