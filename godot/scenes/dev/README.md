@@ -24,6 +24,16 @@ connected, e-ink, the reset modal, the demo links), both Home states, all
 Onboarding modes, the five Morning outcomes, the chest, death and Soul Tether
 stages and every Sleep plan phase.
 
+Two wirings that bounds cannot show are proven against the real screens:
+
+* the Settings navigation planks (Heroes, Sleep journal, Guide) scroll the
+  list without opening anything, in every event order, and a tap opens their
+  route through the real `SceneRouter`, which swaps Settings out and keeps it
+  for Back;
+* the Mosaic SHARE word is typeset straight onto the inpainted wooden plaque:
+  no flat cover rectangle, the whole plaque is the button, a press sinks the
+  word, and a tap saves the share sheet exactly once.
+
 ```sh
 ~/.local/bin/godot --headless --path godot --script res://scenes/dev/ui_bounds_smoke.gd
 # one locale at one size, while iterating:
@@ -36,7 +46,9 @@ it exits 1 with one `FAIL` line per broken invariant. `SaveService`,
 throw-away cache folder.
 
 With Xvfb running (recipe below), the same script renders the Settings screen
-with every drawer open in the three locales at both sizes:
+with every drawer open in the three locales at both sizes, plus the list
+scrolled to the Heroes / Sleep journal / Guide planks
+(`settings_nav_rows_<locale>_<W>x<H>.png`):
 
 ```sh
 DISPLAY=:97 LIBGL_ALWAYS_SOFTWARE=1 ~/.local/bin/godot --path godot \

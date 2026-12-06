@@ -28,6 +28,16 @@ extends SceneTree
 ##    what is under the finger, in every event order a device can deliver,
 ##    while a short tap still toggles, focuses and types.
 ##
+## Two wirings that a bounds audit cannot see are proven against the real
+## screens as well:
+##
+## * the Settings navigation planks (Heroes, Sleep journal, Guide) scroll the
+##   list without opening anything, and a tap opens their route through the
+##   real SceneRouter, which swaps Settings out and keeps it for Back;
+## * the Mosaic SHARE word is typeset straight onto the inpainted wooden
+##   plaque — no flat cover rectangle, the whole plaque is the button, a press
+##   sinks the word — and a tap shares exactly once.
+##
 ## SaveService, SecureStore, the sound settings and the native coordinator are
 ## pointed at a throw-away cache folder, so real user:// progress and the
 ## alarm / notification preferences are never touched.
@@ -77,6 +87,15 @@ const SCROLL_SCREENS: Array[String] = [SETTINGS_SCENE, SLEEP_PLAN_SCENE, GUIDE_S
 const BED_MIN := 690
 const WAKE_MIN := 1140
 const WINDOW := {"bedMin": BED_MIN, "wakeMin": WAKE_MIN}
+## The routing planks of `Settings._build_navigation_rows()`: the row, the
+## route a tap must open and the script that receives it.
+const NAV_ROWS: Array[Array] = [
+	["HeroesRow", Routes.HEROES, "Heroes.gd"],
+	["JournalRow", Routes.JOURNAL, "Journal.gd"],
+	["GuideRow", Routes.GUIDE, "Guide.gd"],
+]
+## Captions of the first two, which were wired in after the other rows.
+const NAV_CAPTIONS: Dictionary = {"HeroesRow": "Heroes", "JournalRow": "Sleep journal"}
 
 var _checks: int = 0
 var _failures: int = 0
@@ -129,6 +148,7 @@ func _run() -> void:
 			await _test_screens(locale, size)
 			await _test_settings_gestures(locale, size)
 			await _test_other_scroll_screens(locale, size)
+			await _test_settings_nav_rows(locale, size)
 	_locale(_original_locale)
 	await _capture_proofs()
 	await _cleanup()
@@ -218,7 +238,9 @@ func _despawn(screen: Node) -> void:
 		screen.free()
 	var router: Node = get_root().get_node_or_null("SceneRouter")
 	if router != null:
-		router.set("_history", [])
+		# The history is a typed Array[Dictionary]; `set()` silently refuses an
+		# untyped [] for it, so the list is cleared in place.
+		(router.get("_history") as Array).clear()
 		router.set("_current_path", "")
 	await process_frame
 
@@ -1362,7 +1384,8 @@ func _test_settings_gestures(locale: String, size: Vector2i) -> void:
 		tag, _limit(scroll)])
 
 	var counted := {}
-	for node_name: String in ["MiFitRow", "Regionde", "MiFitConnectButton", "EinkRow", "GuideRow"]:
+	for node_name: String in ["MiFitRow", "Regionde", "MiFitConnectButton", "EinkRow",
+			"HeroesRow", "JournalRow", "GuideRow"]:
 		var control: Node = _find(screen, node_name)
 		_check(control != null, "%s: %s exists" % [tag, node_name])
 		if control == null:
@@ -1456,6 +1479,8 @@ func _test_settings_gestures(locale: String, size: Vector2i) -> void:
 			await _frames(2)
 		_check(int(counted["MiFitRow"]) == taps + 2
 			and int(counted["EinkRow"]) == int(base["EinkRow"])
+			and int(counted["HeroesRow"]) == int(base["HeroesRow"])
+			and int(counted["JournalRow"]) == int(base["JournalRow"])
 			and int(counted["GuideRow"]) == int(base["GuideRow"]),
 			"%s: nothing else was pressed meanwhile" % step)
 
@@ -1555,6 +1580,119 @@ func _type(text: String) -> void:
 
 
 # ---------------------------------------------------------------------------------
+# Settings: the navigation planks scroll the list, and a tap opens their route
+
+
+func _test_settings_nav_rows(locale: String, size: Vector2i) -> void:
+	var tag := "%s %dx%d" % [locale, size.x, size.y]
+	var router := get_root().get_node("SceneRouter") as SceneRouterNode
+	_seed(_hero_game({"hero": Types.hero("mage", "Mage", 2, 40),
+		 "nights": [_night("2026-12-01", BED_MIN, WAKE_MIN, 90.0, "PERFECT", 0, "GOLD")]}))
+
+	# The planks, their captions and their place in the list, once per pass.
+	var screen := _case_settings_folded()
+	await _settle()
+	var planks: Dictionary = {}
+	for entry: Array in NAV_ROWS:
+		var found := _find(screen, entry[0]) as SettingsPlank
+		_check(found != null, "%s: Settings has a %s plank" % [tag, entry[0]])
+		if found != null:
+			planks[entry[0]] = found
+	if planks.size() == NAV_ROWS.size():
+		var heroes := planks["HeroesRow"] as SettingsPlank
+		var journal := planks["JournalRow"] as SettingsPlank
+		var rows: Node = heroes.get_parent()
+		var plain: bool = rows != null and rows.name == &"Rows"
+		for entry: Array in NAV_ROWS:
+			var plank: SettingsPlank = planks[entry[0]]
+			plain = plain and plank.get_parent() == rows and plank.accessory() == null \
+				and not plank.value_label().visible
+		_check(plain, "%s: Heroes, Sleep journal and Guide are plain links in the Rows list" % tag)
+		_check(heroes.get_index() + 1 == journal.get_index()
+				and journal.get_index() + 1 == (planks["GuideRow"] as Node).get_index(),
+				"%s: Heroes and Sleep journal sit right above the Guide plank" % tag)
+		for row_name: String in NAV_CAPTIONS:
+			var caption: Label = (planks[row_name] as SettingsPlank).caption_label()
+			_check(caption.text == String(NAV_CAPTIONS[row_name])
+					and _shown_text(caption) == tr(String(NAV_CAPTIONS[row_name]))
+					and not _shown_text(caption).is_empty(),
+					"%s: %s reads '%s'" % [tag, row_name, _shown_text(caption)])
+	await _despawn(screen)
+
+	# Every plank: a drag scrolls and opens nothing; a tap opens its route.
+	for entry: Array in NAV_ROWS:
+		var what := "%s: %s" % [tag, entry[0]]
+		var path: String = Routes.scene_path(entry[1])
+		_check(not path.is_empty() and ResourceLoader.exists(path),
+				"%s: route %s has a scene" % [what, path])
+		screen = _case_settings_folded()
+		await _settle()
+		var plank := _find(screen, entry[0]) as SettingsPlank
+		var scroll := _find(screen, "Scroll") as TouchScroll
+		_check(plank != null and scroll != null, "%s: the plank and the list exist" % what)
+		if plank == null or scroll == null:
+			await _despawn(screen)
+			continue
+		var pressed := [0]
+		plank.pressed.connect(func() -> void: pressed[0] += 1)
+
+		for family: StringName in FAMILIES:
+			var step := "%s drag %s" % [what, family]
+			scroll.scroll_vertical = 0
+			await _frames(2)
+			await _reveal(plank)
+			var anchored: int = scroll.scroll_vertical
+			var room: int = _limit(scroll) - anchored
+			_check(room >= 100, "%s: the list can still scroll from the plank (%d px)" % [step, room])
+			var travel: float = minf(120.0, floorf(float(room + DEADZONE) / 10.0) * 10.0)
+			await _drag(family, _center(plank), Vector2(0, -travel))
+			_check(scroll.scroll_vertical == anchored + int(travel) - DEADZONE,
+					"%s: a drag from the plank scrolls (%d of %d)" % [
+						step, scroll.scroll_vertical - anchored, int(travel) - DEADZONE])
+			_check(pressed[0] == 0, "%s: the plank under the finger is not pressed" % step)
+			_check(not router.is_transitioning() and router.current_path().is_empty()
+					and current_scene == null,
+					"%s: nothing is opened by the drag" % step)
+
+		# A tap opens the route through the real router, which swaps Settings out.
+		var changes: Array[Dictionary] = []
+		var on_changed := func(target: String, params: Dictionary) -> void:
+			changes.append({"path": target, "params": params.duplicate(true)})
+		router.scene_changed.connect(on_changed)
+		current_scene = screen
+		await _reveal(plank)
+		await _tap(ANDROID, _center(plank))
+		_check(pressed[0] == 1 and router.is_transitioning(),
+				"%s: a tap presses the plank and starts a router transition" % what)
+		var finished: bool = await _await_router(router)
+		var opened: Node = current_scene
+		_check(finished and not router.is_transitioning() and router.current_path() == path,
+				"%s: a tap opens %s (%s)" % [what, path, router.current_path()])
+		_check(opened != null and opened != screen and opened.scene_file_path == path
+				and _has_script(opened, String(entry[2])),
+				"%s: the route is shown by %s" % [what, entry[2]])
+		_check(not is_instance_valid(screen), "%s: Settings was swapped out" % what)
+		_check(changes.size() == 1 and String(changes[0].path) == path
+				and (changes[0].params as Dictionary).is_empty(),
+				"%s: scene_changed reports the route once, without params" % what)
+		_check(router.can_go_back(), "%s: Back returns to Settings" % what)
+		router.scene_changed.disconnect(on_changed)
+		await _despawn(opened)
+		_check(current_scene == null and router.current_path().is_empty() and not router.can_go_back(),
+				"%s: the router is idle again" % what)
+
+
+## Waits for a router transition to end; false if it is still running five
+## seconds later.
+func _await_router(router: SceneRouterNode) -> bool:
+	var deadline: int = Time.get_ticks_msec() + 5000
+	while router.is_transitioning() and Time.get_ticks_msec() < deadline:
+		await process_frame
+	await process_frame
+	return not router.is_transitioning()
+
+
+# ---------------------------------------------------------------------------------
 # Other scrollable screens: a drag from a row scrolls and does not activate it
 
 
@@ -1632,7 +1770,79 @@ func _test_other_scroll_screens(locale: String, size: Vector2i) -> void:
 	(screen.get_sheet() as MosaicSheet).share_pressed.connect(func() -> void: shares[0] += 1)
 	await _drag_within(what, scroll, _find(screen, "ShareButton"), 100.0)
 	_check(shares[0] == 0, "%s: the share plate is not pressed" % what)
+	await _test_mosaic_share(tag, screen, scroll, shares)
 	await _despawn(screen)
+
+
+## A rect of the 2160 px-wide mosaic sheet, scaled the way MosaicSheet places
+## its overlays.
+func _sheet_rect(rect: Dictionary, k: float) -> Rect2:
+	return Rect2(
+		Vector2(roundf(float(rect.x) * k), roundf(float(rect.y) * k)),
+		Vector2(roundf(float(rect.w) * k), roundf(float(rect.h) * k))
+	)
+
+
+## The SHARE word is typeset straight onto the inpainted wooden plaque: no flat
+## cover rectangle is left over the painting, the whole plaque is the button,
+## the word is at rest after the drag above, and a tap sinks it while the
+## plaque is held and shares exactly once.
+func _test_mosaic_share(tag: String, screen: Node, scroll: TouchScroll, shares: Array) -> void:
+	var what := "Mosaic share %s" % tag
+	var sheet := screen.get_sheet() as MosaicSheet
+	var button := _find(screen, "ShareButton") as Button
+	_check(sheet != null and button != null, "%s: the sheet and its ShareButton exist" % what)
+	if sheet == null or button == null:
+		return
+	var k: float = sheet.size.x / MosaicSheet.SRC_W
+	var plaque := _sheet_rect(MosaicSheet.SHARE_PLAQUE_RECT, k)
+	var type_area := _sheet_rect(MosaicSheet.SHARE_RECT, k)
+	_check(button.get_parent() == sheet, "%s: the button lies on the sheet" % what)
+	_check(Rect2(button.position, button.size) == plaque,
+		"%s: the whole wooden plaque is the button (%s of %s)" % [
+			what, Rect2(button.position, button.size), plaque])
+	_check(button.flat and button.text.is_empty()
+			and button.get_theme_stylebox(&"normal") is StyleBoxEmpty
+			and button.get_theme_stylebox(&"pressed") is StyleBoxEmpty,
+			"%s: the button paints nothing over the plaque" % what)
+	_check(sheet.find_children("*", "ColorRect", true, false).is_empty(),
+			"%s: no flat cover rectangle is painted over the sheet" % what)
+
+	var word: Label = null
+	for child: Node in sheet.get_children():
+		if child is Label and (child as Label).text == sheet.get_share_text():
+			word = child
+	_check(word != null and not sheet.get_share_text().is_empty(),
+			"%s: the SHARE word '%s' is typeset as a label on the sheet" % [what, sheet.get_share_text()])
+	if word == null:
+		return
+	var word_rect := Rect2(word.position, word.size)
+	_check(word_rect == type_area, "%s: the word sits in the plaque's safe type area (%s of %s)" % [
+		what, word_rect, type_area])
+	_check(plaque.grow(-1.0).encloses(word_rect),
+			"%s: the word stays inside the plaque, clear of its bevel and rivets" % what)
+	_check(word.modulate == Color.WHITE, "%s: the word is at rest after the drag" % what)
+
+	# A tap: the word sinks while the plaque is held, and one share is saved.
+	var rest: Vector2 = word.position
+	var sink: float = float(maxi(1, roundi(3.0 * k)))
+	await _reveal(button)
+	var point := _center(button)
+	_down(ANDROID, point)
+	await process_frame
+	_check(shares[0] == 0, "%s: nothing is shared while the plaque is held" % what)
+	_check(word.position == rest + Vector2(0.0, sink) and word.modulate != Color.WHITE,
+			"%s: the word sinks into the plaque while it is held" % what)
+	_up(ANDROID, point)
+	await process_frame
+	_check(shares[0] == 1, "%s: a tap on the plaque shares exactly once" % what)
+	_check(word.position == rest and word.modulate == Color.WHITE,
+			"%s: the word rises back after the tap" % what)
+	_check(String(screen.get("last_share_status")) == "saved" and bool(screen.call("is_status_visible")),
+			"%s: the share sheet was saved and the screen says so" % what)
+	_check(FileAccess.file_exists(String(screen.call("get_share_path"))),
+			"%s: the share PNG exists in the sandbox" % what)
+	await _audit("%s: with the status toast" % what, screen)
 
 
 ## Drags upward from `control` (brought into view from the top of its list),
@@ -1692,6 +1902,18 @@ func _capture_proofs() -> void:
 				await _capture("settings_%s_%s_%dx%d" % [
 					state[0], locale.replace("-", "_"), size.x, size.y])
 				await _despawn(screen)
+			# The navigation planks (Heroes, Sleep journal, Guide) sit below
+			# every drawer, at the depth of the list.
+			var navigation := _case_settings_folded()
+			await _settle(0.1)
+			var heroes := _find(navigation, "HeroesRow") as Control
+			if heroes != null:
+				(_find(navigation, "Scroll") as ScrollContainer).get_v_scroll_bar().value = \
+					heroes.position.y - 120.0
+			await _settle()
+			await _capture("settings_nav_rows_%s_%dx%d" % [
+				locale.replace("-", "_"), size.x, size.y])
+			await _despawn(navigation)
 			_sync.call("set_alarm_enabled", false)
 			get_root().get_node("MifitState").call("disconnect_meta")
 			get_root().get_node("EinkService").call("clear_config")
