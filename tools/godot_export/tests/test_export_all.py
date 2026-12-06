@@ -14,7 +14,7 @@ from PIL import Image
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / 'tools'))
 
-from godot_export import export_generic
+from godot_export import export_generic, import_rules
 import manifest_lib
 
 
@@ -127,9 +127,12 @@ class ExportAllTests(unittest.TestCase):
 
     def test_full_rebuild_reuses_bytes_and_carries_only_surviving_sidecars(self):
         before = _snapshot_pack(self.pack())
+        # A rebuild must reproduce every surviving generic output; entries on
+        # the exporter prune list are deliberately deleted after generation.
         generic_pngs = {
             path: state for path, state in before.items()
             if path.endswith('.png') and path.split('/', 1)[0] in GENERIC_SECTIONS
+            and path not in import_rules.PRUNE_OUTPUTS
         }
         keep = self.pack() / 'sprites/heroes/hero_knight.png.import'
         keep.write_text('fake-sidecar', encoding='utf-8')
@@ -151,6 +154,9 @@ class ExportAllTests(unittest.TestCase):
         self.assertIn('hero_knight_walk', manifest['sprites'])
         self.assertTrue((self.pack() / 'start_screen/background.png').is_file())
         self.assertTrue((self.pack() / 'luma/morning/background.png').is_file())
+        # The prune pass runs even on a fresh full rebuild.
+        self.assertFalse((self.pack() / 'ui/tutorial/step1.png').exists())
+        self.assertNotIn('step1', manifest['ui'])
         self.assertEqual(self.leftovers(), [])
 
     def test_only_generic_preserves_other_manifest_sections_and_is_quiet(self):

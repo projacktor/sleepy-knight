@@ -1260,18 +1260,6 @@
    "type": "sprite",
    "width": 424
   },
-  "btn_back": {
-   "height": 208,
-   "texture": "ui/mosaic/btn_back.png",
-   "type": "sprite",
-   "width": 504
-  },
-  "btn_back_pressed": {
-   "height": 208,
-   "texture": "ui/mosaic/btn_back_pressed.png",
-   "type": "sprite",
-   "width": 504
-  },
   "btn_empty": {
    "height": 129,
    "texture": "ui/luma/btn_empty.png",
@@ -1284,72 +1272,6 @@
    "type": "sprite",
    "width": 959
   },
-  "btn_gold": {
-   "height": 236,
-   "texture": "ui/buttons/btn_gold.png",
-   "type": "sprite",
-   "width": 636
-  },
-  "btn_gold_pressed": {
-   "height": 236,
-   "texture": "ui/buttons/btn_gold_pressed.png",
-   "type": "sprite",
-   "width": 636
-  },
-  "btn_next": {
-   "height": 366,
-   "texture": "ui/tutorial/btn_next.png",
-   "type": "sprite",
-   "width": 1527
-  },
-  "btn_next_pressed": {
-   "height": 366,
-   "texture": "ui/tutorial/btn_next_pressed.png",
-   "type": "sprite",
-   "width": 1527
-  },
-  "btn_skip": {
-   "height": 107,
-   "texture": "ui/tutorial/btn_skip.png",
-   "type": "sprite",
-   "width": 317
-  },
-  "btn_skip_pressed": {
-   "height": 107,
-   "texture": "ui/tutorial/btn_skip_pressed.png",
-   "type": "sprite",
-   "width": 317
-  },
-  "btn_wood_compact": {
-   "height": 141,
-   "texture": "ui/buttons/btn_wood_compact.png",
-   "type": "sprite",
-   "width": 578
-  },
-  "btn_wood_compact_pressed": {
-   "height": 141,
-   "texture": "ui/buttons/btn_wood_compact_pressed.png",
-   "type": "sprite",
-   "width": 578
-  },
-  "button_begin_plaque": {
-   "height": 452,
-   "texture": "ui/onboarding/button_begin_plaque.png",
-   "type": "sprite",
-   "width": 1558
-  },
-  "button_claim": {
-   "height": 186,
-   "texture": "ui/chest/button_claim.png",
-   "type": "sprite",
-   "width": 626
-  },
-  "button_close": {
-   "height": 380,
-   "texture": "ui/bag/button_close.png",
-   "type": "sprite",
-   "width": 1200
-  },
   "candle_l": {
    "height": 310,
    "texture": "ui/chest/candle_l.png",
@@ -1361,12 +1283,6 @@
    "texture": "ui/chest/candle_r.png",
    "type": "sprite",
    "width": 158
-  },
-  "caption_min_hours": {
-   "height": 70,
-   "texture": "ui/onboarding/caption_min_hours.png",
-   "type": "sprite",
-   "width": 874
   },
   "card_frame": {
    "height": 626,
@@ -1409,12 +1325,6 @@
    "texture": "ui/settings/dropdown_top.png",
    "type": "sprite",
    "width": 2026
-  },
-  "header": {
-   "height": 340,
-   "texture": "ui/settings/header.png",
-   "type": "sprite",
-   "width": 1960
   },
   "heroes_bust_druid": {
    "height": 64,
@@ -1470,101 +1380,17 @@
    "type": "sprite",
    "width": 64
   },
-  "logo_text": {
-   "height": 774,
-   "texture": "ui/onboarding/logo_text.png",
-   "type": "sprite",
-   "width": 1508
-  },
   "panel_consumables": {
    "height": 1540,
    "texture": "ui/bag/panel_consumables.png",
    "type": "sprite",
    "width": 1920
   },
-  "panel_rules_card": {
-   "height": 1028,
-   "texture": "ui/onboarding/panel_rules_card.png",
-   "type": "sprite",
-   "width": 1848
-  },
-  "picker_window_bedtime": {
-   "height": 364,
-   "texture": "ui/onboarding/picker_window_bedtime.png",
-   "type": "sprite",
-   "width": 282
-  },
-  "picker_window_wakeup": {
-   "height": 364,
-   "texture": "ui/onboarding/picker_window_wakeup.png",
-   "type": "sprite",
-   "width": 282
-  },
-  "plaque_ready": {
-   "height": 154,
-   "texture": "ui/chest/plaque_ready.png",
-   "type": "sprite",
-   "width": 582
-  },
-  "ribbon_lucky": {
-   "height": 90,
-   "texture": "ui/chest/ribbon_lucky.png",
-   "type": "sprite",
-   "width": 622
-  },
-  "ribbon_rare": {
-   "height": 146,
-   "texture": "ui/chest/ribbon_rare.png",
-   "type": "sprite",
-   "width": 382
-  },
   "row_blank": {
    "height": 440,
    "texture": "ui/settings/row_blank.png",
    "type": "sprite",
    "width": 2026
-  },
-  "row_change": {
-   "height": 444,
-   "texture": "ui/settings/row_change.png",
-   "type": "sprite",
-   "width": 2026
-  },
-  "row_eink": {
-   "height": 442,
-   "texture": "ui/settings/row_eink.png",
-   "type": "sprite",
-   "width": 2026
-  },
-  "row_eink_off": {
-   "height": 442,
-   "texture": "ui/settings/row_eink_off.png",
-   "type": "sprite",
-   "width": 2026
-  },
-  "row_notif": {
-   "height": 444,
-   "texture": "ui/settings/row_notif.png",
-   "type": "sprite",
-   "width": 2026
-  },
-  "row_reset": {
-   "height": 454,
-   "texture": "ui/settings/row_reset.png",
-   "type": "sprite",
-   "width": 2026
-  },
-  "row_window": {
-   "height": 440,
-   "texture": "ui/settings/row_window.png",
-   "type": "sprite",
-   "width": 2026
-  },
-  "selection_arrow": {
-   "height": 40,
-   "texture": "ui/onboarding/selection_arrow.png",
-   "type": "sprite",
-   "width": 32
   },
   "slot_empty": {
    "height": 870,
@@ -1584,24 +1410,6 @@
    "type": "sprite",
    "width": 38
   },
-  "step1": {
-   "height": 3840,
-   "texture": "ui/tutorial/step1.png",
-   "type": "sprite",
-   "width": 2160
-  },
-  "step2": {
-   "height": 3840,
-   "texture": "ui/tutorial/step2.png",
-   "type": "sprite",
-   "width": 2160
-  },
-  "step3": {
-   "height": 3840,
-   "texture": "ui/tutorial/step3.png",
-   "type": "sprite",
-   "width": 2160
-  },
   "tile_bad": {
    "height": 95,
    "texture": "ui/mosaic/tile_bad.png",
@@ -1620,30 +1428,6 @@
    "type": "sprite",
    "width": 93
   },
-  "title": {
-   "height": 201,
-   "texture": "ui/bag/title.png",
-   "type": "sprite",
-   "width": 1648
-  },
-  "title_weekly_chest": {
-   "height": 156,
-   "texture": "ui/chest/title_weekly_chest.png",
-   "type": "sprite",
-   "width": 622
-  },
-  "title_weekly_chest_gold": {
-   "height": 158,
-   "texture": "ui/chest/title_weekly_chest_gold.png",
-   "type": "sprite",
-   "width": 612
-  },
-  "title_weekly_loot": {
-   "height": 128,
-   "texture": "ui/chest/title_weekly_loot.png",
-   "type": "sprite",
-   "width": 612
-  },
   "toggle_knob_blank": {
    "height": 245,
    "texture": "ui/settings/toggle_knob_blank.png",
@@ -1655,12 +1439,6 @@
    "texture": "ui/settings/toggle_track.png",
    "type": "sprite",
    "width": 461
-  },
-  "version": {
-   "height": 80,
-   "texture": "ui/settings/version.png",
-   "type": "sprite",
-   "width": 610
   }
  }
 }

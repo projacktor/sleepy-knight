@@ -18,6 +18,9 @@ The pack is linked into the Godot project as res://assets/ (godot/assets ->
   their files and manifest entries are replaced in place, everything else is
   kept. Files a module stops producing are NOT removed — use a full rebuild
   for that.
+* Every rebuild — full or `--only` — ends with the prune pass, which deletes
+  the outputs on `import_rules.PRUNE_OUTPUTS` (proven dead) together with
+  their sidecars and manifest entries, so a rebuild cannot resurrect them.
 
 Usage:
   python3 tools/godot_export/export_all.py
@@ -42,6 +45,7 @@ from godot_export import (  # noqa: E402
     export_journey,
     export_luma,
     export_start_screen,
+    import_rules,
 )
 
 PACK_DIR = os.path.abspath(core.OUT_ROOT)
@@ -55,6 +59,11 @@ RUN_ORDER = (
     ('luma', export_luma),
     ('backgrounds', export_backgrounds),
 )
+
+# Post-passes over the committed pack: they rewrite import sidecars and prune
+# proven-unused outputs. Unlike generation modules they edit the live pack in
+# place, so they are only run when named with --only.
+POST_PASSES = ('import_settings', 'prune')
 
 README = """\
 # The Sleepy Knight — Godot asset pack
@@ -129,7 +138,8 @@ Run exporter regression tests with
 
 
 def _parse_args(argv):
-    known = [name for name, _ in RUN_ORDER]
+    generation_names = [name for name, _ in RUN_ORDER]
+    known = generation_names + list(POST_PASSES)
     parser = argparse.ArgumentParser(
         description='Rebuild godot_assets/ from the sources of record.')
     parser.add_argument(
@@ -137,10 +147,17 @@ def _parse_args(argv):
         help='re-run just these modules over the existing pack instead of '
              'wiping and rebuilding it (choose from ' + ', '.join(known) + ')',
     )
+    parser.add_argument(
+        '--lossy-quality', type=float, default=None,
+        help='lossy WebP quality for the painted allow-list when running the '
+             'import_settings post-pass (default ' +
+             ('%g' % import_rules.DEFAULT_QUALITY) + ')',
+    )
     args = parser.parse_args(argv)
     if args.only is None:
         args.full = True
         args.modules = [module for _, module in RUN_ORDER]
+        args.post = []
         return args
     wanted = [name.strip() for name in args.only.split(',') if name.strip()]
     unknown = [name for name in wanted if name not in known]
@@ -149,6 +166,7 @@ def _parse_args(argv):
                      + ', '.join(known) + ', got ' + repr(args.only))
     args.full = False
     args.modules = [module for name, module in RUN_ORDER if name in wanted]
+    args.post = [name for name in POST_PASSES if name in wanted]
     return args
 
 
@@ -192,7 +210,12 @@ def _carry_import_sidecars(old_pack, new_pack):
             source = os.path.join(root, name)
             if not os.path.exists(source[:-len(IMPORT_SUFFIX)]):
                 continue
-            target = os.path.join(new_pack, os.path.relpath(source, old_pack))
+            relative = os.path.relpath(source, old_pack)
+            # Pruned outputs no longer exist in the rebuilt pack; their
+            # sidecars must go with them.
+            if not os.path.exists(os.path.join(new_pack, relative[:-len(IMPORT_SUFFIX)])):
+                continue
+            target = os.path.join(new_pack, relative)
             os.makedirs(os.path.dirname(target), exist_ok=True)
             shutil.copy2(source, target)
             carried += 1
@@ -251,12 +274,24 @@ def _commit_partial(staged_pack):
     print(f'updated {written} files in place ({fresh} new); nothing was removed')
 
 
-def run_all(full=True, modules=None):
+def _run_post_passes(post, quality=None):
+    """Apply in-place post-passes to the committed pack, in a stable order."""
+    for name in POST_PASSES:
+        if name not in post:
+            continue
+        if name == 'import_settings':
+            import_rules.apply_import_settings(PACK_DIR, quality)
+        elif name == 'prune':
+            import_rules.prune_outputs(PACK_DIR)
+
+
+def run_all(full=True, modules=None, post=None, quality=None):
     """Rebuild the whole pack, or just `modules` over the existing one."""
     if modules is None:
         modules = [module for _, module in RUN_ORDER]
+    post = list(post or ())
     base = {}
-    if not full:
+    if not full and modules:
         manifest_path = os.path.join(PACK_DIR, MANIFEST_NAME)
         if not os.path.isfile(manifest_path):
             raise SystemExit(
@@ -264,24 +299,34 @@ def run_all(full=True, modules=None):
         with open(manifest_path, encoding='utf-8') as fh:
             base = json.load(fh)
 
-    staging = tempfile.mkdtemp(prefix='.godot_assets.staging.', dir=os.path.dirname(PACK_DIR))
-    staged_pack = os.path.join(staging, 'godot_assets')
-    try:
-        _generate(
-            modules, staged_pack, base, write_readme=full,
-            compare_root=None if full else PACK_DIR,
-        )
-        if full:
-            _commit_full(staged_pack)
-        else:
-            _commit_partial(staged_pack)
-    finally:
-        shutil.rmtree(staging, ignore_errors=True)
+    if modules:
+        staging = tempfile.mkdtemp(prefix='.godot_assets.staging.', dir=os.path.dirname(PACK_DIR))
+        staged_pack = os.path.join(staging, 'godot_assets')
+        try:
+            _generate(
+                modules, staged_pack, base, write_readme=full,
+                compare_root=None if full else PACK_DIR,
+            )
+            # Pruning is part of the pack definition, not an optional extra:
+            # no rebuild may put the proven-dead outputs back. It runs on the
+            # staging copy so the commit never even writes them.
+            import_rules.prune_outputs(staged_pack)
+            if full:
+                _commit_full(staged_pack)
+            else:
+                _commit_partial(staged_pack)
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
+    elif not post:
+        raise SystemExit('export_all: nothing to do')
+
+    _run_post_passes(post, quality)
 
 
 def main(argv=None):
     args = _parse_args(argv)
-    run_all(full=args.full, modules=args.modules)
+    run_all(full=args.full, modules=args.modules, post=args.post,
+            quality=args.lossy_quality)
 
 
 if __name__ == '__main__':
