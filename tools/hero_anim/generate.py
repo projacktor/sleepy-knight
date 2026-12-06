@@ -337,6 +337,18 @@ BOOT_TOE_CORNER = 1
 BOOT_HEEL_TAPER = 1
 BOOT_HEEL_TAPER_ROWS = 4
 BOOT_TOP_V = 2       # logical rows from the ankle joint to the boot top row
+
+# The thigh and tasset reach two logical rows above the leg zone (source rows
+# 178..181), where the leg layer paints over the torso support shapes, and the
+# sprite contract freezes every texel outside x=70..176, y=182..243.  Rev 11's
+# steel ramp and band structure are kept below so those rows can be reproduced
+# exactly while the rest of the leg is repainted.
+LEG_ZONE_TOP = 91    # first logical row the leg recolouring may change
+LEGACY_STEEL = [(85, 113, 129), (44, 103, 151), (29, 74, 124), (21, 58, 105),
+                (10, 36, 72), (8, 30, 60), (4, 19, 46)]
+LEGACY_UPPER_BANDS = ((2.0, STEEL_LIT), (3.5, STEEL_MID))
+LEGACY_LOWER_BANDS = ((1.0, STEEL_HI), (2.5, STEEL_LIT), (4.5, STEEL_MID))
+BOOT_CAST_ROWS = 2   # rows of tasset cast shadow across the top of each leg
 DEFAULT_BOOT_PITCH = {'behind': -12.0, 'mid': -4.0, 'forward': 12.0}
 
 # Hip tasset / mail skirt piece: rows relative to the hip, x spans relative
@@ -423,6 +435,7 @@ class HeroRig:
         self._toe_corner = int(boot.get('toe_corner', BOOT_TOE_CORNER))
         self._heel_taper = int(boot.get('heel_taper', BOOT_HEEL_TAPER))
         self._heel_taper_rows = int(boot.get('heel_taper_rows', BOOT_HEEL_TAPER_ROWS))
+        self._cast_rows = int(config['leg'].get('cast_rows', BOOT_CAST_ROWS))
         pitch = dict(DEFAULT_BOOT_PITCH)
         pitch.update(boot.get('pitch_deg') or {})
         self._pitch_deg = {key: float(value) for key, value in pitch.items()}
@@ -513,15 +526,21 @@ class HeroRig:
             layer[:, :, :3].reshape(-1, 3)[layer[:, :, 3].reshape(-1) > 0]
             for layer in self.parts.values()
         ])
-        forced = [
-            OUTLINE,
-            *self._steel,
-            *self._gold,
-        ]
+        forced = [OUTLINE, *self._steel, *self._gold]
         forced = list(dict.fromkeys(forced))
+        # `palette_extra` keeps the colours the rigid parts already snap to even
+        # after the leg ramps stop using them, so re-quantising the legs cannot
+        # move a single texel outside the leg zone.  It is added after the cut so
+        # it never shrinks the cut budget, and dropped only when a coarser block
+        # size (the grid-comparison probe) cannot carry it.
+        extra = [tuple(int(v) for v in color) for color in self.config.get('palette_extra', [])]
         cuts = median_cut(block_colors, min(24, MAX_PALETTE - len(forced)))
-        palette = np.array(list(dict.fromkeys([tuple(c) for c in cuts] + forced)), dtype=np.uint8)
-        if len(palette) > MAX_PALETTE:
+        base = [tuple(c) for c in cuts] + forced
+        for candidate in (base + extra, base):
+            palette = np.array(list(dict.fromkeys(candidate)), dtype=np.uint8)
+            if len(palette) <= MAX_PALETTE:
+                break
+        else:
             raise ValueError(f'palette too large: {len(palette)} > {MAX_PALETTE}')
         snapped = {name: snap_palette(layer, palette) for name, layer in self.parts.items()}
         self.parts = snapped
@@ -540,6 +559,7 @@ class HeroRig:
         lift: float,
         dark: int,
         center_x: float,
+        legacy: bool = False,
     ) -> np.ndarray:
         """Shaded armored leg: a straight thick steel column (thigh and shin
         within two logical pixels of each other, lighter knee plate) into a boot
@@ -593,49 +613,64 @@ class HeroRig:
 
         fills = np.zeros((logical, logical, 4), np.uint8)
 
+        steel = LEGACY_STEEL if legacy else self._steel
+
         def paint(mask: np.ndarray, ramp: list[tuple[int, int, int]], index: int) -> None:
             fills[mask] = (*self._stop(ramp, index, dark), 255)
 
         def shade_segment(
             p0: tuple[float, float], p1: tuple[float, float], radius_px: float,
-            bands: tuple[tuple[float, int], ...],
+            bands: tuple[tuple[float, int], ...] | None = None,
         ) -> np.ndarray:
+            """Capsule shaded like the torso: a one-logical-pixel lit edge on
+            the front (-x), the mid tone over most of the column, the back third
+            in shade.  The deep core shadow on the very back edge is applied
+            once over the whole column later."""
             radius = radius_px / self.block
             mask = capsule_mask(logical, p0, p1, radius)
             _, front = axis_frame(logical, p0, p1)
-            painted = np.zeros((logical, logical), bool)
-            for width, index in bands:
-                band = mask & ~painted & (front >= radius - width)
-                paint(band, self._steel, index)
-                painted |= band
-            back = mask & ~painted & (front <= -(radius - 2.0))
-            paint(back, self._steel, STEEL_SHADE)
-            painted |= back
-            paint(mask & ~painted, self._steel, STEEL_BODY)
+            if bands is not None:  # Rev 11 structure, for the frozen rows
+                painted = np.zeros((logical, logical), bool)
+                for width, index in bands:
+                    band = mask & ~painted & (front >= radius - width)
+                    paint(band, steel, index)
+                    painted |= band
+                back = mask & ~painted & (front <= -(radius - 2.0))
+                paint(back, steel, STEEL_SHADE)
+                painted |= back
+                paint(mask & ~painted, steel, STEEL_BODY)
+                return mask
+            lit = mask & (front >= radius - 1.0)
+            shade = mask & ~lit & (front <= -(radius / 3.0))
+            paint(mask & ~lit & ~shade, steel, STEEL_LIT)
+            paint(shade, steel, STEEL_SHADE)
+            paint(lit, steel, STEEL_HI)
             return mask
 
         upper = shade_segment(
             hip, knee, config['upper_radius'],
-            ((2.0, STEEL_LIT), (3.5, STEEL_MID)),
+            LEGACY_UPPER_BANDS if legacy else None,
         )
 
         rows_grid, cols_grid = np.mgrid[0:logical, 0:logical].astype(float)
 
         # Shin: a capsule of the same radius family as the thigh, so the two
         # meet at the knee as one constant-width column instead of bulging or
-        # notching.  A lighter knee plate bands the top of it.
+        # notching.
         lower = shade_segment(
             knee, ankle, config['lower_radius'],
-            ((1.0, STEEL_HI), (2.5, STEEL_LIT), (4.5, STEEL_MID)),
+            LEGACY_LOWER_BANDS if legacy else None,
         )
+
+        # Knee plate: lit on its front half, shaded on its back half.
         plate = (
             (cols_grid >= shin_x0) & (cols_grid <= shin_x1)
-            & (rows_grid >= knee[1]) & (rows_grid <= knee[1] + 2) & lower
+            & (rows_grid >= knee[1]) & (rows_grid <= knee[1] + 2) & (upper | lower)
         )
         column_edge = cols_grid - shin_x0
-        paint(plate & (column_edge <= 0), self._steel, STEEL_HI)
-        paint(plate & (column_edge >= shin_w - 1), self._steel, STEEL_SHADE)
-        paint(plate & (column_edge > 0) & (column_edge < shin_w - 1), self._steel, STEEL_LIT)
+        front_half = plate & (column_edge < shin_w / 2)
+        paint(plate & ~front_half, steel, STEEL_SHADE)
+        paint(front_half, steel, STEEL_HI)
 
         # Boot, rotated around the ankle by the stride pitch.  Per-row spans:
         # the front-top corner steps back so the toe box reads rounded, and the
@@ -654,22 +689,36 @@ class HeroRig:
             row = (rel >= index) & (rel < index + 1) & (u >= lo) & (u <= hi)
             boot |= row
             toe = row & (u < cuff_lo)
-            heel = row & (u > cuff_hi)
-            middle = row & ~toe & ~heel
+            middle = row & (u >= cuff_lo) & (u <= cuff_hi)
+            back = row & (u > cuff_hi)
             if index == last:
-                paint(toe | middle, self._steel, STEEL_SOLE)
-                paint(heel, self._steel, STEEL_DARK)
+                paint(toe | middle | (back & (u < hi)), steel, STEEL_SOLE)
+                paint(row & (u >= hi), steel, STEEL_DARK)
             elif index < self._cuff_rows:
-                paint(toe, self._steel, STEEL_HI if index == 0 else STEEL_LIT)
-                paint(heel, self._steel, STEEL_SHADE)
+                paint(toe, steel, STEEL_HI if index == 0 else STEEL_LIT)
+                paint(back, steel, STEEL_SHADE)
                 paint(middle, self._gold, GOLD_MID)
                 paint(middle & (u <= cuff_lo + 1), self._gold, GOLD_HI)
                 paint(middle & (u >= cuff_hi - 1), self._gold, GOLD_SHADE)
             else:
-                paint(toe, self._steel, STEEL_LIT)
-                paint(heel, self._steel, STEEL_SHADE)
-                paint(middle, self._steel, STEEL_MID)
-                paint(middle & (u >= cuff_hi - 2), self._steel, STEEL_BODY)
+                shade = row & (u >= hi - 7)
+                field = STEEL_LIT if index < self._cuff_rows + 5 else STEEL_MID
+                paint(toe | (middle & ~shade), steel, field)
+                paint(shade, steel, STEEL_SHADE)
+                paint(row & (u >= hi), steel, STEEL_SOLE)
+                if index == self._cuff_rows:
+                    paint(middle, steel, STEEL_SHADE)
+
+        # The tasset throws a short cast shadow across the top of each leg, and
+        # the column gets one pixel of deep core shadow down its back edge.
+        if not legacy:
+            cast_top = hip[1] + len(self._tasset_spans)
+            cast = np.zeros((logical, logical), bool)
+            cast[cast_top:cast_top + self._cast_rows] = True
+            paint(cast & (upper | lower) & ~plate, steel, STEEL_SHADE)
+            right = np.zeros((logical, logical), bool)
+            right[:, :-1] = (upper | lower)[:, 1:]
+            paint((upper | lower) & ~right, steel, STEEL_SOLE)
 
         # hip tasset: curved guard under the belt with a gold trim edge
         tasset = np.zeros((logical, logical), bool)
@@ -689,12 +738,12 @@ class HeroRig:
                 paint(row, self._gold, GOLD_DEEP + shift)
             else:
                 if dy == 0:
-                    paint(row, self._steel, STEEL_MID)
+                    paint(row, steel, STEEL_MID)
                 else:
                     body_row = row & (cols_grid > hip[0] + x0) & (cols_grid < hip[0] + x1)
-                    paint(row & (cols_grid == hip[0] + x0), self._steel, STEEL_LIT)
-                    paint(row & (cols_grid == hip[0] + x1), self._steel, STEEL_SHADE)
-                    paint(body_row, self._steel, STEEL_BODY)
+                    paint(row & (cols_grid == hip[0] + x0), steel, STEEL_LIT)
+                    paint(row & (cols_grid == hip[0] + x1), steel, STEEL_SHADE)
+                    paint(body_row, steel, STEEL_BODY)
 
         # A hyperflexed knee on a lifted foot can push the thigh capsule below
         # the boot it enters; drop anything under the sole that is not boot or
@@ -774,6 +823,14 @@ class HeroRig:
                 1 if side == 'back' else 0,
                 round(motion['foot_center_x'] / block),
             )
+            if LEG_ZONE_TOP > 0:
+                frozen = self._leg_layer(
+                    (hip[0] + body_dx, hip[1] + body_dy), foot_x, lift,
+                    1 if side == 'back' else 0,
+                    round(motion['foot_center_x'] / block),
+                    legacy=True,
+                )
+                leg[:LEG_ZONE_TOP] = frozen[:LEG_ZONE_TOP]
             blit(leg, 0, 0)
             foot_points.append((foot_x * block, (self.sole_row - lift) * block + block - 1))
 
@@ -1165,7 +1222,7 @@ def write_report(
         f'- palette: {len(rig.palette)} unique RGB colors (<= {MAX_PALETTE}), <= {MAX_FRAME_COLORS} used per frame',
         f'- palette colors: {" ".join("#%02x%02x%02x" % tuple(c) for c in rig.palette)}',
         '- rigid parts: body, shield and sword translate by whole logical pixels only (zero rotation), so helmet visor, shield cross and blade pixels are pixel-identical across all idle and walk frames (validated per frame).',
-        '- legs: procedural shaded armor posed by two-bone IK on the logical grid: a 17-logical-pixel thigh capsule (upper_radius 17 source px) and a 15-logical-pixel shin capsule (lower_radius 15 source px) that meet at the knee as one straight thick column, with a 3-row light steel knee plate over the joint and the 4-stop steel ramp (front -x edge highlight #557181/#2c6797, body #153a69/#1d4a7c, back +x edge shadow #0a2448). The boot is 24 logical pixels wide at its widest row and 10 rows tall, with the front-top corner stepped back 1 pixel (rounded toe box) and the heel stepped in 1 pixel over the bottom 4 rows; its top edge reads light toe cap (STEEL_HI, then STEEL_LIT under it) | gold ankle cuff exactly as wide as the shin (#deaf31/#c1962f/#ae7405) | dark heel (STEEL_SHADE), then a STEEL_MID/STEEL_BODY field and one flat dark sole row (#081e3c/#04132e) on row 243. A lifted boot pitches around the ankle with the stride (-12 deg kick-off, -4 deg mid-swing, +12 deg forward reach); the planted boot stays flat so lowest_row == 243. The hip tasset keeps its Rev 7 curved gold trim edge. The far leg paints every ramp one stop darker for depth. Each leg is re-outlined with a 1-logical-pixel (7,18,34) outline; zero source cutout corners, zero blade texels (silver/white texels are rejected from leg art and the widened x=102..142, y=178..212 sword exclusion).',
+        '- legs: procedural shaded armor posed by two-bone IK on the logical grid, painted only in blues that exist on the torso and helmet of the same frame (the leg ramp is the armour ramp: #2c6797 lit, #1d4a7c mid, #153f6b, #153a69, #102e53 shade, #0a2448 core shadow, #081e3c sole; the old #557181 grey-cyan steel is gone). A 17-logical-pixel thigh capsule (upper_radius 17 source px) and a 15-logical-pixel shin capsule (lower_radius 15 source px) meet at the knee as one straight thick column, shaded like the torso: a one-logical-pixel lit edge on the front (-x), the mid tone over most of the column, the back third in shade and one pixel of deep core shadow along the back (+x) edge, with a three-row knee plate lit on its front half and shaded on its back half and a two-row tasset cast shadow across the top of each leg. The boot is 24 logical pixels wide at its widest row and 10 rows tall, front-top corner stepped back 1 pixel, heel stepped in 1 pixel over the bottom 4 rows; its top edge reads light toe cap (#2c6797, then #1d4a7c under it) | gold ankle cuff exactly as wide as the shin (#deaf31/#c1962f/#ae7405) | dark heel (#102e53), then a one-row shadow under the cuff, a #1d4a7c/#153f6b field, a shaded back third and one dark sole row (#0a2448/#081e3c) flat on row 243. A lifted boot pitches around the ankle with the stride (-12/-4/+12 deg); the planted boot stays flat so lowest_row == 243. The far leg paints every ramp one stop darker. Each leg is re-outlined with a 1-logical-pixel (7,18,34) outline. The two rows of thigh and tasset above the leg zone (source rows 178..181) still render with Rev 11\'s ramp and band structure, because the leg layer paints over the torso support shapes there and the contract freezes every texel outside x=70..176, y=182..243.',
         '- shield cleanup: specular/steel texels clipped in from the belt/blade mask boundary are repainted to shield field colors (zero light texels in the shield cutout), every texel below the gold tip is stripped from the cutout, and the final frame cleanup sweeps the window below the placed shield tip (the "Tip swept" column reports how many stray island pixels it removed per frame).',
         '',
         'Difference energy is the mean absolute RGB difference over the union of opaque pixels in the two frames (0-765). Each row compares that frame with the previous frame; frame 1 therefore includes the loop seam.',
