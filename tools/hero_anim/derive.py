@@ -15,7 +15,7 @@ The Dot e-ink push renders two kinds of image, both stored under
 Both are validated as exactly two colours with binary alpha: e-ink has no grey,
 and a soft edge would dither on the device.
 
-Run from the repository root — either name a hero from `heroes.json`, or point
+Run from the repository root — either name a hero from `profiles/`, or point
 straight at a colour idle strip:
 
     python3 tools/hero_anim/derive.py --hero knight --icon
@@ -25,7 +25,7 @@ straight at a colour idle strip:
 
 `--hero` takes the output name and logical grid from the profile; `--strip` uses
 the file's stem as the name and `--block` (default 2) as the grid. `--all` runs
-every profile in `heroes.json`. `--no-manifest` writes the PNG without touching
+every profile in `profiles/`. `--no-manifest` writes the PNG without touching
 `assets/manifest.data.json`, and `--out` redirects the PNG to a scratch
 directory, for iteration.
 
@@ -49,7 +49,7 @@ from pixellab_batch import one_bit, upscale  # noqa: E402
 from portraits import logical_frame, reduce_blocks  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_PATH = Path(__file__).with_name('heroes.json')
+PROFILE_DIR = Path(__file__).with_name('profiles')
 SPRITE_DIR = REPO_ROOT / 'assets' / 'pixellab' / 'sprites'
 ONE_BIT_DIR = SPRITE_DIR / '1bit'
 DATA_PATH = REPO_ROOT / 'assets' / 'manifest.data.json'
@@ -158,7 +158,7 @@ def update_entry(section: str, name: str, entry: dict) -> None:
 
 def from_profile(config: dict, fallback: str,
                  default_block: int) -> tuple[str, int, Path]:
-    """(output name, logical block, colour strip path) for a heroes.json profile."""
+    """(output name, logical block, colour strip path) for a profiles/ profile."""
     prefix = config.get('output_prefix', fallback)
     return prefix, config.get('block_size', default_block), SPRITE_DIR / f'{prefix}.png'
 
@@ -178,8 +178,8 @@ def main() -> None:
                '--strip assets/pixellab/sprites/hero_mage.png',
     )
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument('--hero', help='profile name in heroes.json')
-    source.add_argument('--all', action='store_true', help='every profile in heroes.json')
+    source.add_argument('--hero', help='profile name in profiles/')
+    source.add_argument('--all', action='store_true', help='every profile in profiles/')
     source.add_argument('--strip', metavar='PATH', help='colour idle strip to read instead')
     parser.add_argument('--block', type=int, default=2,
                         help='logical block size in source px, for --strip (default 2)')
@@ -193,7 +193,7 @@ def main() -> None:
                         help='do not touch assets/manifest.data.json')
     args = parser.parse_args()
 
-    configs = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in (CONFIG_PATH.parent / 'profiles').glob('*.json')}
+    configs = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in PROFILE_DIR.glob('*.json')}
     out_dir = args.out or ONE_BIT_DIR
     register = not args.no_manifest
 
@@ -201,7 +201,7 @@ def main() -> None:
         names = sorted(configs) if args.all else [args.hero]
         unknown = [name for name in names if name not in configs]
         if unknown:
-            parser.error(f'heroes.json has {sorted(configs)}')
+            parser.error(f'profiles/ has {sorted(configs)}')
         for name in names:
             hero, _, strip_path = from_profile(configs[name], name, args.block)
             derive_idle(Image.open(strip_path).convert('RGBA'), hero, out_dir, register)

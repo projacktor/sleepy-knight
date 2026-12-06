@@ -12,7 +12,7 @@ until it fits 64x64, and centred on transparent. No resampling filter is ever
 applied, so the portrait cannot blur and never introduces a colour the sprite
 does not already have.
 
-Run from the repository root — either name a hero from `heroes.json`, or point
+Run from the repository root — either name a hero from `profiles/`, or point
 straight at a colour idle strip:
 
     python3 tools/hero_anim/portraits.py --hero knight
@@ -22,7 +22,7 @@ straight at a colour idle strip:
 
 `--hero` takes the output name and logical grid from the profile; `--strip` uses
 the file's stem as the name and `--block` (default 2) as the grid. `--all` runs
-every profile in `heroes.json`. `--out` redirects the PNG away from the widget
+every profile in `profiles/`. `--out` redirects the PNG away from the widget
 directory, for iteration.
 """
 
@@ -37,7 +37,7 @@ from PIL import Image
 from generate import pixelate
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_PATH = Path(__file__).with_name('heroes.json')
+PROFILE_DIR = Path(__file__).with_name('profiles')
 SPRITE_DIR = REPO_ROOT / 'assets' / 'pixellab' / 'sprites'
 WIDGET_DIR = REPO_ROOT / 'godot' / 'android_plugin' / 'plugin' / 'src' / 'main' / 'res' / 'drawable-nodpi'
 TARGET = 64
@@ -125,7 +125,7 @@ def write_portrait(name: str, strip_path: Path, block: int, margin: int,
 
 
 def from_profile(hero: str, config: dict, default_block: int) -> tuple[str, Path, int]:
-    """(name, colour strip, logical block) for a heroes.json profile."""
+    """(name, colour strip, logical block) for a profiles/ profile."""
     prefix = config.get('output_prefix', hero)
     return prefix, SPRITE_DIR / f'{prefix}.png', config.get('block_size', default_block)
 
@@ -145,8 +145,8 @@ def main() -> None:
                '--strip assets/pixellab/sprites/hero_mage.png',
     )
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument('--hero', help='profile name in heroes.json')
-    source.add_argument('--all', action='store_true', help='every profile in heroes.json')
+    source.add_argument('--hero', help='profile name in profiles/')
+    source.add_argument('--all', action='store_true', help='every profile in profiles/')
     source.add_argument('--strip', metavar='PATH', help='colour idle strip to read instead')
     parser.add_argument('--block', type=int, default=2,
                         help='logical block size in source px, for --strip (default 2)')
@@ -157,11 +157,11 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.hero or args.all:
-        configs = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in (CONFIG_PATH.parent / 'profiles').glob('*.json')}
+        configs = {p.stem: json.loads(p.read_text(encoding='utf-8')) for p in PROFILE_DIR.glob('*.json')}
         heroes = sorted(configs) if args.all else [args.hero]
         unknown = [hero for hero in heroes if hero not in configs]
         if unknown:
-            parser.error(f'heroes.json has {sorted(configs)}')
+            parser.error(f'profiles/ has {sorted(configs)}')
         runs = [from_profile(hero, configs[hero], args.block) for hero in heroes]
     else:
         runs = [from_strip(args.strip, args.block)]
