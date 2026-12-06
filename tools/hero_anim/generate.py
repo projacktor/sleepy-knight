@@ -28,6 +28,7 @@ match idle frame 0 in every frame at the placed offset.
 from __future__ import annotations
 
 import argparse
+import colorsys
 import copy
 import json
 import math
@@ -55,6 +56,8 @@ HERO_SOLE = 244 / 256
 BLOCK_CANDIDATES = (2, 4)
 MAX_PALETTE = 32
 MAX_FRAME_COLORS = 32
+MIN_COMPONENT_PIXELS = 12
+BODY_OWNER, FAR_LEG_OWNER, NEAR_LEG_OWNER, SUPPORT_OWNER = 2, 5, 6, 7
 
 # Armor ramp stops (steel) and trim ramp stops (gold), bright to dark.  The
 # far leg paints every stop one index darker for depth.
@@ -85,6 +88,7 @@ class FrameInfo:
     tip_swept: int
     pelvis_x: float
     part_offsets: dict[str, tuple[int, int]]
+    hip_seam: dict | None
 
 
 # ---------------------------------------------------------------- masks ----
@@ -268,6 +272,34 @@ def median_cut(colors: np.ndarray, count: int) -> list[tuple[int, int, int]]:
     return [tuple(palette[i * 3:i * 3 + 3]) for i in np.unique(np.asarray(quantized)).tolist()]
 
 
+def luminance(rgb: np.ndarray) -> np.ndarray:
+    return np.asarray(rgb) @ np.array([0.2126, 0.7152, 0.0722])
+
+
+def garment_ramp(source: Image.Image, polygon: list[list[int]]) -> list[tuple[int, int, int]]:
+    sample = np.asarray(cutout(source, [polygon]))
+    colors, counts = np.unique(sample[sample[:, :, 3] > 0, :3], axis=0, return_counts=True)
+    if not len(colors):
+        raise ValueError('leg_colour_sample must cover opaque garment pixels')
+    hsv = np.array([colorsys.rgb_to_hsv(*(color / 255)) for color in colors])
+    # Let the garment's strongest hue set the range. Ignore stray trim, black
+    # outlines and isolated highlights at the polygon boundary.
+    hue_bins = np.arange(24) / 24
+    distance = np.abs((hsv[:, 0, None] - hue_bins + 0.5) % 1 - 0.5)
+    near = distance <= 1 / 12
+    weight = counts * hsv[:, 1] * (hsv[:, 2] >= 0.04) * (hsv[:, 1] >= 0.12)
+    if np.any(weight):
+        keep = near[:, np.argmax(weight @ near)] & (hsv[:, 1] >= 0.12) & (hsv[:, 2] >= 0.04)
+        colors, counts = colors[keep], counts[keep]
+    order = np.argsort(luminance(colors))
+    cumulative = np.cumsum(counts[order]) - counts[order] / 2
+    # Weighted garment quantiles with interpolation for flat-coloured sources.
+    positions = np.array([0.85, 0.65, 0.48, 0.32, 0.20, 0.10, 0.03]) * counts.sum()
+    stops = np.stack([np.interp(positions, cumulative, colors[order, channel]) for channel in range(3)], axis=1)
+    stops = np.rint(stops).astype(int)
+    return [tuple(int(channel) for channel in color) for color in sorted(stops, key=luminance, reverse=True)]
+
+
 def snap_palette(layer: np.ndarray, palette: np.ndarray) -> np.ndarray:
     out = layer.copy()
     opaque = out[:, :, 3] > 0
@@ -424,10 +456,28 @@ class HeroRig:
             if neutral in config.get('anchors', {}):
                 config['anchors'][legacy] = config['anchors'].pop(neutral)
         motion = config['motion']
+        self.legacy = config.get('legacy_upper_leg', False)
+        self.sample_hips = bool(config.get('leg_colour_sample'))
         for prefix, count in (('', motion['walk_frames']), ('idle_', 4)):
-            for name in ('sword_dx', 'sword_dy', 'shield_dx', 'shield_dy', 'plume_wave_dy'):
-                motion.setdefault(prefix + name, [0] * count)
-        motion.setdefault('plume_wave_col', 256)
+            swing = [round(math.sin(2 * math.pi * index / count)) for index in range(count)]
+            bob = motion.get(prefix + 'body_dy', motion.get(prefix + 'body_y', [0] * count))
+            defaults = {
+                'sword_dx': swing, 'sword_dy': [-value for value in bob],
+                'shield_dx': [-value for value in swing], 'shield_dy': [-value for value in bob],
+                'plume_wave_dy': swing,
+                'back_cloth_dx': swing,
+                'back_cloth_dy': [-value for value in bob],
+                'back_cloth_wave_dy': swing,
+            }
+            for name in ('body', 'support', 'sword', 'shield', 'plume', 'back_cloth'):
+                for axis in ('dx', 'dy', 'wave_dy'):
+                    key = f'{name}_{axis}'
+                    default = defaults.get(key, [0] * count) if not self.legacy else [0] * count
+                    if key == 'body_dy':
+                        default = bob
+                    values = motion.setdefault(prefix + key, default)
+                    if len(values) != count or any(type(value) is not int for value in values):
+                        raise ValueError(f'{prefix + key} needs {count} integer pixel offsets')
         self.config = config
         self.outline = tuple(config.get('outline', OUTLINE))
         self.block = block
@@ -442,7 +492,12 @@ class HeroRig:
         self.motion = config['motion']
         self.joints = {name: (point[0] / block, point[1] / block) for name, point in config['joints'].items()}
         self.sole_row = config['baseline'] // block
-        self._steel = [tuple(value) for value in config['leg']['steel']]
+        if 'steel' in config['leg']:
+            self._steel = [tuple(value) for value in config['leg']['steel']]
+        elif self.sample_hips:
+            self._steel = garment_ramp(self.source, config['leg_colour_sample'])
+        else:
+            raise ValueError('provide leg.steel or leg_colour_sample')
         self._gold = [tuple(value) for value in config['leg']['gold']]
         if len(self._steel) != 7 or len(self._gold) < 5:
             raise ValueError('leg steel needs seven ramp stops and gold needs at least five')
@@ -460,12 +515,25 @@ class HeroRig:
         pitch = dict(DEFAULT_BOOT_PITCH)
         pitch.update(boot.get('pitch_deg') or {})
         self._pitch_deg = {key: float(value) for key, value in pitch.items()}
-        self._tasset_spans = config['leg'].get('tasset_spans') or TASSET_SPANS
+        self._tasset_spans = config['leg'].get('tasset_spans', () if self.sample_hips else TASSET_SPANS)
         if (config['leg']['upper_radius'], config['leg']['lower_radius'], self._boot_rows,
                 self._toe_reach, self._heel_reach) != (17, 15, 10, 6, 3):
             raise ValueError('leg and boot dimensions must match the approved knight')
         self.parts = self._build_parts()
+        self.decorations = []
+        for stamp in config.get('leg_decorations', []):
+            name = f'decoration_{len(self.decorations)}'
+            layer = pixelate(cutout(self.source, [stamp['polygon']]), self.block)
+            ys, xs = np.nonzero(layer[:, :, 3])
+            if not len(xs):
+                raise ValueError(f'{name} has no opaque cells at block size {block}')
+            x, y = (round(value / block) for value in stamp['offset'])
+            self.decorations.append((name, x, y))
+            self.parts[name] = layer[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         self.palette = self._build_palette()
+        self.far_decorations = {
+            name: self._darken_stamp(self.parts[name]) for name, _, _ in self.decorations
+        }
 
     # ------------------------------------------------------------ build ----
 
@@ -521,12 +589,14 @@ class HeroRig:
         shield = Image.fromarray(shield_array)
         sword_mask, sword_exclusion = self._sword_masks()
         sword = cutout(self.source, mask=Image.fromarray(sword_mask.astype(np.uint8) * 255)) if polygons.get('sword') else empty.copy()
+        cloth = cutout(self.source, [polygons['back_cloth']]) if polygons.get('back_cloth') else empty.copy()
         leg_clear = polygon_mask(size, [polygons['legs_clear']]) if polygons.get('legs_clear') else Image.new('L', size)
         plume_alpha = Image.fromarray(((np.asarray(plume)[:, :, 3] > 0) * 255).astype(np.uint8))
         part_exclusions = combined_mask(size, [
             plume_alpha,
             polygon_mask(size, [polygons['shield']]) if polygons.get('shield') else Image.new('L', size),
             Image.fromarray(sword_exclusion.astype(np.uint8) * 255),
+            cloth.getchannel('A'),
         ])
         arch_clear = polygon_mask(size, [polygons['shield_arch_clear']]) if polygons.get('shield_arch_clear') else Image.new('L', size)
         body_exclusions = combined_mask(size, [part_exclusions, leg_clear, arch_clear])
@@ -534,6 +604,11 @@ class HeroRig:
         support_mask = polygon_mask(size, [polygons[name] for name in ('torso_support', 'head_support', 'pelvis_support') if polygons.get(name)])
         support = Image.new('RGBA', size, (0, 0, 0, 0))
         support.paste(Image.new('RGBA', size, (*self.outline, 255)), mask=support_mask)
+        if not self.legacy and polygons.get('head_support'):
+            head_bottom = max(y for _, y in polygons['head_support']) + 1
+            support.paste(cutout(support, mask=self.source.getchannel('A')).crop(
+                (0, 0, size[0], head_bottom)
+            ), (0, 0))
         parts = {
             name: pixelate(part, self.block)
             for name, part in {
@@ -541,6 +616,8 @@ class HeroRig:
                 'shield': shield, 'sword': sword,
             }.items()
         }
+        if polygons.get('back_cloth'):
+            parts['back_cloth'] = pixelate(cloth, self.block)
         # Replace the exposed topmost texel of each column with a crisp outline.
         # Restrict this to the upper rim so the shield's point stays untouched.
         shield_logical = parts['shield']
@@ -581,6 +658,17 @@ class HeroRig:
     def _palette_index(self, color: tuple[int, int, int]) -> tuple[int, int, int]:
         distances = ((self.palette.astype(int) - np.array(color)) ** 2).sum(axis=1)
         return tuple(int(v) for v in self.palette[distances.argmin()])
+
+    def _darken_stamp(self, layer: np.ndarray) -> np.ndarray:
+        result = layer.copy()
+        opaque = layer[:, :, 3] > 0
+        colors = layer[opaque, :3]
+        palette = self.palette.astype(float)
+        allowed = luminance(palette)[None, :] < luminance(colors)[:, None]
+        distance = ((colors[:, None, :] * 0.72 - palette[None, :, :]) ** 2).sum(axis=2)
+        choices = np.where(allowed, distance, np.inf).argmin(axis=1)
+        result[opaque, :3] = np.where(allowed.any(axis=1)[:, None], self.palette[choices], colors)
+        return result
 
     # ------------------------------------------------------------ legs -----
 
@@ -787,9 +875,93 @@ class HeroRig:
         outline = dilate8(silhouette) & ~silhouette
         fills[outline] = (*self.outline, 255)
         fills[self.sole_row + 1:] = 0
+        if self.decorations:
+            stamps = self.far_decorations if dark else self.parts
+            for name, dx, dy in self.decorations:
+                stamp = stamps[name]
+                height, width = stamp.shape[:2]
+                xs = knee[0] + dx + np.arange(width)
+                ys = knee[1] + dy + np.arange(height)
+                yy, xx = np.meshgrid(ys, xs, indexing='ij')
+                valid = (stamp[:, :, 3] > 0) & (xx >= 0) & (xx < logical) & (yy >= 0) & (yy <= self.sole_row)
+                yy, xx, pixels = yy[valid], xx[valid], stamp[valid]
+                inside = silhouette[yy, xx]
+                fills[yy[inside], xx[inside]] = pixels[inside]
         return fills
 
     # ---------------------------------------------------------- render ----
+
+    def _pose_part(self, layer: np.ndarray, name: str, prefix: str, index: int) -> np.ndarray:
+        amount = self.motion[prefix + name + '_wave_dy'][index]
+        if not amount or not layer[:, :, 3].any():
+            return layer
+        _, xs = np.nonzero(layer[:, :, 3])
+        default_start = round((int(xs.min()) + int(xs.max())) * 0.5) * self.block
+        start = self.motion.get(prefix + name + '_wave_col',
+                                self.motion.get(name + '_wave_col', default_start)) // self.block
+        start = min(self.logical, max(0, start))
+        result = layer.copy()
+        trail = layer[:, start:]
+        shifted = np.zeros_like(trail)
+        if 0 < amount < self.logical:
+            shifted[amount:] = trail[:-amount]
+        elif -self.logical < amount < 0:
+            shifted[:amount] = trail[-amount:]
+        if self.legacy:
+            moved = shifted[:, :, 3] > 0
+            result[:, start:][moved] = shifted[moved]
+        else:
+            result[:, start:] = shifted
+        return result
+
+    def _hip_contacts(
+        self, leg: np.ndarray, torso: np.ndarray, hip_y: float, dx: int, dy: int,
+    ) -> list[tuple[int, int, int, np.ndarray]]:
+        """Find the leg texels that continue the hem in the same column."""
+        contacts = []
+        radius = math.ceil(self.config['leg']['upper_radius'] / self.block)
+        for x in np.flatnonzero(leg[:, :, 3].any(axis=0)):
+            tx = x - dx
+            if not 0 <= tx < self.logical:
+                continue
+            # Start at the lowest torso pixel in this column near the hip.
+            rows = np.flatnonzero(torso[:, tx, 3]) + dy
+            rows = rows[(rows >= 0) & (rows < self.logical - 1) & (np.abs(rows - hip_y) <= radius)]
+            if not len(rows):
+                continue
+            hem_row = rows[-1]
+            hem = torso[hem_row - dy, tx, :3]
+            for y in range(hem_row + 1, min(hem_row + 3, self.logical)):
+                if not leg[y, x, 3]:
+                    break
+                contacts.append((y, x, hem_row, hem))
+        return contacts
+
+    def _measure_hip_seam(self, canvas, ownership, contacts, garment) -> dict:
+        expected, actual, hems = [], [], []
+        for owner, pixels in contacts.items():
+            for y, x, hem_y, color in pixels:
+                if ownership[y, x] == owner and ownership[hem_y, x] == BODY_OWNER:
+                    expected.append(color)
+                    actual.append(canvas[y, x, :3])
+                    # Measure the hem fabric as well as its bottom edge, which
+                    # can have an intentionally much darker outline.
+                    rows = slice(max(0, hem_y - 5), hem_y + 1)
+                    torso_colors = canvas[rows, x, :3]
+                    fabric = (luminance(torso_colors) >= 8) & np.any(torso_colors != self.outline, axis=1)
+                    hems.extend(torso_colors[(ownership[rows, x] == BODY_OWNER) & fabric])
+        leg_mask = np.zeros(ownership.shape, bool)
+        for owner, mask in garment.items():
+            leg_mask |= (ownership == owner) & mask
+        count = len(expected)
+        leg_colors = canvas[leg_mask, :3]
+        return {
+            'pixels': count,
+            'different_stops': int(np.any(np.array(actual) != expected, axis=1).sum()) if count else 0,
+            'max_luma_gap': round(float(np.abs(luminance(actual) - luminance(expected)).max()), 2) if count else None,
+            'hem_median': round(float(np.median(luminance(hems or expected))), 2) if count else None,
+            'leg_median': round(float(np.median(luminance(leg_colors))), 2) if len(leg_colors) else None,
+        }
 
     def _strip_tip_strays(self, canvas: np.ndarray, shield_dx: int, shield_dy: int) -> int:
         """Final frame cleanup around the shield tip: erase every texel the
@@ -820,23 +992,29 @@ class HeroRig:
     def render(self, animation: str, index: int) -> FrameInfo:
         motion = self.motion
         block, logical = self.block, self.logical
+        prefix = '' if animation == 'walk' else 'idle_'
+        def pick(key: str) -> int:
+            return motion[prefix + key][index]
+
         if animation == 'walk':
             stride = motion['stance_travel_px'] / 4
             feet = walk_feet(index, motion['foot_center_x'], stride, motion['lift_px'])
-            pick = lambda key: motion[key][index]  # noqa: E731
         else:
             feet = tuple(FootPose(x, 0.0) for x in motion['idle_feet_x'])
-            pick = lambda key: motion[f'idle_{key}'][index]  # noqa: E731
-        body_dx, body_dy = 0, int(pick('body_y'))
-        sword_dx, sword_dy = int(pick('sword_dx')), int(pick('sword_dy'))
-        shield_dx, shield_dy = int(pick('shield_dx')), int(pick('shield_dy'))
-        plume_wave = int(pick('plume_wave_dy'))
+        body_dx, body_dy = pick('body_dx'), pick('body_dy')
+
+        def place(name: str) -> tuple[np.ndarray, int, int]:
+            dx, dy = body_dx, body_dy
+            if name != 'body':
+                dx += pick(f'{name}_dx')
+                dy += pick(f'{name}_dy')
+            return self._pose_part(self.parts[name], name, prefix, index), dx, dy
 
         canvas = np.zeros((logical, logical, 4), np.uint8)
         ownership = np.zeros((logical, logical), np.uint8)
         rigid_placements = []
 
-        def blit(layer: np.ndarray, dx: int, dy: int, owner: int = 0) -> None:
+        def blit(layer: np.ndarray, dx: int, dy: int, owner: int = 0, rigid: bool = False) -> None:
             x0, y0 = max(dx, 0), max(dy, 0)
             x1, y1 = min(dx + logical, logical), min(dy + logical, logical)
             if x0 >= x1 or y0 >= y1:
@@ -846,68 +1024,90 @@ class HeroRig:
             region = canvas[y0:y1, x0:x1]
             region[opaque] = source[opaque]
             ownership[y0:y1, x0:x1][opaque] = owner
-            if owner:
+            if rigid:
                 rigid_placements.append((owner, layer, dx, dy))
 
-        blit(self.parts['support'], body_dx, body_dy)
+        support, support_dx, support_dy = place('support')
+        blit(support, support_dx, support_dy, SUPPORT_OWNER)
         hips = [self.joints['hip_front'], self.joints['hip_back']]
         foot_points = []
-        for foot, hip, side in ((feet[1], hips[1], 'back'), (feet[0], hips[0], 'front')):
+        contacts, garment = {}, {}
+        torso, _, _ = place('body')
+        for owner, foot, hip, dark in (
+            (FAR_LEG_OWNER, feet[1], hips[1], 1), (NEAR_LEG_OWNER, feet[0], hips[0], 0),
+        ):
             foot_x = round(foot.x / block)
             lift = round(foot.lift / block)
+            placed_hip = (hip[0] + body_dx, hip[1] + body_dy)
             leg = self._leg_layer(
-                (hip[0] + body_dx, hip[1] + body_dy), foot_x, lift,
-                1 if side == 'back' else 0,
-                round(motion['foot_center_x'] / block),
+                placed_hip, foot_x, lift, dark, round(motion['foot_center_x'] / block),
             )
-            if LEG_ZONE_TOP > 0:
+            if self.legacy:
                 frozen = self._leg_layer(
-                    (hip[0] + body_dx, hip[1] + body_dy), foot_x, lift,
-                    1 if side == 'back' else 0,
-                    round(motion['foot_center_x'] / block),
-                    legacy=True,
+                    placed_hip, foot_x, lift, dark, round(motion['foot_center_x'] / block), legacy=True,
                 )
-                if self.config.get('legacy_upper_leg', False):
-                    leg[:LEG_ZONE_TOP] = frozen[:LEG_ZONE_TOP]
-            blit(leg, 0, 0)
+                leg[:LEG_ZONE_TOP] = frozen[:LEG_ZONE_TOP]
+            if self.sample_hips:
+                garment[owner] = np.any(np.all(leg[:, :, None, :3] == self._steel, axis=3), axis=2)
+                garment[owner] &= leg[:, :, 3] > 0
+                contacts[owner] = self._hip_contacts(leg, torso, placed_hip[1], body_dx, body_dy)
+                for y, x, _, color in contacts[owner]:
+                    leg[y, x, :3] = color
+                    garment[owner][y, x] = False
+            blit(leg, 0, 0, owner)
+            if dark and 'back_cloth' in self.parts:
+                cloth, cloth_dx, cloth_dy = place('back_cloth')
+                blit(cloth, cloth_dx, cloth_dy)
             foot_points.append((foot_x * block, (self.sole_row - lift) * block + block - 1))
 
-        plume = self.parts['plume'].copy()
-        wave_col = motion['plume_wave_col'] // block
-        if plume_wave != 0:
-            trail = plume[:, wave_col:]
-            shifted = np.zeros_like(trail)
-            if plume_wave > 0:
-                shifted[plume_wave:] = trail[:-plume_wave]
-            else:
-                shifted[:plume_wave] = trail[-plume_wave:]
-            merged = trail.copy()
-            moved = shifted[:, :, 3] > 0
-            merged[moved] = shifted[moved]
-            plume[:, wave_col:] = merged
         layers = {
-            'headgear_accent': (plume, body_dx, body_dy),
-            'body': (self.parts['body'], body_dx, body_dy),
-            'front_prop': (self.parts['shield'], body_dx + shield_dx, body_dy + shield_dy),
-            'weapon': (self.parts['sword'], body_dx + sword_dx, body_dy + sword_dy),
+            'headgear_accent': ('plume', 1),
+            'body': ('body', BODY_OWNER),
+            'front_prop': ('shield', 3),
+            'weapon': ('sword', 4),
         }
         order = self.config.get('blit_order', ['headgear_accent', 'body', 'front_prop', 'weapon'])
         if sorted(order) != sorted(layers):
             raise ValueError('blit_order must contain each of headgear_accent, body, front_prop and weapon once')
-        for owner, name in enumerate(order, 1):
-            # The accent may wave, so it is intentionally not rigid.
-            if np.any(layers[name][0][:, :, 3]):
-                blit(*layers[name], owner if name != 'headgear_accent' else 0)
+        part_offsets = {}
+        for name in order:
+            part, owner = layers[name]
+            layer, dx, dy = place(part)
+            part_offsets[part] = (dx, dy)
+            blit(layer, dx, dy, owner, rigid=layer is self.parts[part])
+        part_offsets['support'] = (support_dx, support_dy)
+        if 'back_cloth' in self.parts:
+            part_offsets['back_cloth'] = cloth_dx, cloth_dy
         for owner, layer, dx, dy in rigid_placements:
             y, x = np.nonzero(ownership == owner)
             if len(x) and not np.array_equal(canvas[y, x], layer[y - dy, x - dx]):
                 raise ValueError(f'{animation} {index}: rigid part changed during composition')
         tip_swept = 0
         if self.config['parts'].get('shield') and self.config.get('shield_cleanup', False):
-            tip_swept = self._strip_tip_strays(canvas, body_dx + shield_dx, body_dy + shield_dy)
+            tip_swept = self._strip_tip_strays(canvas, *part_offsets['shield'])
 
+        removed = 0
+        if not self.legacy:
+            head = self.config['parts'].get('head_support')
+            if head:
+                head_rows = max(0, (max(y for _, y in head) + block) // block + support_dy)
+                exposed_support = ownership[:head_rows] == SUPPORT_OWNER
+                canvas[:head_rows][exposed_support] = 0
+            _, *detached = components(Image.fromarray(canvas))
+            for area, mask in detached:
+                if area < MIN_COMPONENT_PIXELS:
+                    island = np.asarray(mask) > 0
+                    canvas[island] = 0
+                    ownership[island] = 0
+                    removed += 1
+                else:
+                    raise ValueError(
+                        f'{animation} {index}: detached cutout of {area} logical pixels at {mask.getbbox()}'
+                    )
         image = Image.fromarray(canvas).resize((256, 256), Image.Resampling.NEAREST)
-        image, removed = attached_body(image)
+        if self.legacy:
+            image, removed = attached_body(image)
+        hip_seam = self._measure_hip_seam(canvas, ownership, contacts, garment) if self.sample_hips else None
         array = np.asarray(image)
         alpha = array[:, :, 3]
         ys, xs = np.nonzero(alpha)
@@ -931,11 +1131,8 @@ class HeroRig:
             removed_components=removed,
             tip_swept=tip_swept,
             pelvis_x=pelvis[0] * block,
-            part_offsets={
-                'body': (body_dx, body_dy),
-                'shield': (body_dx + shield_dx, body_dy + shield_dy),
-                'sword': (body_dx + sword_dx, body_dy + sword_dy),
-            },
+            part_offsets=part_offsets,
+            hip_seam=hip_seam,
         )
 
 
@@ -1161,11 +1358,20 @@ def validate_shield(idle: list[FrameInfo], walk: list[FrameInfo], rig: HeroRig) 
 
 
 def validate(frames: list[FrameInfo], rig: HeroRig) -> dict:
-    reference = {name: rig.parts[name] for name in ('body', 'shield', 'sword')}
     anchors = rig.config.get('anchors', {})
     summary = {}
+    failed_seams = []
     for frame in frames:
         where = f'{frame.animation} {frame.index}'
+        if frame.hip_seam is not None:
+            seam = frame.hip_seam
+            print(f'{where} hip seam: {seam["different_stops"]}/{seam["pixels"]} '
+                  f'different stops, max luma gap={seam["max_luma_gap"]}, '
+                  f'leg median={seam["leg_median"]}, hem median={seam["hem_median"]}')
+            if not seam['pixels'] or seam['leg_median'] is None:
+                failed_seams.append(f'{where} has no visible hip seam or leg garment to measure')
+            elif seam['different_stops'] or seam['leg_median'] > seam['hem_median']:
+                failed_seams.append(f'{where} leg palette breaks at the hip')
         if count_components8(frame.image) != 1 or len(components(frame.image)) != 1:
             raise ValueError(f'{where}: detached opaque component')
         values = set(np.unique(np.asarray(frame.image)[:, :, 3]).tolist())
@@ -1185,7 +1391,7 @@ def validate(frames: list[FrameInfo], rig: HeroRig) -> dict:
             if any((int(value) * rig.block) % rig.block for value in offset):
                 raise ValueError(f'{where}: {name} offset {offset} not a whole-block shift in the 256 frame')
         for name, boxes in anchors.items():
-            layer = reference[name]
+            layer = rig.parts[name]
             offset = frame.part_offsets[name]
             for box in boxes:
                 x0, y0, x1, y1 = (value // rig.block for value in box)
@@ -1204,6 +1410,8 @@ def validate(frames: list[FrameInfo], rig: HeroRig) -> dict:
             'unique_colors': colors,
             'tip_swept': frame.tip_swept,
         }
+    if failed_seams:
+        raise ValueError(', '.join(failed_seams))
     return summary
 
 
@@ -1253,6 +1461,7 @@ def metric_rows(frames: list[FrameInfo], rig: HeroRig) -> list[dict]:
             'block_exactness': block_exactness(frame.image, rig.block),
             'unique_colors': unique_colors(frame.image),
             'part_offsets': {name: [value * rig.block for value in offset] for name, offset in frame.part_offsets.items()},
+            'hip_seam': frame.hip_seam,
             'diff_from_previous': round(difference(previous.image, frame.image), 3),
         })
     return rows
@@ -1268,6 +1477,30 @@ def write_report(
     seam_walk: float,
 ) -> None:
     block = rig.block
+    if not rig.legacy:
+        lines = [
+            f'# {hero.title()} animation metrics',
+            '',
+            f'All twelve frames validated on the {rig.logical}×{rig.logical} logical grid.',
+            f'Loop RGB difference energy is {seam_idle:.3f} for idle and {seam_walk:.3f} for walk.',
+            '',
+        ]
+        if rig.sample_hips:
+            lines.extend([
+                '| Animation | Frame | Hip samples | Different stops | Max luma gap | Leg median | Hem median |',
+                '|---|---:|---:|---:|---:|---:|---:|',
+            ])
+            for animation, rows in (('Idle', idle_rows), ('Walk', walk_rows)):
+                for row in rows:
+                    hip = row['hip_seam']
+                    lines.append(
+                        f"| {animation} | {row['frame']} | {hip['pixels']} | {hip['different_stops']} | "
+                        f"{hip['max_luma_gap']} | {hip['leg_median']} | {hip['hem_median']} |"
+                    )
+            lines.append('')
+        lines.append('Frame offsets, palette, silhouette cleanup counts and timing are in `metrics.json`.')
+        (preview_dir / 'METRICS.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+        return
     lines = [
         f'# {hero.title()} v6 objective metrics',
         '',
@@ -1361,8 +1594,7 @@ def main() -> None:
     rig = HeroRig(config, source, block)
     idle = [rig.render('idle', index) for index in range(4)]
     walk = [rig.render('walk', index) for index in range(config['motion']['walk_frames'])]
-    validate(idle, rig)
-    validate(walk, rig)
+    validate(idle + walk, rig)
     validate_shield(idle, walk, rig)
 
     prefix = config.get('output_prefix', f'hero_{args.hero}')
