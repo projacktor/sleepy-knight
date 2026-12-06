@@ -119,8 +119,8 @@ def write_portrait(name: str, strip_path: Path, block: int, margin: int,
     path = directory / f'{name}.png'
     image.save(path, optimize=True)
     opaque = {c[1][:3] for c in image.getcolors(maxcolors=100000) if c[1][3] == 255}
-    print(f'{path.relative_to(REPO_ROOT)}  {image.width}x{image.height}  '
-          f'{len(opaque)} opaque colors')
+    shown = path.relative_to(REPO_ROOT) if path.is_relative_to(REPO_ROOT) else path
+    print(f'{shown}  {image.width}x{image.height}  {len(opaque)} opaque colors')
     return path
 
 
