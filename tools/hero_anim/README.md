@@ -1,56 +1,69 @@
-# Hero animation generator
+# Hero animation rig
 
-This directory contains the reusable pure-Python cutout rig for the chibi hero strips. It uses only Pillow and NumPy; no image-generation service or API key is required.
+The Pillow and NumPy generator builds four idle and eight walk frames from one 256×256 source frame. It draws the approved two-bone legs on a 2-pixel logical grid and upscales with nearest-neighbour sampling. Walk is 6.15 fps; the idle preview is 8 fps and the Godot pack uses the knight's 2 fps idle cadence.
 
-Revision 7 renders every frame on a strict logical pixel grid and upscales with NEAREST, so the output is true pixel art: every `block_size x block_size` block of the 256x256 frame is 100% uniform, alpha is binary, and each frame quantizes to a compact palette (32 colors for the knight). The procedural legs are shaded in the same navy armour palette as the torso and helmet (no separate steel colour): straight thick columns with a one-pixel lit front edge, a mid-tone field, a shaded back third and a deep core shadow on the back edge, into side-view boots whose top edge reads light toe cap | gold ankle cuff | dark heel, with a rounded front-top corner and a stepped-in heel, pitching gently with the stride, plus a hip tasset and a short tasset cast shadow across the top of each leg. The shield polygon is a single simple loop with zero interior holes, and the cutout is scrubbed of specular texels and every texel below its gold tip before compositing.
+## Parallel hero recipe
 
-## Generate the knight
+Base each hero fix on `godot/sprites-heroes-all`. Each hero worker may commit exactly three files: `tools/hero_anim/profiles/<class>.json`, `assets/pixellab/sprites/hero_<class>.png`, and `assets/pixellab/sprites/hero_<class>_walk.png`. The integrator produces the pack export, manifest, 1-bit strips and widget portraits after collecting the heroes. Do not edit another worker's profile or assets.
 
-From the repository root:
+1. Start from the hero's existing profile or copy the closest profile to `profiles/<class>.json`. Set the source, output prefix, frame and cutout polygons for the artwork. Inspect frame 0 at 6–10× with nearest-neighbour scaling and mark the garment polygon, trim colours and outline.
+2. Set `parts` and `blit_order`, joints, anchors and motion. Empty or absent accent, front prop, weapon, body, support or exclusion polygons are skipped. Enable `shield_cleanup` only for a knight-style shield, and `legacy_upper_leg` only for the approved knight.
+3. Generate and inspect all twelve frames, source comparison, lower-body crops and Journey-scale preview:
 
-```bash
-python3 tools/hero_anim/generate.py --update-manifest
-```
+   ```bash
+   python3 tools/hero_anim/generate.py --hero <class> --preview-dir /path/to/preview
+   ```
 
-The default run reads frame 0 of `/home/projacktor/Projects/hack/advx26/sprite/hero_knight_walk.png`, writes `assets/pixellab/sprites/hero_knight.png` and `hero_knight_walk.png` atomically, regenerates the two knight manifest entries, and writes approval previews plus `metrics.json` and `METRICS.md` to `/home/projacktor/Projects/hack/advx26/sprite/knight_v5_preview/`. It updates only `assets/manifest.data.json`; the Godot integration tree has no TypeScript sources left, so `assets/manifest.ts` is never read or written. `grid_comparison.png` renders frame 0 at both block sizes on a Journey-scale mock (HERO_SCALE 0.52 on a 360x640 viewport upscaled 3x, on `godot_assets/journey/tiles/tile_01.png`) so the block-size choice stays auditable.
+4. Commit the profile and two colour strips after checking the previews and metrics. The integrator updates a single hero with `python3 tools/hero_anim/generate.py --hero <class> --update-manifest`, or all profiles with `python3 tools/hero_anim/generate.py --update-manifest --all`, then regenerates the pack and other outputs.
 
-For iteration without touching repository assets:
+The source is a horizontal sheet; coordinates are in 256×256 source-frame pixels. `--source` overrides its path, `--output-dir` directs strips elsewhere for iteration, and `--block-size` is available for grid comparisons. The generator does not read or write TypeScript. `heroes.json` is the historical knight profile; active profiles live in individual files.
 
-```bash
-python3 tools/hero_anim/generate.py \
-  --output-dir "$HOME/.cache/opencode-scratch/sprites-knight/iter" \
-  --preview-dir "$HOME/.cache/opencode-scratch/sprites-knight/iter"
-```
+## Profile
 
-`--source` overrides the canonical sheet. `--hero` selects a profile from `heroes.json`. `--block-size` overrides the configured logical grid (2 = 128x128, 4 = 64x64). `--update-manifest` is intentionally knight-specific until the other profiles are approved.
+- `canonical_source`, `source_frame`, `output_prefix`, `frame_size`, `baseline`, `facing`, `block_size` identify input, output and grid.
+- `parts` contains polygons for `headgear_accent`, `front_prop`, `weapon`, `body`, `legs_clear`, `torso_support`, `head_support` and `pelvis_support`. `weapon_widen` optionally includes connected light blade texels and `front_prop_clear` removes source remnants. `cleanups` describes a source speck polygon.
+- `blit_order` lists `headgear_accent`, `body`, `front_prop`, `weapon` once each; support and procedural legs are behind these. `shield_cleanup` opts in to shield-specific scrubbing, tip stripping and the tip sweep.
+- `outline` and `leg.steel` (seven bright-to-dark RGB stops) and `leg.gold` (five trim stops) control outline, armour and cuff colours. The approved dimensions are thigh 17, shin 15, and boot 24 logical pixels wide by 10 rows at block size 2.
+- `joints` locates IK joints in source coordinates. Keep `anchors` inside rigid sections of a layer so validation can compare the translated pixels in each frame.
 
-## Method
+### `leg_colour_sample`
 
-1. The canonical frame is partitioned into source-art cutouts: plume, body/head, shield arm, sword arm and blade, plus dark support shapes behind the torso. Small configured specks are removed before cutting. The `sword_widen` window (x=102..142, y=178..212) plus a connectivity pass captures every silver/white blade texel around the blade tip and edge into the sword cutout, and the widened exclusion keeps those texels out of every other part — zero blade pixels can leak into leg art (the blade predicate is also asserted against the leg palette).
-2. Every cutout is downsampled onto the logical grid: one median color and one all-or-nothing alpha decision per block. All colors then snap to one compact median-cut palette (plus forced outline/armor/gold entries), giving razor-sharp blocks with no anti-aliased gradients.
-3. Legs are procedural shaded armor posed per frame by two-bone IK on the logical grid. The thigh capsule keeps Rev 7's geometry exactly (`upper_radius 17` source px = a 17-logical-pixel column), because everything it paints above source row 182 is frozen; the shin capsule (`lower_radius 15` source px = a 15-logical-pixel column) meets it at the knee so the two read as one straight thick column, with a lighter three-row steel knee plate over the joint. The boot is a side-view foot, 24 logical pixels wide at its widest row and 10 rows tall: `toe_reach 6` past the shin towards `-x`, `heel_reach 3` past it towards `+x`, the front-top corner stepped back `toe_corner 1` pixel so the toe box reads rounded, and the heel stepped in `heel_taper 1` pixel over the bottom `heel_taper_rows 4` rows. Its top edge reads, left to right, the light steel toe cap (`STEEL_HI` on the outer row, `STEEL_LIT` under it), the gold ankle cuff (`#deaf31` front, `#c1962f` mid, `#ae7405` back) exactly as wide as the shin, and the dark heel (`STEEL_SHADE`); below that a `STEEL_MID`/`STEEL_BODY` field with a dark heel column, and one flat dark `STEEL_SOLE`/`STEEL_DARK` sole row on row 243. The hip tasset keeps its Rev 7 curved gold trim edge. A lifted boot rotates around the ankle with the stride (`-12°` kick-off behind the body, `-4°` mid-swing, `+12°` forward heel-strike reach -- softened from Rev 7's +/-30 so the plate does not read as a paddle); a planted boot stays flat, so `lowest_row == 243` holds. Anything the hyperflexed knee of a lifted foot leaves under the sole is dropped so the boot keeps one clean flat bottom edge. The far leg paints every ramp one stop darker for silhouette depth. Each posed leg gets a clean 1-logical-pixel dark outline `(7, 18, 34)` re-applied around its silhouette before the torso composites over the hip joint.
-4. Rigid parts never rotate: `body`, `shield` and `sword` only translate by whole logical pixels (integer `dx`/`dy` multiples of `block_size`), the plume trails with an integer logical-pixel column wave, and the upper body bobs 1 logical pixel per step. No affine resampling is applied anywhere, so interior helmet visor, shield cross and blade pixels stay pixel-identical across frames — validated per frame against interior anchor boxes.
-5. The shield polygon is one simple clockwise loop around the outer perimeter, with the gauntlet bulge spliced between `[87, 129]` and `[78, 197]`; there is no self-intersection, so the even-odd `ImageDraw.polygon` fill can never XOR-cut a hole in the shield face. The cutout is then cleaned before compositing: cool specular texels clipped in from the belt/blade mask boundary are repainted to the nearest shield field color (no white/silver scratch across the rim), every texel below the lowest gold row is dropped (the gold tip is the bottom point), and a final frame pass erases any non-shield opaque pixel in the window directly below the placed tip. Validation asserts zero interior shield alpha holes, that the composited shield pixels in every idle and walk frame match idle frame 0 at their placed offset, and rejects any stray texel below the tip.
-6. After compositing, retain the largest four-connected opaque component; abort if a detached part exceeds 80 pixels. Validation independently rejects multiple components, non-binary alpha, any frame whose lowest opaque row differs from 243 (HERO_SOLE = 244/256 stays exact), block non-uniformity (`block_exactness == 1.0`), palette overflow (<= 36 colors per frame), non-integer part offsets, and any rigid-part pixel change inside the anchor boxes. Metrics include both feet, lift, body top, bounding box, pelvis x, block exactness, color counts, and loop-inclusive difference energy.
+- List the vertices of a polygon in source-frame pixels, inside the original trousers or lower robe.
+- Include lit and shaded fabric. Keep the polygon away from accessories, skin, boot leather and contrasting trim.
+- The generator samples opaque pixels from the predominant garment hue and orders seven stops by Rec. 709 luma.
+- An explicit `leg.steel` takes precedence. Remove the inherited ramp when you want the source to supply the colours.
+- A sample enables the hip blend and seam validation, including when a ramp is pinned. The first two visible contact rows copy the hem stop in their column.
 
-## Motion and cadence
+### `parts.back_cloth`
 
-The walk is 8 crisp frames at **6.15 fps**: 32 px stance travel per step, 8 px per stance frame (an exact multiple of both block sizes, so the planted boot advances whole logical pixels every frame), 64 px per 2-frame-step cycle at 49.2 frame-px/s of scroll — `walk_fps = round(8 * 49.2 / 64, 2) = 6.15`. `sprites.hero_knight_walk.fps` in `assets/manifest.data.json` records the rate. RN still uses its own 8 fps constant. GIF delays are rounded on a cumulative centisecond clock. The generator removes four-disconnected fragments and independently validates and reports eight-connectivity per frame.
+- List the source polygon for the hanging cloak or robe tail and retain its full visible hem.
+- Trace around boots, hands, weapons and front panels in the source.
+- The cutout draws between the far and near legs. The torso and front accessories can cover both legs and cloth.
+- The default cloth motion shifts one logical pixel and adds a one-pixel wave over its trailing columns.
+- Check the cloak attachment at its extreme offsets and compare the hem against the source boot tops.
 
-The idle strip has four frames at 8 fps: a 1-logical-pixel breathing bob on the torso/head/arms while both boots stay planted on the baseline, with the sword/shield counter-shift and plume column wave from `heroes.json`. A front-facing idle is not derivable from the available canonical side-view art and would require new artwork.
+### `motion` part offsets and waves
 
-## Per-hero profile
+- Set `<part>_dx` and `<part>_dy` to eight integer logical-pixel offsets for walk. Add the `idle_` prefix for four idle offsets.
+- Part names are `body`, `support`, `weapon`, `front_prop`, `headgear_accent` and `back_cloth`.
+- The body sets the base offset. Other parts add their motion to it. `body_y` and the older knight aliases are still accepted.
+- Use `<part>_wave_dy` for the vertical shift and `<part>_wave_col` for the first affected source column. The default start is the horizontal midpoint of the cutout.
+- An omitted offset gives weapons and front props a one-pixel counter-shift and accents a one-pixel wave. Explicit motion arrays take precedence.
 
-Add one entry to `heroes.json` after the knight is approved. Coordinates are in canonical 256×256 frame space; motion amplitudes are in **logical pixels** (multiplied by `block_size` at render time):
+### `leg_decorations`
 
-- `canonical_source`, `source_frame`, `output_prefix`: source sheet, frame index, and output names.
-- `frame_size`, `baseline`, `facing`, `block_size`: canvas, ground contract, and logical grid.
-- `parts`: polygons for plume, shield, sword (plus the `sword_widen` tip/edge window), leg clearing, and body support shapes.
-- `cleanups`: isolated source-art specks to replace before cutting.
-- `plume_color`: for the knight, selects the red plume plus its outline while leaving the blue helmet and gold crest in the body.
-- `joints`: front/back hips, knee, ankle, sole reference, pelvis, plume root, and sword shoulder.
-- `leg`: capsule radii, the `boot` block (`top` row offset from the ankle, `rows`, `toe_reach`, `heel_reach`, `cuff_rows`, `toe_corner`, `heel_taper`, `heel_taper_rows` and kick-off/mid-swing/forward `pitch_deg`), steel and gold ramp stops (bright to dark), and optional tasset span overrides (silver/white blade-like colors are rejected).
-- `anchors`: interior boxes (helmet visor, shield cross, sword blade) used to prove rigid-part translation per frame.
-- `motion`: playback rates, ground speed, foot center/lift (which also drives the boot pitch phase), integer body bob, sword/shield counter-shifts, plume wave, and idle poses.
+- Add one object for each motif, with a `polygon` and an `offset` pair.
+- Trace the source star, clasp or other detail tightly so its original colours and edges survive.
+- `offset` is the stamp's top-left relative to the moving knee, in source pixels.
+- The stamp is clipped to the leg silhouette. The far leg uses darker palette colours for the same stamp.
+- Check the motif through the stride, especially where the cloak, weapon or near leg crosses it.
 
-Keep the canonical character recognizable: adjust cutout polygons and motion amplitudes rather than repainting the design. Inspect `contact_sheet.png`, `frames_1x.png`, `legs_3x.png`, `walk_in_game_right_3x.png`, `grid_comparison.png`, `idle.gif`, `walk.gif` and `walk_right.gif` on every iteration, then review `METRICS.md` for foot travel, baseline, body top, bounding-box stability, palette size, tip-sweep counts and seam energy.
+## Hero fixer checklist
+
+- **Seam.** Validate all 12 frames. Each frame should report zero differing hip stops and a leg median at or below the hem median. The leg median uses visible garment-ramp pixels. The hem median samples the six rows through the seam edge above the leg, excluding the rig outline and near-black pixels when fabric is present.
+- **Cloth.** Compare source frame 0 with each rendered lower body at 10× over x=20–200 and y=100–250. Look for an attached tail that reaches as far as the source, sways and passes behind the near leg.
+- **Motion.** Review the walk and idle loops on the logical grid and in the Journey-scale preview. Verify the prop and accent movement without a broken grip, attachment or silhouette.
+- **Decorations.** Verify that the source motifs move with both legs and read at Journey scale when visible. Confirm the far motif is darker.
+- **Specks.** Inspect the head and the full silhouette at high zoom. Head supports are clipped to the silhouette. Cleanup removes detached 4-connected components below 12 logical pixels and fails on larger detached cutouts.
+
+The generator also checks binary alpha, exact pixel blocks, at most 32 colours, one connected silhouette, the row 243 baseline, configured anchors and shield-tip cleanup when enabled. After editing the rig, regenerate the Knight into a temporary directory and compare both PNGs byte for byte with `cb36d06`.
