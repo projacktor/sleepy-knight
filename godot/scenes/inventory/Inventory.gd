@@ -55,7 +55,7 @@ var _slot_views: Dictionary = {} # section key -> Dictionary of nodes
 var _panel: Control = null
 var _ribbon_label: Label = null
 var _panel_rows: Control = null
-var _scroll: ScrollContainer = null
+var _scroll: TouchScroll = null
 var _rows: VBoxContainer = null
 var _empty_label: Label = null
 var _back_button: PixelButton = null
@@ -191,9 +191,9 @@ func _build() -> void:
 	_panel_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.add_child(_panel_rows)
 
-	_scroll = ScrollContainer.new()
+	# TouchScroll: no scrollbar, finger drag scrolls from anywhere.
+	_scroll = TouchScroll.new()
 	_scroll.name = "Scroll"
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_panel_rows.add_child(_scroll)
 

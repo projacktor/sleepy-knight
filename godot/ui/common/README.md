@@ -63,11 +63,29 @@ relayout on a tap.
 | `tone` | `String` | `"tavern"` | `tavern`, `gold` or `wood` |
 | `danger` | `bool` | `false` | red ink (meaningful on `wood`) |
 | `compact` | `bool` | `false` | 10/6 px padding and the 12 px label size |
+| `wrap_label` | `bool` | `false` | wrap the caption inside the width the container gives, instead of asking for the whole line |
+| `label_lines` | `int` | `1` | caption lines the button always has room for |
 | `disabled` | `bool` | `false` | 50 % modulate, ignores presses |
 
 Signal: `pressed`.
 Methods: `is_pressed() -> bool` (held, before release), `set_label(text)`
 (clears `translation_key`).
+
+**Width.** By default the button asks for exactly the width of its caption
+plus its padding, so rows of buttons keep their natural size. A button with
+the `SIZE_EXPAND` or `SIZE_EXPAND_FILL` flag hands the width to its container
+and adapts instead: the caption steps down from the type-scale size to
+`TextFit.MIN_FONT_SIZE` and is trimmed with an ellipsis only when even that
+cannot fit, so a long translation never widens a column past the edge of the
+screen. With `wrap_label` the caption breaks onto another line (between words,
+or between glyphs for Chinese) and the button grows in height to keep every
+line visible; `label_lines` reserves a fixed number of lines so a grid keeps
+one row height.
+
+**Held state and scrolling.** When a `TouchScroll` starts a drag under a held
+button it sends `NOTIFICATION_SCROLL_BEGIN`: the button rises at once and
+ignores the release that follows, so scrolling a list never clicks a button in
+it.
 
 ## ScreenTitle (`ScreenTitle.tscn`)
 
@@ -84,6 +102,68 @@ diamond ornaments, plus an optional dim subtitle (LABEL_TEXT).
 
 The subtitle hides itself when empty. Both labels refresh live through
 `Locale.locale_changed`.
+
+In a row that sizes the title (`SIZE_EXPAND` or `SIZE_EXPAND_FILL`), the
+caption yields to its neighbours: it steps down from `title_size` to 14 px and
+is trimmed only beyond that, so a long heading never widens a header past the
+edge of the screen. A title placed by hand keeps its natural width.
+
+## TouchScroll (`TouchScroll.gd`)
+
+Scroll container for phones. Create it from code in place of
+`ScrollContainer.new()`; there is nothing to lay out in a scene.
+
+- No scrollbars: horizontal scrolling is disabled and the vertical bar is set
+  to `SCROLL_MODE_SHOW_NEVER`, so the content gets the whole width of the
+  container while wheel, code and drag scrolling still work.
+- A finger drag scrolls the content from wherever it starts — on a button, a
+  text field or a bare panel — and the control under the finger is not
+  clicked. A tap (less than 12 px of travel) still presses, toggles and
+  focuses.
+- Every event order a device can deliver is understood: a mouse with touch
+  emulation on or off, a touch screen with mouse emulation on or off.
+- A short flick keeps the list coasting; a new touch stops it at once.
+- `follow_focus` is on, and a focused field is scrolled into view again after
+  the window changes size (the soft keyboard).
+
+The engine's own `scroll_started` / `scroll_ended` signals bracket a drag and
+the flick that follows it.
+
+| Member | Meaning |
+| --- | --- |
+| `DRAG_DEADZONE` | 12 px of finger travel that turn a tap into a drag (also set as `scroll_deadzone`) |
+| `DRAG_OWNER_GROUP` | group for children that handle a vertical drag themselves |
+| `own_drag(control)` | add a child to that group (`WheelPicker` does this for itself) |
+| `is_drag_scrolling() -> bool` | a finger or the mouse is dragging the content |
+| `is_flinging() -> bool` | a released flick is still coasting |
+
+How it works: pointer events are watched in `_input`, before the GUI sees
+them. The press is passed on so the control under the finger reacts normally.
+Once the finger has travelled past the deadzone the drag is taken over: the
+motion is consumed (no text selection, no drag and drop, and nothing left for
+the engine's own drag scrolling to move a second time) and
+`NOTIFICATION_SCROLL_BEGIN` is propagated — the same notification the engine
+sends — which makes a held `BaseButton` drop its press. The release is still
+passed on, so the button rises, but it never emits `pressed`.
+
+## TextFit (`TextFit.gd`)
+
+Static helpers for single-line labels that must never push their container
+wider than the screen.
+
+| Function | Meaning |
+| --- | --- |
+| `fit_width(label, available, base_size, min_size = 8) -> int` | step `label` down from `base_size` until its text fits `available` px; applies and returns the size |
+| `text_width(font, text, size) -> float` | width of one line, including glyph spacing |
+| `unwrapped_width(font, text, size) -> float` | longest word, or the widest single glyph for a script without spaces |
+| `wrap_mode_for(text) -> AutowrapMode` | `AUTOWRAP_WORD_SMART`, or `AUTOWRAP_ARBITRARY` for Chinese, Japanese and Korean |
+| `has_unspaced_script(text) -> bool` | whether the text is written without spaces between words |
+
+A Label reports its full text width as its minimum size, so one long
+translation is enough to drag a column past the right edge of a 360 px screen.
+Kit controls that live in constrained containers measure their label at the
+type-scale size and fit it to the width they were given: `PixelButton`,
+`SettingsPlank`, and a `ScreenTitle` that a row sizes for it.
 
 ## HeartRow (`HeartRow.tscn`)
 
@@ -131,6 +211,9 @@ Three visible 40 px rows (120 px tall). The centre row is the selected value;
 the neighbours peek in. Mouse wheel and clicks on the top/bottom row step
 ±1; a mouse or touch drag moves the strip continuously and snaps to the
 nearest row on release. The centre row is gold, the others dim tan.
+
+The wheel owns a vertical drag that starts on it: inside a `TouchScroll` the
+list stays put while the wheel turns (see `TouchScroll.DRAG_OWNER_GROUP`).
 
 Signal: `value_changed(new_value: int)` — only when the snapped value changes.
 
@@ -269,3 +352,9 @@ DISPLAY=:98 LIBGL_ALWAYS_SOFTWARE=1 ~/.local/bin/godot --path godot \
 It writes `showcase_en.png`, `showcase_ru.png` and `showcase_zh_Hans.png` to
 that cache directory and fails the run if a screenshot is blank. The PNGs are
 throw-away proof artifacts and are not committed.
+
+`scenes/dev/ui_bounds_smoke.gd` (recipe in `scenes/dev/README.md`) adds the
+phone guarantees on top: on every screen, in the three locales and at
+360x640 and 360x800, no control leaves the screen, no scroll container shows
+a scrollbar, and a `TouchScroll` drag scrolls without clicking what is under
+the finger.

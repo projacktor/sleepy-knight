@@ -10,6 +10,8 @@ extends VBoxContainer
 
 const COLOR_TITLE: Color = Color("efb33f")
 const ORNAMENT_COLOR: Color = Color("d9a24a")
+## Smallest size a title steps down to before it is trimmed.
+const MIN_TITLE_FONT_SIZE: int = 14
 
 @export var title_text: String = "":
 	set(new_text):
@@ -104,6 +106,8 @@ func _ready() -> void:
 	_locale_node = get_node_or_null("/root/Locale")
 	if _locale_node != null and _locale_node.has_signal(&"locale_changed"):
 		_locale_node.connect(&"locale_changed", _on_locale_changed)
+	resized.connect(_fit_title)
+	_title_label.minimum_size_changed.connect(_fit_title_deferred)
 	_refresh_text()
 
 
@@ -120,6 +124,34 @@ func _refresh_text() -> void:
 	_title_label.add_theme_font_size_override(&"font_size", title_size)
 	_subtitle_label.text = _resolve(subtitle_text, subtitle_key)
 	_subtitle_label.visible = not _subtitle_label.text.is_empty()
+	_fit_title.call_deferred()
+
+
+## A title that a row sizes for it (`SIZE_EXPAND` or `SIZE_EXPAND_FILL`) yields
+## to its neighbours instead of pushing them: the caption gives up its claim
+## on the full text width, steps down to `MIN_TITLE_FONT_SIZE` and is trimmed
+## only as a last resort, so a long Russian heading can never widen a header
+## past the edge of the screen. A title that is placed by hand keeps its
+## natural size.
+func _fit_title() -> void:
+	if _title_label == null:
+		return
+	var bounded: bool = (size_flags_horizontal & Control.SIZE_EXPAND) != 0
+	_title_label.clip_text = bounded
+	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL if bounded \
+		else Control.SIZE_SHRINK_BEGIN
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS if bounded \
+		else TextServer.OVERRUN_NO_TRIMMING
+	if bounded:
+		TextFit.fit_width(_title_label, _title_label.size.x, title_size, MIN_TITLE_FONT_SIZE)
+	else:
+		_title_label.add_theme_font_size_override(&"font_size", title_size)
+
+
+## A translation change alters the caption before the row has handed out new
+## widths; fit once the layout has settled.
+func _fit_title_deferred() -> void:
+	_fit_title.call_deferred()
 
 
 func _resolve(text: String, key: String) -> String:

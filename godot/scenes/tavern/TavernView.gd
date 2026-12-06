@@ -28,7 +28,7 @@ var actor: LumaActor
 var plaque := Patch.new()
 var nameplate: Label
 var slots: Array[Slot] = []
-var parchment := ScrollContainer.new()
+var parchment := TouchScroll.new()
 var speech := TypewriterLabel.new()
 var strip: Label
 var answer := LineEdit.new()
@@ -41,9 +41,8 @@ func _ready() -> void:
 	stage.add_child(illustration)
 	stage.add_child(plaque)
 	nameplate = make_label(stage, "Nameplate", Rect2(), Color("eda94f"), 13)
+	# TouchScroll: no scrollbar, and the speech can be dragged back into view.
 	stage.add_child(parchment)
-	parchment.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	parchment.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	speech.name = "Speech"
 	speech.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	speech.size_flags_horizontal = Control.SIZE_EXPAND_FILL

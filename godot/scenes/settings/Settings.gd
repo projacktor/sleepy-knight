@@ -34,6 +34,15 @@ const COLOR_GOLD: Color = Color("efb33f")
 const COLOR_LEAF: Color = Color("8fc46a")
 const COLOR_CRIMSON: Color = Color("d6503c")
 const COLOR_GOLD_LIGHT: Color = Color("ffd970")
+# Text fields: a dark input well with a lit edge, a bright caret and a clear
+# selection, so a field is obviously tappable and editable on a phone.
+const FIELD_HEIGHT: float = 38.0
+const COLOR_FIELD: Color = Color("140d07")
+const COLOR_FIELD_EDGE: Color = Color("8a6234")
+const COLOR_FIELD_FOCUS: Color = Color("efb33f")
+const COLOR_FIELD_CARET: Color = Color("ffd970")
+const COLOR_FIELD_SELECTION: Color = Color("6b4423")
+const COLOR_FIELD_PLACEHOLDER: Color = Color("8f7653")
 
 var _sync: Node = null
 var _api: Node = null
@@ -232,10 +241,11 @@ func _build() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title)
 
-	var scroll := ScrollContainer.new()
+	# TouchScroll: no scrollbar, and a finger drag scrolls from wherever it
+	# starts (a plank, a button, a text field) without clicking what is under it.
+	var scroll := TouchScroll.new()
 	scroll.name = "Scroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(scroll)
 
 	_rows = VBoxContainer.new()
@@ -347,10 +357,14 @@ func _build_mifit_row() -> void:
 	content.add_child(_mifit_form_box)
 	_mifit_form_box.add_child(_hint("MiFitRegionHelp",
 		"Use the region selected in your Mi Fitness profile, not necessarily your Xiaomi Account country. If unsure, check Mi Fitness > Profile > Settings > Region."))
+	# Two columns of wrapped captions: a region name up to
+	# "sg — Сингапур / международный" breaks onto a second line inside a
+	# half-width cell, so the grid is never wider than the drawer. Every cell
+	# reserves two lines, which keeps the six buttons one height.
 	var grid := GridContainer.new()
 	grid.name = "RegionGrid"
 	grid.columns = 2
-	grid.add_theme_constant_override(&"h_separation", 8)
+	grid.add_theme_constant_override(&"h_separation", 4)
 	grid.add_theme_constant_override(&"v_separation", 8)
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_mifit_form_box.add_child(grid)
@@ -358,6 +372,8 @@ func _build_mifit_row() -> void:
 		var option := _button("", REGION_KEYS[region])
 		option.name = "Region" + region
 		option.compact = true
+		option.wrap_label = true
+		option.label_lines = 2
 		option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		option.pressed.connect(_choose_region.bind(region))
 		_region_buttons[region] = option
@@ -607,12 +623,39 @@ func _edit(node_name: String, placeholder: String, secret: bool, max_length: int
 	field.set_meta(&"placeholder_key", placeholder)
 	field.placeholder_text = tr(placeholder)
 	field.secret = secret
-	field.custom_minimum_size = Vector2(0, 34)
+	# A field is as wide as the drawer and never wider, tall enough to be an
+	# easy touch target, and drawn as a dark input well with a bright caret so
+	# it reads as editable at a glance.
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.custom_minimum_size = Vector2(0.0, FIELD_HEIGHT)
 	field.add_theme_font_size_override(&"font_size", 14)
-	field.add_theme_color_override(&"font_placeholder_color", COLOR_TAN)
+	field.caret_blink = true
+	_style_field(field)
 	if max_length > 0:
 		field.max_length = max_length
 	return field
+
+
+func _style_field(field: LineEdit) -> void:
+	var well := StyleBoxFlat.new()
+	well.bg_color = COLOR_FIELD
+	well.border_color = COLOR_FIELD_EDGE
+	well.set_border_width_all(2)
+	well.content_margin_left = 10.0
+	well.content_margin_right = 10.0
+	well.content_margin_top = 4.0
+	well.content_margin_bottom = 4.0
+	well.anti_aliasing = false
+	field.add_theme_stylebox_override(&"normal", well)
+	field.add_theme_stylebox_override(&"read_only", well)
+	var focused := well.duplicate() as StyleBoxFlat
+	focused.border_color = COLOR_FIELD_FOCUS
+	field.add_theme_stylebox_override(&"focus", focused)
+	field.add_theme_color_override(&"font_color", COLOR_INK)
+	field.add_theme_color_override(&"font_placeholder_color", COLOR_FIELD_PLACEHOLDER)
+	field.add_theme_color_override(&"caret_color", COLOR_FIELD_CARET)
+	field.add_theme_color_override(&"selection_color", COLOR_FIELD_SELECTION)
+	field.add_theme_color_override(&"font_selected_color", COLOR_INK)
 
 
 # ---------------------------------------------------------------------------------

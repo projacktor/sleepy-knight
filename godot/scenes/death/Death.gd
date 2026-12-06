@@ -327,7 +327,10 @@ func _layout() -> void:
 func _layout_fallback() -> void:
 	var panel_w: float = minf(size.x - 32.0, 300.0)
 	_fallback.position = Vector2((size.x - panel_w) * 0.5, size.y * 0.34)
-	_fallback.size = Vector2(panel_w, 150.0)
+	# Sized one turn after the hint has wrapped at the panel width. A block
+	# sized while its label is still unwrapped (one glyph per line at a zero
+	# width) keeps that height for good and runs off the bottom of the screen.
+	_fallback.set_deferred("size", Vector2(panel_w, 150.0))
 
 
 func _layout_sheet() -> void:

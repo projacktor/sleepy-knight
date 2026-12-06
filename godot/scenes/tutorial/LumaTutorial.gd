@@ -27,6 +27,9 @@ const BODY_RECT := Rect2(170, 1042, 740, 212)
 const DOTS_POS := Vector2(555, 1330)
 const SLOT_NEXT := Rect2(75, 1360, 960, 135)
 const SLOT_SKIP := Rect2(75, 1530, 960, 135)
+## Room the slot buttons keep from a screen edge the cover crop moved in
+## (8 logical pixels at the 1080x1920 -> 360x640 scale).
+const SLOT_SIDE_MARGIN := 24.0
 
 # Step texts are the msgids of src/ui/strings.ts (tutorial_cardN_title/body),
 # written through tr() so the ru/en/zh-Hans catalogs pick them up; without a
@@ -131,12 +134,21 @@ func next_label() -> String:
 
 
 ## Cover transform: the art fills the viewport without ever moving or
-## scrolling, cropping only on non-9:16 screens.
+## scrolling, cropping only on non-9:16 screens. A taller screen (20:9) crops
+## the sides far enough to cut both slot buttons, so whatever the crop takes
+## off is taken off the buttons too: they narrow to stay fully on screen.
 func _fit_stage() -> void:
 	var vp := get_viewport_rect().size
 	var s := maxf(vp.x / ART_SIZE.x, vp.y / ART_SIZE.y)
 	_stage.position = (vp - ART_SIZE * s) * 0.5
 	_stage.scale = Vector2(s, s)
+	var shown := Rect2(-_stage.position / s, vp / s) # the art that is on screen
+	var left := maxf(SLOT_NEXT.position.x, shown.position.x + SLOT_SIDE_MARGIN)
+	var right := minf(SLOT_NEXT.end.x, shown.end.x - SLOT_SIDE_MARGIN)
+	for button: Button in [_next_button, _skip_button]:
+		button.position.x = left
+		button.size.x = maxf(right - left, 1.0)
+	_size_button_labels()
 
 
 func _show_step(index: int) -> void:

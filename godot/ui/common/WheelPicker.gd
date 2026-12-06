@@ -33,6 +33,9 @@ func _ready() -> void:
 		float(HEIGHT)
 	)
 	resized.connect(queue_redraw)
+	# A drag on the wheel turns the wheel; a TouchScroll around it must not
+	# also scroll the list underneath.
+	TouchScroll.own_drag(self)
 
 
 ## Fill the wheel. `p_selected_value` that is not in `p_values` selects row 0.

@@ -531,10 +531,16 @@ class LootCard extends Control:
 	func layout_content() -> void:
 		var pad_top: float = size.y * 0.17
 		var pad_x: float = 12.0
+		var width: float = size.x - pad_x * 2.0
 		_frame.position = Vector2.ZERO
 		_frame.size = size
+		# The width goes first so the labels wrap at it. The height follows
+		# one turn later: a block sized while its labels are still unwrapped
+		# (one glyph per line at a zero width) keeps their huge height for
+		# good, because a Control never shrinks back below a stale minimum.
 		_content.position = Vector2(pad_x, pad_top)
-		_content.size = Vector2(size.x - pad_x * 2.0, size.y - pad_top - 8.0)
+		_content.size = Vector2(width, 0.0)
+		_content.set_deferred(&"size", Vector2(width, size.y - pad_top - 8.0))
 		var icon_w: float = size.x * 0.42
 		_icon.custom_minimum_size = Vector2(icon_w, icon_w)
 		_icon.size = Vector2(icon_w, icon_w)

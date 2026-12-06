@@ -30,7 +30,7 @@ var _game: Node = null
 var _locale_node: Node = null
 var _cards: VBoxContainer = null
 var _empty_label: Label = null
-var _scroll: ScrollContainer = null
+var _scroll: TouchScroll = null
 
 
 func _ready() -> void:
@@ -111,9 +111,9 @@ func _build() -> void:
 	title.translation_key = "Sleep journal"
 	layout.add_child(title)
 
-	_scroll = ScrollContainer.new()
+	# TouchScroll: no scrollbar, finger drag scrolls from anywhere.
+	_scroll = TouchScroll.new()
 	_scroll.name = "Scroll"
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_child(_scroll)
 

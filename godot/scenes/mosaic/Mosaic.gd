@@ -20,7 +20,7 @@ var last_share_native: bool = false
 var _game: Node = null
 var _locale_node: Node = null
 var _sheet: MosaicSheet = null
-var _scroll: ScrollContainer = null
+var _scroll: TouchScroll = null
 var _content: VBoxContainer = null
 var _status: PanelContainer = null
 var _status_label: Label = null
@@ -126,12 +126,9 @@ func _build() -> void:
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
-	_scroll = ScrollContainer.new()
+	# TouchScroll: no scrollbar, finger drag scrolls from anywhere.
+	_scroll = TouchScroll.new()
 	_scroll.name = "Scroll"
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	# Touch drag must keep working, but the scrollbar itself is ugly over the
-	# painted frame — same treatment as the other scrollable screens.
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_scroll)
 

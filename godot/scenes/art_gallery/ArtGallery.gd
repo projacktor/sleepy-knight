@@ -71,9 +71,9 @@ func _build() -> void:
 	background.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
-	var scroll := ScrollContainer.new()
+	# TouchScroll: no scrollbar, finger drag scrolls from anywhere.
+	var scroll := TouchScroll.new()
 	scroll.name = "Scroll"
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(scroll)
 

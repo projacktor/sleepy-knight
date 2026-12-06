@@ -22,6 +22,10 @@ var _box: VBoxContainer = null
 
 func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# The drawer is exactly as wide as the settings column; anything a child
+	# paints beyond that edge is not meant to be seen and must not leak onto
+	# the next plank or off the screen.
+	clip_contents = true
 	_top = load("res://assets/ui/settings/dropdown_top.png")
 	_mid = load("res://assets/ui/settings/dropdown_mid.png")
 	_bottom = load("res://assets/ui/settings/dropdown_bottom.png")

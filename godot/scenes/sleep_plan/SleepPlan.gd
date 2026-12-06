@@ -156,10 +156,10 @@ func _build() -> void:
 	_luma.frame = 0
 	_stage.add_child(_luma)
 
-	var scroll := ScrollContainer.new()
+	# TouchScroll: no scrollbar, finger drag scrolls from anywhere.
+	var scroll := TouchScroll.new()
 	scroll.name = "Scroll"
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(scroll)
 	_body = VBoxContainer.new()
 	_body.name = "Body"

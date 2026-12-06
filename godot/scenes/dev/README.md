@@ -1,5 +1,52 @@
 # Godot developer tools
 
+## UI bounds and touch-scroll smoke test
+
+`ui_bounds_smoke.gd` proves, for every major screen, in `en`, `ru` and
+`zh-Hans`, at 360x640 and at the 360x800 of a 20:9 phone
+(`stretch/aspect="expand"` keeps the width and grows the height):
+
+* every visible `Control` lies inside the screen; content of a scroll
+  container lies inside that container, so nothing is clipped by its edge;
+  every label shows its whole text;
+* every `ScrollContainer` is a `TouchScroll`: no visible scrollbar, content no
+  wider than the container;
+* on Settings, a drag that starts on a plank, on a button inside a drawer, on
+  the drawer itself or on a text field scrolls the list and clicks nothing, in
+  every event order a device can deliver (mouse only, touch only, touch with an
+  emulated mouse, mouse with an emulated touch); a short tap still toggles the
+  plank, focuses the login fields and lets the keyboard type into them; the
+  wake wheel keeps its own drag; a flick coasts and stops inside the list.
+
+The screen states include every Settings drawer (language, alarm with and
+without the exact-alarm prompt, Mi Fit idle / form / error / email code /
+connected, e-ink, the reset modal, the demo links), both Home states, all
+Onboarding modes, the five Morning outcomes, the chest, death and Soul Tether
+stages and every Sleep plan phase.
+
+```sh
+~/.local/bin/godot --headless --path godot --script res://scenes/dev/ui_bounds_smoke.gd
+# one locale at one size, while iterating:
+~/.local/bin/godot --headless --path godot --script res://scenes/dev/ui_bounds_smoke.gd -- quick
+```
+
+Each run prints one `ui_bounds_smoke: PASS (n checks)` summary and exits 0;
+it exits 1 with one `FAIL` line per broken invariant. `SaveService`,
+`SecureStore`, the sound settings and the native coordinator are pointed at a
+throw-away cache folder.
+
+With Xvfb running (recipe below), the same script renders the Settings screen
+with every drawer open in the three locales at both sizes:
+
+```sh
+DISPLAY=:97 LIBGL_ALWAYS_SOFTWARE=1 ~/.local/bin/godot --path godot \
+  --resolution 360x640 --script res://scenes/dev/ui_bounds_smoke.gd \
+  -- capture "$HOME/.cache/opencode-scratch/verify_settings"
+```
+
+It writes `settings_<state>_<locale>_<W>x<H>.png` there and fails if a frame is
+blank. The PNGs are throw-away proof artifacts and are not committed.
+
 ## Full game flow
 
 Run the player smoke against the actual game scenes and router. Use a fresh
