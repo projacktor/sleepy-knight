@@ -162,12 +162,14 @@
       "upper_radius": 17,
       "lower_radius": 15,
       "boot": {
-        "top": 0,
-        "rows": 12,
+        "top": 2,
+        "rows": 10,
         "toe_reach": 6,
         "heel_reach": 3,
         "cuff_rows": 2,
-        "cap_rows": 3,
+        "toe_corner": 1,
+        "heel_taper": 1,
+        "heel_taper_rows": 4,
         "pitch_deg": {
           "behind": -12.0,
           "mid": -4.0,
