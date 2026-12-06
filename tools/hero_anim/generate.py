@@ -555,8 +555,11 @@ class HeroRig:
             layer[:, :, :3].reshape(-1, 3)[layer[:, :, 3].reshape(-1) > 0]
             for layer in self.parts.values()
         ])
-        forced = [self.outline, *self._steel, *self._gold]
+        required = [tuple(int(v) for v in color) for color in self.config.get('palette_required', [])]
+        forced = [self.outline, *self._steel, *self._gold, *required]
         forced = list(dict.fromkeys(forced))
+        if len(forced) >= MAX_PALETTE:
+            raise ValueError('required colors must leave room for the sampled palette')
         # `palette_extra` keeps the colours the rigid parts already snap to even
         # after the leg ramps stop using them, so re-quantising the legs cannot
         # move a single texel outside the leg zone.  It is added after the cut so
