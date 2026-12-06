@@ -1519,10 +1519,10 @@
   "hero_druid": {
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 2,
+   "frames": 4,
    "height": 256,
    "path": "pixellab/sprites/hero_druid.png",
-   "width": 512
+   "width": 1024
   },
   "hero_druid_gold": {
    "frameHeight": 256,
@@ -1541,12 +1541,13 @@
    "width": 1536
   },
   "hero_druid_walk": {
+   "fps": 6.15,
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 6,
+   "frames": 8,
    "height": 256,
    "path": "pixellab/sprites/hero_druid_walk.png",
-   "width": 1536
+   "width": 2048
   },
   "hero_knight": {
    "frameHeight": 256,
@@ -1617,10 +1618,10 @@
   "hero_monk": {
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 2,
+   "frames": 4,
    "height": 256,
    "path": "pixellab/sprites/hero_monk.png",
-   "width": 512
+   "width": 1024
   },
   "hero_monk_gold": {
    "frameHeight": 256,
@@ -1639,20 +1640,21 @@
    "width": 1536
   },
   "hero_monk_walk": {
+   "fps": 6.15,
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 6,
+   "frames": 8,
    "height": 256,
    "path": "pixellab/sprites/hero_monk_walk.png",
-   "width": 1536
+   "width": 2048
   },
   "hero_ninja": {
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 2,
+   "frames": 4,
    "height": 256,
    "path": "pixellab/sprites/hero_ninja.png",
-   "width": 512
+   "width": 1024
   },
   "hero_ninja_gold": {
    "frameHeight": 256,
@@ -1671,12 +1673,13 @@
    "width": 1536
   },
   "hero_ninja_walk": {
+   "fps": 6.15,
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 6,
+   "frames": 8,
    "height": 256,
    "path": "pixellab/sprites/hero_ninja_walk.png",
-   "width": 1536
+   "width": 2048
   },
   "hero_paladin": {
    "frameHeight": 256,
@@ -1831,10 +1834,10 @@
   "hero_druid": {
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 2,
+   "frames": 4,
    "height": 256,
    "path": "pixellab/sprites/1bit/hero_druid.png",
-   "width": 512
+   "width": 1024
   },
   "hero_druid_walk": {
    "frameHeight": 256,
@@ -1887,10 +1890,10 @@
   "hero_monk": {
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 2,
+   "frames": 4,
    "height": 256,
    "path": "pixellab/sprites/1bit/hero_monk.png",
-   "width": 512
+   "width": 1024
   },
   "hero_monk_walk": {
    "frameHeight": 256,
@@ -1903,10 +1906,10 @@
   "hero_ninja": {
    "frameHeight": 256,
    "frameWidth": 256,
-   "frames": 2,
+   "frames": 4,
    "height": 256,
    "path": "pixellab/sprites/1bit/hero_ninja.png",
-   "width": 512
+   "width": 1024
   },
   "hero_ninja_walk": {
    "frameHeight": 256,

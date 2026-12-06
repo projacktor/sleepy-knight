@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=8 format=3]
+[gd_resource type="SpriteFrames" load_steps=10 format=3]
 
 [ext_resource type="Texture2D" path="res://assets/sprites/heroes/hero_monk_walk.png" id="1"]
 
@@ -26,6 +26,14 @@ region = Rect2(1024, 0, 256, 256)
 atlas = ExtResource("1")
 region = Rect2(1280, 0, 256, 256)
 
+[sub_resource type="AtlasTexture" id="Atlas_6"]
+atlas = ExtResource("1")
+region = Rect2(1536, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_7"]
+atlas = ExtResource("1")
+region = Rect2(1792, 0, 256, 256)
+
 [resource]
 animations = [{
 "frames": [{
@@ -46,8 +54,14 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("Atlas_5")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_7")
 }],
 "loop": true,
 "name": &"default",
-"speed": 8.0
+"speed": 6.15
 }]
