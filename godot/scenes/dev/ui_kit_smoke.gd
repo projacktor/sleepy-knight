@@ -52,6 +52,7 @@ var _capture_dir: String = ""
 var _showcase: Control = null
 var _pressed_count: int = 0
 var _wheel_events: Array[int] = []
+var _pack_manifest: Dictionary = {}
 var _demo_enabled: bool = false
 
 
@@ -592,6 +593,22 @@ func _on_probe_pressed() -> void:
 	_pressed_count += 1
 
 
+func _manifest_frames(hero_type: String, walking: bool) -> int:
+	if _pack_manifest.is_empty():
+		var parsed: Variant = JSON.parse_string(
+			FileAccess.get_file_as_string("res://assets/manifest.json")
+		)
+		if parsed is Dictionary:
+			_pack_manifest = parsed
+	var section: Variant = _pack_manifest.get("sprites", {})
+	if not section is Dictionary:
+		return 0
+	var entry: Variant = (section as Dictionary).get(
+		"hero_%s_walk" % hero_type if walking else "hero_%s" % hero_type, {}
+	)
+	return int((entry as Dictionary).get("frames", 0)) if entry is Dictionary else 0
+
+
 func _test_heroes() -> void:
 	var scene: PackedScene = load(KIT + "HeroSprite.tscn") as PackedScene
 	for hero_type: String in HeroSprite.HERO_TYPES:
@@ -610,7 +627,17 @@ func _test_heroes() -> void:
 			)
 			if sprite != null and sprite.sprite_frames != null:
 				var frames: int = sprite.sprite_frames.get_frame_count(&"default")
-				var expected: int = 6 if walking else 2
+				# The pack's manifest is what the exporter wrote the .tres from, so
+				# this catches a strip that shipped without its resource being
+				# regenerated — the frame counts differ per hero (the knight rig
+				# runs 4 idle / 8 walk, the legacy art 2 / 6).
+				var expected: int = _manifest_frames(hero_type, walking)
+				_check(
+					expected > 0,
+					"%s %s declared in assets/manifest.json" % [
+						hero_type, "walk" if walking else "idle",
+					]
+				)
 				_check(
 					frames == expected,
 					"%s %s has %d frames" % [

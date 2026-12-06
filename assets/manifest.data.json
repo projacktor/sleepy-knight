@@ -1850,10 +1850,10 @@
     "hero_knight": {
       "frameHeight": 256,
       "frameWidth": 256,
-      "frames": 2,
+      "frames": 4,
       "height": 256,
       "path": "pixellab/sprites/1bit/hero_knight.png",
-      "width": 512
+      "width": 1024
     },
     "hero_knight_walk": {
       "frameHeight": 256,

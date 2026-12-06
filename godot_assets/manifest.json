@@ -882,16 +882,16 @@
    "fps": 2,
    "frame_height": 256,
    "frame_width": 256,
-   "frames": 2,
+   "frames": 4,
    "loop": true,
    "texture": "sprites/heroes/hero_knight.png",
    "type": "animation"
   },
   "hero_knight_walk": {
-   "fps": 8,
+   "fps": 6.15,
    "frame_height": 256,
    "frame_width": 256,
-   "frames": 6,
+   "frames": 8,
    "loop": true,
    "meta": {
     "facing": "left",
@@ -1087,7 +1087,7 @@
    "fps": 2,
    "frame_height": 256,
    "frame_width": 256,
-   "frames": 2,
+   "frames": 4,
    "loop": true,
    "texture": "sprites_1bit/heroes/hero_knight.png",
    "type": "animation"
