@@ -32,6 +32,7 @@ import copy
 import json
 import math
 import os
+import re
 import tempfile
 from collections import deque
 from dataclasses import dataclass
@@ -40,7 +41,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-from silhouette import attached_body, count_components8
+from silhouette import attached_body, components, count_components8
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PREVIEW = Path('/home/projacktor/Projects/hack/advx26/sprite/knight_v5_preview')
@@ -422,6 +423,11 @@ class HeroRig:
         for neutral, legacy in [('front_prop', 'shield'), ('weapon', 'sword')]:
             if neutral in config.get('anchors', {}):
                 config['anchors'][legacy] = config['anchors'].pop(neutral)
+        motion = config['motion']
+        for prefix, count in (('', motion['walk_frames']), ('idle_', 4)):
+            for name in ('sword_dx', 'sword_dy', 'shield_dx', 'shield_dy', 'plume_wave_dy'):
+                motion.setdefault(prefix + name, [0] * count)
+        motion.setdefault('plume_wave_col', 256)
         self.config = config
         self.outline = tuple(config.get('outline', OUTLINE))
         self.block = block
@@ -438,9 +444,9 @@ class HeroRig:
         self.sole_row = config['baseline'] // block
         self._steel = [tuple(value) for value in config['leg']['steel']]
         self._gold = [tuple(value) for value in config['leg']['gold']]
+        if len(self._steel) != 7 or len(self._gold) < 5:
+            raise ValueError('leg steel needs seven ramp stops and gold needs at least five')
         self._ramps = (self._steel, self._gold)
-        for ramp in self._ramps:
-            reject_blade_texels(list(ramp))
         boot = config['leg'].get('boot') or {}
         self._boot_rows = int(boot.get('rows', BOOT_ROWS))
         self._boot_top = float(boot.get('top', BOOT_TOP_V))
@@ -455,6 +461,9 @@ class HeroRig:
         pitch.update(boot.get('pitch_deg') or {})
         self._pitch_deg = {key: float(value) for key, value in pitch.items()}
         self._tasset_spans = config['leg'].get('tasset_spans') or TASSET_SPANS
+        if (config['leg']['upper_radius'], config['leg']['lower_radius'], self._boot_rows,
+                self._toe_reach, self._heel_reach) != (17, 15, 10, 6, 3):
+            raise ValueError('leg and boot dimensions must match the approved knight')
         self.parts = self._build_parts()
         self.palette = self._build_palette()
 
@@ -474,7 +483,9 @@ class HeroRig:
             empty = np.zeros((self.size[1], self.size[0]), dtype=bool)
             return empty, empty
         sword_poly = np.asarray(polygon_mask(self.size, [polygons['sword']])) > 0
-        widen = np.asarray(polygon_mask(self.size, [polygons['sword_widen']])) > 0 if polygons.get('sword_widen') else np.zeros_like(sword_poly)
+        if not polygons.get('sword_widen'):
+            return sword_poly, sword_poly
+        widen = np.asarray(polygon_mask(self.size, [polygons['sword_widen']])) > 0
         window = widen | dilate8(sword_poly)
         texels = blade_texel_mask(self.source)
         allowed = window & (texels | sword_poly)
@@ -509,7 +520,7 @@ class HeroRig:
             shield_array, self.shield_tip_stripped = strip_below_gold_tip(shield_array)
         shield = Image.fromarray(shield_array)
         sword_mask, sword_exclusion = self._sword_masks()
-        sword = cutout(self.source, mask=Image.fromarray(sword_mask.astype(np.uint8) * 255))
+        sword = cutout(self.source, mask=Image.fromarray(sword_mask.astype(np.uint8) * 255)) if polygons.get('sword') else empty.copy()
         leg_clear = polygon_mask(size, [polygons['legs_clear']]) if polygons.get('legs_clear') else Image.new('L', size)
         plume_alpha = Image.fromarray(((np.asarray(plume)[:, :, 3] > 0) * 255).astype(np.uint8))
         part_exclusions = combined_mask(size, [
@@ -519,8 +530,7 @@ class HeroRig:
         ])
         arch_clear = polygon_mask(size, [polygons['shield_arch_clear']]) if polygons.get('shield_arch_clear') else Image.new('L', size)
         body_exclusions = combined_mask(size, [part_exclusions, leg_clear, arch_clear])
-        full_frame = [[[0, 0], [size[0] - 1, 0], [size[0] - 1, size[1] - 1], [0, size[1] - 1]]]
-        body = cutout(self.source, full_frame, body_exclusions)
+        body = cutout(self.source, [polygons['body']], body_exclusions) if polygons.get('body') else empty.copy()
         support_mask = polygon_mask(size, [polygons[name] for name in ('torso_support', 'head_support', 'pelvis_support') if polygons.get(name)])
         support = Image.new('RGBA', size, (0, 0, 0, 0))
         support.paste(Image.new('RGBA', size, (*self.outline, 255)), mask=support_mask)
@@ -820,8 +830,10 @@ class HeroRig:
         plume_wave = int(pick('plume_wave_dy'))
 
         canvas = np.zeros((logical, logical, 4), np.uint8)
+        ownership = np.zeros((logical, logical), np.uint8)
+        rigid_placements = []
 
-        def blit(layer: np.ndarray, dx: int, dy: int) -> None:
+        def blit(layer: np.ndarray, dx: int, dy: int, owner: int = 0) -> None:
             x0, y0 = max(dx, 0), max(dy, 0)
             x1, y1 = min(dx + logical, logical), min(dy + logical, logical)
             if x0 >= x1 or y0 >= y1:
@@ -830,6 +842,9 @@ class HeroRig:
             opaque = source[:, :, 3] > 0
             region = canvas[y0:y1, x0:x1]
             region[opaque] = source[opaque]
+            ownership[y0:y1, x0:x1][opaque] = owner
+            if owner:
+                rigid_placements.append((owner, layer, dx, dy))
 
         blit(self.parts['support'], body_dx, body_dy)
         hips = [self.joints['hip_front'], self.joints['hip_back']]
@@ -849,7 +864,7 @@ class HeroRig:
                     round(motion['foot_center_x'] / block),
                     legacy=True,
                 )
-                if self.config.get('legacy_upper_leg', True):
+                if self.config.get('legacy_upper_leg', False):
                     leg[:LEG_ZONE_TOP] = frozen[:LEG_ZONE_TOP]
             blit(leg, 0, 0)
             foot_points.append((foot_x * block, (self.sole_row - lift) * block + block - 1))
@@ -873,8 +888,17 @@ class HeroRig:
             'front_prop': (self.parts['shield'], body_dx + shield_dx, body_dy + shield_dy),
             'weapon': (self.parts['sword'], body_dx + sword_dx, body_dy + sword_dy),
         }
-        for name in self.config.get('blit_order', ['headgear_accent', 'body', 'front_prop', 'weapon']):
-            blit(*layers[name])
+        order = self.config.get('blit_order', ['headgear_accent', 'body', 'front_prop', 'weapon'])
+        if sorted(order) != sorted(layers):
+            raise ValueError('blit_order must contain each of headgear_accent, body, front_prop and weapon once')
+        for owner, name in enumerate(order, 1):
+            # The accent may wave, so it is intentionally not rigid.
+            if np.any(layers[name][0][:, :, 3]):
+                blit(*layers[name], owner if name != 'headgear_accent' else 0)
+        for owner, layer, dx, dy in rigid_placements:
+            y, x = np.nonzero(ownership == owner)
+            if len(x) and not np.array_equal(canvas[y, x], layer[y - dy, x - dx]):
+                raise ValueError(f'{animation} {index}: rigid part changed during composition')
         tip_swept = 0
         if self.config['parts'].get('shield') and self.config.get('shield_cleanup', False):
             tip_swept = self._strip_tip_strays(canvas, body_dx + shield_dx, body_dy + shield_dy)
@@ -1135,11 +1159,11 @@ def validate_shield(idle: list[FrameInfo], walk: list[FrameInfo], rig: HeroRig) 
 
 def validate(frames: list[FrameInfo], rig: HeroRig) -> dict:
     reference = {name: rig.parts[name] for name in ('body', 'shield', 'sword')}
-    anchors = rig.config['anchors']
+    anchors = rig.config.get('anchors', {})
     summary = {}
     for frame in frames:
         where = f'{frame.animation} {frame.index}'
-        if count_components8(frame.image) != 1:
+        if count_components8(frame.image) != 1 or len(components(frame.image)) != 1:
             raise ValueError(f'{where}: detached opaque component')
         values = set(np.unique(np.asarray(frame.image)[:, :, 3]).tolist())
         if not values <= {0, 255}:
@@ -1312,11 +1336,13 @@ def main() -> None:
     parser.add_argument('--hero', default='knight')
     parser.add_argument('--source', type=Path)
     parser.add_argument('--output-dir', type=Path, default=REPO_ROOT / 'assets' / 'pixellab' / 'sprites')
-    parser.add_argument('--preview-dir', type=Path, default=DEFAULT_PREVIEW)
+    parser.add_argument('--preview-dir', type=Path)
     parser.add_argument('--block-size', type=int, choices=BLOCK_CANDIDATES)
     parser.add_argument('--update-manifest', action='store_true')
     parser.add_argument('--all', action='store_true', help='update manifest entries for all profiles')
     args = parser.parse_args()
+    if not re.fullmatch(r'[a-z][a-z0-9_]*', args.hero):
+        parser.error('--hero must be a lowercase class name')
 
     if args.all:
         if not args.update_manifest:
@@ -1325,6 +1351,8 @@ def main() -> None:
         update_manifest(REPO_ROOT, configs)
         return
     config = json.loads((PROFILE_DIR / f'{args.hero}.json').read_text(encoding='utf-8'))
+    if args.preview_dir is None:
+        args.preview_dir = DEFAULT_PREVIEW if args.hero == 'knight' else DEFAULT_PREVIEW.parent / 'heroes_v12_preview' / args.hero
     source = args.source or Path(config['canonical_source'])
     block = args.block_size or config.get('block_size', 2)
     rig = HeroRig(config, source, block)
